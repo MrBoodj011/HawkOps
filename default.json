@@ -1,0 +1,64 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "Cybrense organization dependency policy.",
+    "Safe updates are grouped, major updates need approval, and security fixes are prioritized."
+  ],
+  "extends": [
+    "config:recommended",
+    ":enableVulnerabilityAlertsWithAdditionalLabel(security)"
+  ],
+  "timezone": "Africa/Casablanca",
+  "schedule": [
+    "before 6am on Monday"
+  ],
+  "dependencyDashboard": true,
+  "dependencyDashboardTitle": "Cybrense Maintainer Dashboard",
+  "labels": [
+    "dependencies",
+    "cybrense-maintainer"
+  ],
+  "prHourlyLimit": 2,
+  "prConcurrentLimit": 5,
+  "branchConcurrentLimit": 5,
+  "rebaseWhen": "behind-base-branch",
+  "rangeStrategy": "auto",
+  "major": {
+    "dependencyDashboardApproval": true
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": [
+      "before 5am on the first day of the month"
+    ]
+  },
+  "packageRules": [
+    {
+      "description": "Group GitHub Actions updates",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "groupName": "GitHub Actions",
+      "semanticCommitType": "ci"
+    },
+    {
+      "description": "Group Docker image updates",
+      "matchDatasources": [
+        "docker"
+      ],
+      "groupName": "Docker images",
+      "semanticCommitType": "build"
+    },
+    {
+      "description": "Group non-major application dependencies",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "digest"
+      ],
+      "groupName": "non-major dependencies"
+    }
+  ]
+}
+

@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+node_modules/
+logs/
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
+coverage/
+

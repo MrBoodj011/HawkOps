@@ -1,0 +1,15 @@
+{
+  "name": "cybrense-maintainer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Branded dependency maintenance automation for Cybrense repositories.",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "check": "node scripts/validate.mjs",
+    "dry-run": "node scripts/dry-run.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
+
