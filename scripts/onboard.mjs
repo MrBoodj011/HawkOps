@@ -11,14 +11,13 @@ const CONFIG_PATHS = [
 ];
 
 export function createConfig(organization) {
-  return `${JSON.stringify(
-    {
-      $schema: "https://docs.renovatebot.com/renovate-schema.json",
-      extends: [`github>${organization}/cybrense-maintainer`]
-    },
-    null,
-    2
-  )}\n`;
+  return [
+    "{",
+    '  "$schema": "https://docs.renovatebot.com/renovate-schema.json",',
+    `  "extends": ["github>${organization}/cybrense-maintainer"]`,
+    "}",
+    ""
+  ].join("\n");
 }
 
 export function selectRepositories(repositories, organization) {
