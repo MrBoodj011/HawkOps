@@ -329,6 +329,15 @@ Each health run stores the same audit in several formats:
 | `compliance.json` | Dependencies, licences, SBOM, CodeQL, secret-scanning, and canary coverage |
 | `compliance-manifest.json` + `.sig` | Ed25519-signed hashes for every file in the bundle |
 
+Verify a downloaded bundle locally with the committed public key:
+
+```bash
+REPORT_DIRECTORY=/path/to/unpacked-report npm run verify-report
+```
+
+The verifier rejects invalid signatures, modified or missing files, unsafe
+manifest paths, duplicate entries, and unsigned extra files.
+
 Add `HAWK_SLACK_WEBHOOK` as an optional Actions secret to enable
 Slack. Healthy runs remain quiet. Notifications are sent only for high-risk
 repositories, failed checks, critical/high alerts, SLA breaches, or inspection
@@ -443,7 +452,8 @@ private keys.
 - Global automerge is disabled.
 - Dependency branches run in an isolated, secret-free canary before PR creation.
 - Guarded merging requires low-risk labels, green checks, a clean head SHA, and
-  an approving review; security and elevated-risk updates are refused.
+  an approving review for that exact head commit; security, elevated-risk, and
+  stale-approved updates are refused.
 - ChatOps uses exact commands and trusted author associations.
 - The public webhook exposes only signed commands and a minimal health route.
 - Target inspection and central report publication use different tokens.

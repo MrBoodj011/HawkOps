@@ -130,7 +130,9 @@ jobs:
 
       - name: Sign and verify compliance bundle
         if: ${{ always() && hashFiles('reports/health.json') != '' }}
-        run: node scripts/sign-report.mjs
+        run: |
+          node scripts/sign-report.mjs
+          node scripts/verify-report.mjs
         env:
           HAWK_REPORT_SIGNING_KEY: ${{ secrets.HAWK_REPORT_SIGNING_KEY }}
 

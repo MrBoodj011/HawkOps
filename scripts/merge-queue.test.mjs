@@ -20,7 +20,15 @@ function candidate(overrides = {}) {
       mergeable_state: "clean",
       user: { login: "cybrense-hawk[bot]" }
     },
-    reviews: [{ state: "APPROVED", user: { login: "reviewer" } }],
+    reviews: [
+      {
+        commit_id: "abc",
+        id: 1,
+        state: "APPROVED",
+        submitted_at: "2026-07-17T00:00:00.000Z",
+        user: { login: "reviewer" }
+      }
+    ],
     statusState: "success",
     statuses: [],
     ...overrides
@@ -44,7 +52,7 @@ test("evaluateMergeCandidate refuses absent checks and approval", () => {
   );
   assert.equal(result.eligible, false);
   assert.match(result.reasons.join(" "), /no CI status signal/);
-  assert.match(result.reasons.join(" "), /approving review/);
+  assert.match(result.reasons.join(" "), /approval for the current head commit/);
 });
 
 test("evaluateMergeCandidate refuses security and failed checks", () => {
@@ -65,4 +73,36 @@ test("evaluateMergeCandidate refuses non-Hawk authors", () => {
   const result = evaluateMergeCandidate(value);
   assert.equal(result.eligible, false);
   assert.match(result.reasons.join(" "), /author is not Hawk/);
+});
+
+test("evaluateMergeCandidate refuses an approval for an older commit", () => {
+  const value = candidate();
+  value.reviews[0].commit_id = "older-head";
+  const result = evaluateMergeCandidate(value);
+  assert.equal(result.eligible, false);
+  assert.match(result.reasons.join(" "), /current head commit/);
+});
+
+test("evaluateMergeCandidate uses each reviewer's latest decision", () => {
+  const value = candidate();
+  value.reviews = [
+    {
+      commit_id: "abc",
+      id: 2,
+      state: "APPROVED",
+      submitted_at: "2026-07-17T02:00:00.000Z",
+      user: { login: "reviewer" }
+    },
+    {
+      commit_id: "abc",
+      id: 1,
+      state: "CHANGES_REQUESTED",
+      submitted_at: "2026-07-17T01:00:00.000Z",
+      user: { login: "reviewer" }
+    }
+  ];
+  assert.deepEqual(evaluateMergeCandidate(value), {
+    eligible: true,
+    reasons: []
+  });
 });

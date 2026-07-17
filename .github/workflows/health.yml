@@ -69,7 +69,9 @@ jobs:
           STALE_PR_DAYS: "14"
 
       - name: Sign and verify compliance bundle
-        run: node scripts/sign-report.mjs
+        run: |
+          node scripts/sign-report.mjs
+          node scripts/verify-report.mjs
         env:
           HAWK_REPORT_SIGNING_KEY: ${{ secrets.HAWK_REPORT_SIGNING_KEY }}
 

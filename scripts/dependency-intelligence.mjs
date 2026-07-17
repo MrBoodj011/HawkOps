@@ -60,6 +60,16 @@ function pullText(pull) {
     .join("\n");
 }
 
+function withoutNonMajor(value = "") {
+  return String(value).replace(/\bnon[-\s]?major\b/gi, "");
+}
+
+function hasBreakingSignal(value = "") {
+  return /\b(?:major|breaking(?:\s+change)?|migration required)\b/i.test(
+    withoutNonMajor(value)
+  );
+}
+
 function escapeLinkText(value = "") {
   return String(value).replaceAll("\\", "\\\\").replaceAll("[", "\\[").replaceAll("]", "\\]");
 }
@@ -92,7 +102,8 @@ export function assessDependencyPull(pull) {
   }
 
   for (const [level, pattern, score] of updateTypes) {
-    if (pattern.test(text)) {
+    const candidateText = level === "high" ? withoutNonMajor(text) : text;
+    if (pattern.test(candidateText)) {
       return { level, score };
     }
   }
@@ -126,9 +137,7 @@ export function buildDependencyExplanation({
     candidate.risk.score > current.risk.score ? candidate : current
   );
   const breakingSignals = assessments.filter(({ pull }) =>
-    /\b(?:major|breaking(?:\s+change)?|migration required)\b/i.test(
-      pullText(pull)
-    )
+    hasBreakingSignal(pullText(pull))
   );
 
   return [

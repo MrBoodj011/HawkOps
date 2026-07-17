@@ -43,6 +43,16 @@ export async function signComplianceBundle({
   }
   const publicObject =
     publicKey?.type === "public" ? publicKey : crypto.createPublicKey(publicKey);
+  const privateObject =
+    privateKey?.type === "private"
+      ? privateKey
+      : crypto.createPrivateKey(privateKey);
+  if (
+    publicObject.asymmetricKeyType !== "ed25519" ||
+    privateObject.asymmetricKeyType !== "ed25519"
+  ) {
+    throw new Error("Compliance reports require an Ed25519 key pair.");
+  }
   const fingerprint = crypto
     .createHash("sha256")
     .update(publicObject.export({ format: "der", type: "spki" }))
@@ -58,9 +68,7 @@ export async function signComplianceBundle({
   const signature = crypto.sign(
     null,
     Buffer.from(manifestContent),
-    privateKey?.type === "private"
-      ? privateKey
-      : crypto.createPrivateKey(privateKey)
+    privateObject
   );
   if (
     !crypto.verify(

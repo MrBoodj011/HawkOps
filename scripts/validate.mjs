@@ -88,6 +88,8 @@ for (const file of [
   "scripts/runtime-policy.test.mjs",
   "scripts/sign-report.mjs",
   "scripts/sign-report.test.mjs",
+  "scripts/verify-report.mjs",
+  "scripts/verify-report.test.mjs",
   "scripts/webhook.mjs",
   "scripts/webhook.test.mjs",
   "security/hawk-report-signing-public-key.pub",
@@ -338,9 +340,24 @@ requireText(
   "dependency runs must sign and verify their compliance bundle"
 );
 requireText(
+  ".github/workflows/renovate.yml",
+  "node scripts/verify-report.mjs",
+  "dependency runs must strictly verify their signed compliance bundle"
+);
+requireText(
   ".github/workflows/health.yml",
   "node scripts/sign-report.mjs",
   "health runs must sign and verify their compliance bundle"
+);
+requireText(
+  ".github/workflows/health.yml",
+  "node scripts/verify-report.mjs",
+  "health runs must strictly verify their signed compliance bundle"
+);
+requireText(
+  ".github/workflows/weekly-digest.yml",
+  "node scripts/verify-report.mjs",
+  "weekly digests must strictly verify their signed compliance bundle"
 );
 requireText(
   ".github/workflows/weekly-digest.yml",
@@ -356,6 +373,26 @@ requireText(
   ".github/workflows/merge-queue.yml",
   'HAWK_MERGE_REQUIRE_APPROVAL: "true"',
   "the guarded merge queue must require an approving review"
+);
+requireText(
+  "scripts/merge-queue.mjs",
+  "an approval for the current head commit is required",
+  "the guarded merge queue must reject stale approvals"
+);
+requireText(
+  ".github/workflows/monitor.yml",
+  "Reconcile production availability",
+  "the production monitor must resolve recovered availability alerts"
+);
+requireText(
+  ".github/workflows/monitor.yml",
+  "HAWK_ALERT_CONCLUSION: ${{ steps.probe.outcome }}",
+  "the production monitor must report both healthy and unhealthy outcomes"
+);
+requireText(
+  "package.json",
+  '"verify-report": "node scripts/verify-report.mjs"',
+  "signed compliance bundles must expose a standalone verification command"
 );
 requireText(
   "scripts/merge-queue.mjs",

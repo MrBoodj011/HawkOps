@@ -71,20 +71,36 @@ export function evaluateMergeCandidate({
     reasons.push("one or more commit statuses are not green");
   }
 
+  const orderedReviews = [...reviews].sort((left, right) => {
+    const leftTime = Date.parse(left.submitted_at || "");
+    const rightTime = Date.parse(right.submitted_at || "");
+    if (Number.isFinite(leftTime) && Number.isFinite(rightTime)) {
+      return leftTime - rightTime;
+    }
+    return Number(left.id || 0) - Number(right.id || 0);
+  });
   const latestReviews = new Map();
-  for (const review of reviews) {
+  for (const review of orderedReviews) {
     if (review.user?.login) {
-      latestReviews.set(review.user.login, review.state);
+      latestReviews.set(review.user.login, review);
     }
   }
-  if ([...latestReviews.values()].includes("CHANGES_REQUESTED")) {
+  const latestReviewValues = [...latestReviews.values()];
+  if (
+    latestReviewValues.some((review) => review.state === "CHANGES_REQUESTED")
+  ) {
     reasons.push("a reviewer requested changes");
   }
   if (
     requireApproval &&
-    ![...latestReviews.values()].includes("APPROVED")
+    !latestReviewValues.some(
+      (review) =>
+        review.state === "APPROVED" &&
+        Boolean(pull.head?.sha) &&
+        review.commit_id === pull.head.sha
+    )
   ) {
-    reasons.push("an approving review is required");
+    reasons.push("an approval for the current head commit is required");
   }
 
   return {

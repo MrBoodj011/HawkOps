@@ -220,11 +220,16 @@ does not mean the repository has zero security alerts.
 **Hawk weekly digest** runs Monday at 07:47 UTC. It opens or updates one weekly
 GitHub issue and retains the signed compliance artifact for 90 days.
 
-To verify an artifact, hash each file listed in
-`compliance-manifest.json`, compare the SHA-256 value, then verify
-`compliance-manifest.sig` with
-`security/hawk-report-signing-public-key.pub`. A missing or invalid signature
-fails the workflow before upload.
+Download and unpack the artifact, then verify it with:
+
+```bash
+REPORT_DIRECTORY=/path/to/unpacked-report npm run verify-report
+```
+
+The command verifies `compliance-manifest.sig` with
+`security/hawk-report-signing-public-key.pub`, checks every SHA-256 digest and
+size, and rejects missing or unsigned extra files. A missing or invalid
+signature fails the workflow before upload.
 
 ## Guarded merge queue
 
@@ -235,7 +240,8 @@ unless all of these are true:
 - it has `hawk-merge-queue` and `risk:low`;
 - it has no security, moderate, high, or critical risk label;
 - at least one CI signal exists and every signal is green;
-- no reviewer requested changes and one reviewer approved;
+- no reviewer's latest decision requests changes and one reviewer approved the
+  exact current head commit;
 - GitHub reports the exact head SHA as cleanly mergeable.
 
 Skipped reasons are written to the Actions job summary. Manual runs default to

@@ -53,6 +53,13 @@ test("assessDependencyPull honors labels and detects major risk", () => {
     }),
     { level: "high", score: 85 }
   );
+  assert.deepEqual(
+    assessDependencyPull({
+      labels: [],
+      title: "chore(deps): update non-major dependencies"
+    }),
+    { level: "moderate", score: 60 }
+  );
 });
 
 test("buildDependencyExplanation reports evidence without inventing safety", () => {
@@ -78,6 +85,21 @@ test("buildDependencyExplanation reports evidence without inventing safety", () 
   });
   assert.match(missing, /listed on the Dependency Dashboard/);
   assert.match(missing, /No breaking-change claim/);
+
+  const nonMajor = buildDependencyExplanation({
+    packageName: "framer-motion",
+    pulls: [
+      {
+        body: "Routine grouped update including framer-motion.",
+        html_url: "https://github.com/example/repo/pull/8",
+        labels: [],
+        number: 8,
+        title: "chore(deps): update non-major dependencies"
+      }
+    ]
+  });
+  assert.match(nonMajor, /moderate \(60\/100\)/);
+  assert.match(nonMajor, /Breaking-change indicators: \*\*not detected/);
 });
 
 test("snooze markers are auditable, reversible, and expiry-aware", () => {
