@@ -108,7 +108,7 @@ HAWK_WEBHOOK_SECRET=replace-with-a-long-random-secret
 HAWK_DASHBOARD_TOKEN=replace-with-an-independent-random-secret
 HAWK_ALLOWED_ORGANIZATIONS=Cybrense-IT-Services
 HAWK_DASHBOARD_HISTORY_PATH=/var/lib/cybrense-hawk/dashboard-history.json
-HAWK_SITE_ROOT=/var/lib/cybrense-hawk/site
+HAWK_SITE_ROOT=/opt/cybrense-hawk/site
 HAWK_WEBHOOK_HOST=127.0.0.1
 HAWK_WEBHOOK_PORT=8790
 ```
