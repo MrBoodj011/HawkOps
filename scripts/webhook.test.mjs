@@ -88,6 +88,22 @@ test("isTrustedApplyEvent restricts apply to a trusted Hawk dashboard", () => {
   assert.equal(
     isTrustedApplyEvent(
       payload({
+        issue: {
+          labels: [
+            { name: "dependencies" },
+            { name: "cybrense-maintainer" }
+          ],
+          number: 13,
+          state: "open",
+          title: "Cybrense Maintainer Dashboard"
+        }
+      })
+    ),
+    true
+  );
+  assert.equal(
+    isTrustedApplyEvent(
+      payload({
         comment: {
           author_association: "NONE",
           body: "/hawk apply",
@@ -103,6 +119,22 @@ test("isTrustedApplyEvent restricts apply to a trusted Hawk dashboard", () => {
         issue: {
           labels: [{ name: "hawk" }],
           number: 3,
+          state: "open",
+          title: "Hawk Dependency Dashboard"
+        }
+      })
+    ),
+    false
+  );
+  assert.equal(
+    isTrustedApplyEvent(
+      payload({
+        issue: {
+          labels: [
+            { name: "dependencies" },
+            { name: "cybrense-maintainer" }
+          ],
+          number: 13,
           state: "open",
           title: "Hawk Dependency Dashboard"
         }

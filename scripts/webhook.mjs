@@ -6,9 +6,17 @@ import { pathToFileURL } from "node:url";
 const apiVersion = "2022-11-28";
 const defaultOrganization = "Cybrense-IT-Services";
 const defaultMaintainerRepository = "Cybrense-IT-Services/Hawk";
-const dashboardTitle = "Hawk Dependency Dashboard";
 const trustedAssociations = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
-const requiredDashboardLabels = new Set(["dependencies", "hawk"]);
+const trustedDashboardProfiles = [
+  {
+    labels: new Set(["dependencies", "hawk"]),
+    title: "Hawk Dependency Dashboard"
+  },
+  {
+    labels: new Set(["dependencies", "cybrense-maintainer"]),
+    title: "Cybrense Maintainer Dashboard"
+  }
+];
 const maximumBodyBytes = 1_048_576;
 
 function encodeJson(value) {
@@ -57,6 +65,14 @@ function dashboardLabels(issue) {
   );
 }
 
+function hasTrustedDashboardProfile(issue, labels) {
+  return trustedDashboardProfiles.some(
+    (profile) =>
+      issue?.title === profile.title &&
+      [...profile.labels].every((label) => labels.has(label))
+  );
+}
+
 export function isTrustedApplyEvent(
   payload,
   organization = defaultOrganization
@@ -69,10 +85,9 @@ export function isTrustedApplyEvent(
     payload.repository?.full_name?.startsWith(`${organization}/`) &&
     !payload.issue?.pull_request &&
     payload.issue?.state === "open" &&
-    payload.issue?.title === dashboardTitle &&
+    hasTrustedDashboardProfile(payload.issue, labels) &&
     trustedAssociations.has(payload.comment?.author_association) &&
     Boolean(payload.comment?.user?.login) &&
-    [...requiredDashboardLabels].every((label) => labels.has(label)) &&
     Number.isInteger(payload.installation?.id)
   );
 }

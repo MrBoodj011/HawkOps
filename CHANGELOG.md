@@ -4,6 +4,17 @@ All notable Hawk changes are documented here.
 
 ## Unreleased
 
+## 1.4.1 - 2026-07-17
+
+### Fixed
+
+- Accept `/hawk apply` on exact legacy `Cybrense Maintainer Dashboard` issues
+  carrying the legacy `cybrense-maintainer` and `dependencies` labels.
+- Keep dashboard validation strict by rejecting mixed legacy/Hawk title and
+  label combinations.
+- Let the targeted apply run migrate a trusted legacy dashboard to Hawk before
+  dependency processing starts.
+
 ## 1.4.0 - 2026-07-17
 
 ### Added

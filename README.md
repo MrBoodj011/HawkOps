@@ -297,6 +297,10 @@ official open Hawk dependency dashboard, requires repository write access, and
 targets the repository containing that dashboard. Check the updates you want,
 post `/hawk apply`, and follow the workflow link in Hawk's reply.
 
+Exact legacy `Cybrense Maintainer Dashboard` issues remain supported during
+migration. The targeted run renames and relabels them as Hawk dashboards before
+processing the selected updates.
+
 ## Reports and notifications
 
 Each health run stores the same audit in several formats:

@@ -98,6 +98,9 @@ Repository dependency dashboards also accept:
 
 The GitHub App webhook accepts that command only on an open
 `Hawk Dependency Dashboard` carrying both `hawk` and `dependencies` labels.
+During migration it also accepts the exact legacy `Cybrense Maintainer
+Dashboard` with its `cybrense-maintainer` and `dependencies` labels; the
+targeted run upgrades that dashboard to Hawk before processing dependencies.
 The commenter must have write, maintain, or admin access to the repository.
 Hawk dispatches an apply run scoped to that repository and replies with the
 workflow link. Repeating the command is safe: Renovate reconciles existing
