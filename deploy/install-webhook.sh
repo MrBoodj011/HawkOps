@@ -72,7 +72,9 @@ if ! id hawk-webhook >/dev/null 2>&1; then
     hawk-webhook
 fi
 
+install -d -o root -g root -m 0755 "${app_dir}"
 install -d -o root -g root -m 0755 "${app_dir}/scripts"
+install -d -o root -g root -m 0755 "${app_dir}/site"
 install -d -o root -g root -m 0755 "${app_dir}/site/assets"
 install -d -o root -g root -m 0755 "${config_dir}"
 install -o root -g root -m 0644 \
@@ -85,6 +87,22 @@ find "${temporary_directory}/site" -type f -print0 |
     install -d -o root -g root -m 0755 "$(dirname "${destination}")"
     install -o root -g root -m 0644 "${source_file}" "${destination}"
   done
+
+for static_file in \
+  "index.html" \
+  "dashboard.html" \
+  "privacy.html" \
+  "support.html" \
+  "styles.css" \
+  "app.js" \
+  "assets/hawk.png" \
+  "assets/hero.png"
+do
+  if [[ ! -r "${app_dir}/site/${static_file}" ]]; then
+    echo "Deployed static file is not readable: ${static_file}" >&2
+    exit 1
+  fi
+done
 install -o hawk-webhook -g hawk-webhook -m 0400 \
   "${temporary_directory}/secrets/private-key.pem" \
   "${config_dir}/private-key.pem"
@@ -139,7 +157,9 @@ nginx -s reload
 
 for attempt in {1..10}; do
   if curl --fail --silent --show-error \
-    http://127.0.0.1:8790/health >/dev/null; then
+    http://127.0.0.1:8790/health >/dev/null &&
+    curl --fail --silent --show-error \
+      http://127.0.0.1:8790/ >/dev/null; then
     echo "Hawk webhook deployment completed."
     exit 0
   fi
