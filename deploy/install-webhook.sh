@@ -184,5 +184,25 @@ for attempt in {1..10}; do
 done
 
 echo "Hawk webhook health check failed." >&2
+echo "Static site filesystem diagnostics:" >&2
+stat -c '%A %U:%G %n' \
+  "${app_dir}" \
+  "${site_dir}" \
+  "${site_dir}/index.html" >&2 || true
+runuser -u hawk-webhook -- test -r "${site_dir}/index.html" &&
+  echo "Service user can read the landing page outside the service namespace." >&2 ||
+  echo "Service user cannot read the landing page outside the service namespace." >&2
+service_pid="$(systemctl show hawk-webhook.service --property MainPID --value)"
+if [[ "${service_pid}" =~ ^[1-9][0-9]*$ ]] && command -v nsenter >/dev/null 2>&1; then
+  nsenter --target "${service_pid}" --mount -- \
+    test -r "${site_dir}/index.html" &&
+    echo "The landing page is visible inside the service mount namespace." >&2 ||
+    echo "The landing page is missing inside the service mount namespace." >&2
+fi
+systemctl show hawk-webhook.service \
+  --property DropInPaths \
+  --property FragmentPath \
+  --property ProtectSystem \
+  --property RootDirectory >&2 || true
 systemctl status hawk-webhook.service --no-pager >&2 || true
 exit 1
