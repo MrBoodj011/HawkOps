@@ -66,20 +66,22 @@ It is designed around four rules:
 > Hawk is an automation and policy layer. It does not replace
 > GitHub, Renovate, a package registry, or a vulnerability scanner.
 
-## Verified release
+## Current verification
 
-| Signal | v1.3.1 status |
+| Signal | Status |
 | --- | --- |
-| Automated tests | 18 passing |
+| Automated tests | 43 passing |
 | Runtime dependency audit | 0 known vulnerabilities |
-| Live validation workflow | Passed |
-| App-authored ChatOps reply | Passed |
-| ChatOps-triggered health audit | Passed |
+| Signed webhook commands | Apply, retry, cancel, and status |
+| Tenant boundary | Explicit organization allowlist |
+| Installation audit | Permission and repository-scope validation |
+| Production monitor | Every 15 minutes |
 | Report exports | HTML, Markdown, JSON, and CSV |
-| Repository inspection errors | 0 in the verified release audit |
+| Web dashboard | Trends, risks, queue, search, and filters |
 
-[View the v1.3.1 release](https://github.com/Cybrense-IT-Services/Hawk/releases/tag/v1.3.1)
-or open the private
+[View the current release](https://github.com/Cybrense-IT-Services/Hawk/releases/latest),
+open the [live Hawk dashboard](https://mail.cybrense.com/hawk/dashboard), or
+open the private
 [organization health dashboard](https://github.com/Cybrense-IT-Services/Hawk/issues/1).
 
 ## Health dashboard
@@ -93,7 +95,7 @@ risk and exposes the reason behind every score.
 </p>
 
 <p align="center">
-  <sub>Sanitized v1.3.1 product preview generated from the real report UI. Live repository counts and scores change with each run.</sub>
+  <sub>Sanitized product preview generated from the real report UI. Live repository counts and scores change with each run.</sub>
 </p>
 
 The dashboard includes:
@@ -120,10 +122,12 @@ The dashboard includes:
 | Security | Vulnerability prioritization, severity counts, remediation SLAs, and explicit unknown visibility |
 | Governance | Branch protection, CI, CODEOWNERS, security policy, license, contribution guide, and central policy checks |
 | Supply chain | Immutable Action digests, SPDX SBOM inventory, and unclassified-license reporting |
-| Reporting | Central issue, Actions summary, responsive HTML, Markdown, JSON, CSV, and optional Slack alerts |
+| Reporting | Central issue, live trend dashboard, Actions summary, HTML, Markdown, JSON, CSV, and optional Slack alerts |
 | Onboarding | Bot-authored pull requests that connect repositories to the shared policy |
-| ChatOps | Permission-checked `/hawk` commands from trusted issue comments |
+| ChatOps | Permission-checked apply, retry, cancel, and status commands from trusted dashboards |
 | Authentication | Scoped, short-lived GitHub App installation tokens |
+| Operations | Installation audits, production monitoring, failure alerts, and signed end-to-end verification |
+| Releases | Automated version, changelog, tag, and release pull requests |
 
 ## Architecture
 
@@ -174,10 +178,15 @@ flowchart LR
 | Workflow | Trigger | Purpose | Write behavior |
 | --- | --- | --- | --- |
 | `validate.yml` | Push and pull request | Validate policy, workflows, tests, and runtime dependencies | None |
+| `codeql.yml` | Push, pull request, and schedule | Analyze JavaScript when the repository plan supports CodeQL | Security results only |
 | `onboard.yml` | Monday 03:47 UTC or manual | Open bot-authored policy onboarding pull requests | Dry run or explicit apply |
 | `renovate.yml` | Monday 04:17 UTC or manual | Discover repositories and maintain dependencies | Dry run or explicit apply |
 | `health.yml` | Daily 06:17 UTC or manual | Refresh organization health and governance intelligence | Central report issue only |
 | `chatops.yml` | Trusted issue comment | Dispatch approved operational workflows | Exact commands only |
+| `monitor.yml` | Every 15 minutes | Verify the production Hawk service | Alert on failure |
+| `installation-audit.yml` | Daily or manual | Audit App installations and permissions | Report and alert |
+| `e2e-apply.yml` | Manual or scheduled | Verify the complete signed apply path | Test target only |
+| `release.yml` | Push to `main` | Maintain the release pull request and publish releases | Release PR or release |
 
 Concurrency controls prevent overlapping maintenance, onboarding, health, or
 ChatOps jobs.
@@ -256,6 +265,7 @@ governance inspection, reporting, and bot-authored pull requests.
 
 | Permission | Access | Used for |
 | --- | --- | --- |
+| Actions | Read | Inspect targeted workflow state and complete E2E verification |
 | Administration | Read | Inspect default-branch protection |
 | Checks | Read and write | Read CI state and maintain update checks |
 | Commit statuses | Read and write | Read and publish update status |
@@ -272,7 +282,8 @@ governance inspection, reporting, and bot-authored pull requests.
 | --- | --- | --- |
 | Members | Read | Trusted organization-member authorization |
 
-No webhook subscription is required for the scheduled model.
+Subscribe to **Issue comment**. Scheduled runs still operate independently, but
+the signed webhook subscription powers repository dashboard commands.
 
 ## ChatOps
 
@@ -285,6 +296,9 @@ maintainer from an issue comment in this repository.
 | `/hawk health` | Dispatches a fresh organization health audit |
 | `/hawk onboard dry-run` | Inspects onboarding coverage without repository writes |
 | `/hawk apply` | Runs approved updates from a repository dependency dashboard |
+| `/hawk retry` | Re-runs approved updates after a failed targeted run |
+| `/hawk cancel` | Cancels queued or running targeted maintenance |
+| `/hawk status` on a repository dashboard | Lists that repository's active update state |
 | `/hawk help` | Lists the accepted commands |
 
 The parser accepts only the documented command grammar. It verifies the exact
@@ -292,10 +306,10 @@ repository and the comment author's GitHub association before dispatching a
 workflow. Workflow dispatch and App-authored replies use separate scoped
 tokens.
 
-`/hawk apply` is handled by the signed GitHub App webhook. It works only on an
-official open Hawk dependency dashboard, requires repository write access, and
-targets the repository containing that dashboard. Check the updates you want,
-post `/hawk apply`, and follow the workflow link in Hawk's reply.
+Repository commands are handled by the signed GitHub App webhook. They work
+only on an official open Hawk dependency dashboard, require repository write
+access, and target the repository containing that dashboard. Check the updates
+you want, post `/hawk apply`, and follow Hawk's confirmation.
 
 Exact legacy `Cybrense Maintainer Dashboard` issues remain supported during
 migration. The targeted run renames and relabels them as Hawk dashboards before
@@ -323,6 +337,11 @@ Slack. Healthy runs remain quiet. Notifications are sent only for high-risk
 repositories, failed checks, critical/high alerts, SLA breaches, or inspection
 errors.
 
+The live dashboard stores the latest 90 snapshots and exposes organization
+trends, risk filters, an attention queue, and repository-level health. Snapshot
+writes require `HAWK_DASHBOARD_TOKEN`, and every snapshot is restricted to the
+configured organization allowlist.
+
 ## Operating policy
 
 | Policy | Default |
@@ -345,32 +364,32 @@ The reusable dependency policy lives in [`default.json`](default.json).
 
 ```text
 .
-├── .github/
-│   ├── CODEOWNERS
-│   ├── dependabot.yml
-│   └── workflows/
-│       ├── chatops.yml
-│       ├── health.yml
-│       ├── onboard.yml
-│       ├── renovate.yml
-│       └── validate.yml
-├── assets/
-│   ├── hawk.png
-│   └── readme/
-├── docs/
-│   ├── OPERATIONS.md
-│   ├── ROADMAP.md
-│   └── SETUP.md
-├── scripts/
-│   ├── chatops.mjs
-│   ├── dry-run.mjs
-│   ├── onboard.mjs
-│   ├── register-github-app.mjs
-│   ├── report.mjs
-│   └── validate.mjs
-├── config.js
-├── default.json
-└── package.json
+|-- .github/
+|   |-- dependabot.yml
+|   |-- repository-settings.json
+|   `-- workflows/
+|       |-- chatops.yml
+|       |-- codeql.yml
+|       |-- deploy-webhook.yml
+|       |-- e2e-apply.yml
+|       |-- failure-alerts.yml
+|       |-- health.yml
+|       |-- installation-audit.yml
+|       |-- monitor.yml
+|       |-- release.yml
+|       |-- renovate.yml
+|       `-- validate.yml
+|-- deploy/
+|-- docs/
+|-- scripts/
+|-- site/
+|   |-- dashboard.html
+|   |-- index.html
+|   |-- privacy.html
+|   `-- support.html
+|-- config.js
+|-- default.json
+`-- package.json
 ```
 
 ## Local development
@@ -400,19 +419,20 @@ npm run dry-run
 The token is inherited through the environment. It is not written to disk or
 included in the Docker command line.
 
-## Adapting it for another organization
+## Installing for another organization
 
-Hawk is intentionally explicit about its organization boundary.
-Before using a fork elsewhere:
+Hawk supports organization-scoped installations. An organization owner installs
+the public GitHub App, and the platform operator adds the exact organization
+name to `HAWK_ALLOWED_ORGANIZATIONS`. Each run creates a short-lived token for
+the selected organization and a separate central reporting token.
 
-1. replace the `Cybrense-IT-Services` organization references in `config.js`,
-   workflows, report settings, onboarding, and App registration;
-2. choose a unique App name, bot login, command prefix, and private controller
-   repository;
-3. review every GitHub App permission and remove capabilities you do not need;
-4. update the shared preset and repository exclusions;
-5. run validation, onboarding dry run, Renovate dry run, and health audit before
-   enabling writes.
+Before enabling writes:
+
+1. review the App permission request and repository selection;
+2. add the organization to the service allowlist;
+3. run the installation audit;
+4. run onboarding and Renovate in dry-run mode;
+5. run the signed `/hawk apply` E2E against a test dashboard.
 
 Do not reuse Cybrense credentials, App IDs, installation IDs, Slack webhooks, or
 private keys.
@@ -423,10 +443,14 @@ private keys.
 - Installation tokens are short-lived and revoked after each job.
 - Workflows declare narrow default permissions.
 - GitHub Actions are pinned to immutable commit digests.
+- Repository settings restrict Actions to reviewed publishers and enforce SHA
+  pinning where the GitHub plan supports it.
 - Write workflows support dry-run or explicit apply modes.
 - Major dependency updates require human approval.
 - Global automerge is disabled.
 - ChatOps uses exact commands and trusted author associations.
+- Dashboard snapshots are authenticated and tenant-scoped.
+- Target inspection and central report publication use different tokens.
 - Unavailable security visibility is reported as `N/A`, never as zero.
 - Credential and permission changes require maintainer review.
 
@@ -437,11 +461,11 @@ Read [SECURITY.md](SECURITY.md) before reporting.
 
 ## Roadmap
 
-The current release is intentionally workflow-native and self-hosted. Planned
-platform work includes historical trend storage, a persistent interactive
-dashboard, multi-organization tenant isolation, repository-side SBOM
-generation, CodeQL/secret-scanning correlation, external ticket routing,
-deployment canaries, telemetry, and policy plugins.
+The current platform includes the persistent web service, historical dashboard,
+multi-organization isolation, command webhook, monitoring, and installation
+auditing. Planned work focuses on GitHub OAuth for private dashboard access,
+repository-side SBOM generation, policy profiles, external ticket routing,
+deployment canaries, telemetry, and signed compliance exports.
 
 Only tested and live-verified capabilities are documented as available. See
 [docs/ROADMAP.md](docs/ROADMAP.md) for delivery rules and the complete roadmap.

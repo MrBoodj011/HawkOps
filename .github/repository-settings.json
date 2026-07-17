@@ -1,0 +1,30 @@
+{
+  "actions": {
+    "allowedActions": "selected",
+    "githubOwnedAllowed": true,
+    "patternsAllowed": [
+      "renovatebot/github-action@*",
+      "googleapis/release-please-action@*"
+    ],
+    "shaPinningRequired": true,
+    "verifiedAllowed": false
+  },
+  "branchProtection": {
+    "branch": "main",
+    "dismissStaleReviews": true,
+    "enforceAdmins": true,
+    "requiredApprovingReviewCount": 1,
+    "requiredChecks": [
+      "validate",
+      "Analyze JavaScript"
+    ],
+    "requiredConversationResolution": true,
+    "requiredLinearHistory": true
+  },
+  "security": {
+    "advancedSecurity": true,
+    "dependabotAlerts": true,
+    "secretScanning": true,
+    "secretScanningPushProtection": true
+  }
+}

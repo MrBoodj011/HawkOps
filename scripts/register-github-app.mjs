@@ -13,16 +13,17 @@ const webhookUrl =
 
 const manifest = {
   name: "Cybrense Hawk",
-  url: `https://github.com/${repository}`,
+  url: "https://mail.cybrense.com/hawk/",
   description:
-    "Hawk: security-conscious dependency maintenance for Cybrense repositories.",
+    "Security-conscious dependency maintenance, governance, and trusted ChatOps for GitHub organizations.",
   hook_attributes: {
     url: webhookUrl,
     active: true
   },
   redirect_url: `${baseUrl}/callback`,
-  public: false,
+  public: true,
   default_permissions: {
+    actions: "read",
     administration: "read",
     checks: "write",
     contents: "write",
@@ -151,7 +152,7 @@ const server = http.createServer(async (request, response) => {
       200,
       "Create Hawk",
       `<h1>Create Hawk</h1>
-       <p>This registers a private, organization-owned GitHub App with the permissions required to maintain dependencies across Cybrense repositories.</p>
+       <p>This registers an organization-owned GitHub App with the permissions required to maintain dependencies across approved repositories.</p>
        <form action="${escapeHtml(action)}" method="post">
          <input type="hidden" name="manifest" value="${escapeHtml(JSON.stringify(manifest))}">
          <button type="submit">Create GitHub App</button>

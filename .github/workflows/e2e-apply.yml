@@ -1,0 +1,54 @@
+name: Hawk apply E2E
+
+on:
+  workflow_dispatch:
+    inputs:
+      organization:
+        description: Organization where the App installation is active
+        required: true
+        default: Cybrense-IT-Services
+        type: string
+      repository:
+        description: Repository containing a Hawk Dependency Dashboard
+        required: true
+        default: Cybrense-IT-Services/CBS_WorkSpace
+        type: string
+      issue:
+        description: Dependency Dashboard issue number
+        required: true
+        default: "3"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout Hawk
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Create short-lived organization token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.HAWK_CLIENT_ID || vars.CYBRENSE_MAINTAINER_CLIENT_ID }}
+          private-key: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
+          owner: ${{ inputs.organization }}
+          permission-actions: read
+          permission-administration: read
+          permission-issues: write
+          permission-metadata: read
+
+      - name: Exercise signed dashboard apply end to end
+        run: node scripts/e2e-apply.mjs
+        env:
+          HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          HAWK_E2E_ACTOR: ${{ github.actor }}
+          HAWK_E2E_ISSUE: ${{ inputs.issue }}
+          HAWK_E2E_REPOSITORY: ${{ inputs.repository }}
+          HAWK_INSTALLATION_ID: ${{ steps.app-token.outputs.installation-id }}
+          HAWK_WEBHOOK_SECRET: ${{ secrets.HAWK_WEBHOOK_SECRET }}

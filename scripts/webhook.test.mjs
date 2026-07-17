@@ -1,12 +1,18 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
 
 import {
   createAppJwt,
+  dashboardPayload,
   isTrustedApplyEvent,
   parseWebhookCommand,
   processWebhookApply,
+  storeSnapshot,
+  validateSnapshot,
   verifyWebhookSignature
 } from "./webhook.mjs";
 
@@ -33,9 +39,12 @@ function payload(overrides = {}) {
   };
 }
 
-test("parseWebhookCommand accepts only the exact apply command", () => {
+test("parseWebhookCommand accepts only exact documented dashboard commands", () => {
   assert.deepEqual(parseWebhookCommand("/hawk apply"), { name: "apply" });
   assert.deepEqual(parseWebhookCommand("  /HAWK   APPLY  "), { name: "apply" });
+  assert.deepEqual(parseWebhookCommand("/hawk retry"), { name: "retry" });
+  assert.deepEqual(parseWebhookCommand("/hawk cancel"), { name: "cancel" });
+  assert.deepEqual(parseWebhookCommand("/hawk status"), { name: "status" });
   assert.equal(parseWebhookCommand("/hawk apply now"), null);
   assert.equal(parseWebhookCommand("/cybrense apply"), null);
   assert.equal(parseWebhookCommand("hello"), null);
@@ -162,22 +171,29 @@ test("processWebhookApply dispatches one targeted apply and confirms it", async 
   const calls = [];
   const fetchImplementation = async (url, options) => {
     calls.push({ options, url });
-    const isToken = url.includes("/app/installations/123/access_tokens");
+    const isTargetToken = url.includes("/app/installations/123/access_tokens");
+    const isMaintainerInstallation = url.endsWith(
+      "/repos/Cybrense-IT-Services/Hawk/installation"
+    );
+    const isMaintainerToken = url.includes(
+      "/app/installations/456/access_tokens"
+    );
     const isPermission = url.endsWith(
       "/repos/Cybrense-IT-Services/example/collaborators/maintainer/permission"
     );
-    const isDispatch = url.endsWith(
-      "/repos/Cybrense-IT-Services/Hawk/actions/workflows/renovate.yml/dispatches"
-    );
     return {
       json: async () =>
-        isToken
-          ? { token: "installation-token" }
+        isTargetToken
+          ? { token: "target-token" }
+          : isMaintainerInstallation
+            ? { id: 456 }
+            : isMaintainerToken
+              ? { token: "maintainer-token" }
           : isPermission
             ? { permission: "maintain" }
             : { id: 1 },
       ok: true,
-      status: isDispatch ? 204 : isToken ? 201 : 201,
+      status: isTargetToken || isMaintainerToken ? 201 : 200,
       text: async () => ""
     };
   };
@@ -194,21 +210,24 @@ test("processWebhookApply dispatches one targeted apply and confirms it", async 
     status: "apply-dispatched",
     targetRepository: "Cybrense-IT-Services/example"
   });
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 6);
   assert.match(calls[0].url, /app\/installations\/123\/access_tokens$/);
   assert.deepEqual(JSON.parse(calls[0].options.body).permissions, {
     administration: "read",
     issues: "write",
-    metadata: "read"
+    metadata: "read",
+    pull_requests: "read"
   });
   assert.match(calls[1].url, /collaborators\/maintainer\/permission$/);
-  assert.match(calls[2].url, /repos\/Cybrense-IT-Services\/Hawk\/issues\/1\/comments$/);
+  assert.match(calls[2].url, /repos\/Cybrense-IT-Services\/Hawk\/installation$/);
+  assert.match(calls[3].url, /app\/installations\/456\/access_tokens$/);
+  assert.match(calls[4].url, /repos\/Cybrense-IT-Services\/Hawk\/issues\/1\/comments$/);
   assert.match(
-    JSON.parse(calls[2].options.body).body,
+    JSON.parse(calls[4].options.body).body,
     /^\/hawk apply Cybrense-IT-Services\/example/
   );
-  assert.match(calls[3].url, /repos\/Cybrense-IT-Services\/example\/issues\/3\/comments$/);
-  assert.match(JSON.parse(calls[3].options.body).body, /Hawk apply requested/);
+  assert.match(calls[5].url, /repos\/Cybrense-IT-Services\/example\/issues\/3\/comments$/);
+  assert.match(JSON.parse(calls[5].options.body).body, /Hawk apply requested/);
 });
 
 test("processWebhookApply ignores unrelated issue comments", async () => {
@@ -276,4 +295,44 @@ test("processWebhookApply refuses users without repository write access", async 
     JSON.parse(calls[2].options.body).body,
     /requires write, maintain, or admin/
   );
+});
+
+test("dashboard snapshots are validated, deduplicated, and persisted", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "hawk-history-"));
+  const historyPath = path.join(directory, "history.json");
+  const snapshot = {
+    generatedAt: "2026-07-17T12:00:00.000Z",
+    organization: "Cybrense-IT-Services",
+    repositories: [],
+    summary: { maintenanceScore: 100 }
+  };
+  assert.equal(validateSnapshot(snapshot), true);
+  assert.equal(validateSnapshot({ generatedAt: "now" }), false);
+  assert.equal((await storeSnapshot(historyPath, snapshot)).length, 1);
+  assert.equal((await storeSnapshot(historyPath, snapshot)).length, 1);
+  const stored = JSON.parse(await fs.readFile(historyPath, "utf8"));
+  assert.equal(stored.snapshots[0].summary.maintenanceScore, 100);
+});
+
+test("dashboard history is isolated by organization", () => {
+  const snapshots = [
+    {
+      generatedAt: "2026-07-17T08:00:00.000Z",
+      organization: "Example",
+      repositories: [{ name: "private-app" }],
+      summary: { maintenanceScore: 80 }
+    },
+    {
+      generatedAt: "2026-07-17T09:00:00.000Z",
+      organization: "Another",
+      repositories: [{ name: "another-private-app" }],
+      summary: { maintenanceScore: 90 }
+    }
+  ];
+
+  const result = dashboardPayload({ snapshots }, "Example");
+  assert.equal(result.current.organization, "Example");
+  assert.equal(result.current.repositories[0].name, "private-app");
+  assert.equal(result.history.length, 1);
+  assert.equal(result.history[0].organization, "Example");
 });

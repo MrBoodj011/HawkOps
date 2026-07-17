@@ -94,7 +94,10 @@ and publishes replies through the short-lived Hawk App token. The legacy
 Repository dependency dashboards also accept:
 
 - `/hawk apply` to process the updates currently approved with dashboard
-  checkboxes.
+  checkboxes;
+- `/hawk retry` to start the targeted run again after a failure;
+- `/hawk cancel` to cancel queued or running targeted maintenance; and
+- `/hawk status` to list current dependency pull requests for that repository.
 
 The GitHub App webhook accepts that command only on an open
 `Hawk Dependency Dashboard` carrying both `hawk` and `dependencies` labels.
@@ -126,6 +129,9 @@ The migration:
 
 - Health endpoint: `https://mail.cybrense.com/hawk/health`
 - Webhook endpoint: `https://mail.cybrense.com/hawk/webhooks/github`
+- Product site: `https://mail.cybrense.com/hawk/`
+- Live dashboard: `https://mail.cybrense.com/hawk/dashboard`
+- Dashboard API: `https://mail.cybrense.com/hawk/api/dashboard`
 - Service status: `systemctl status hawk-webhook`
 - Service logs: `journalctl -u hawk-webhook`
 - Deployment: run the **Deploy Hawk webhook** workflow
@@ -143,6 +149,7 @@ installation token. The token is revoked automatically after each job.
 - Bot user ID variable: `HAWK_BOT_USER_ID`
 - Client ID variable: `HAWK_CLIENT_ID`
 - Private key secret: `HAWK_PRIVATE_KEY`
+- Dashboard snapshot secret: `HAWK_DASHBOARD_TOKEN`
 - Optional Slack webhook secret: `HAWK_SLACK_WEBHOOK`
 
 Never store the private key in a file, issue, pull request, workflow log, or
@@ -196,3 +203,25 @@ fixed before an `apply` run.
 
 The central report uses `N/A` when Dependabot alert data is unavailable. This
 does not mean the repository has zero security alerts.
+
+## Monitoring and recovery
+
+- **Hawk production monitor** checks the live health endpoint every 15 minutes.
+- **Hawk workflow failure alerts** creates or updates one actionable issue per
+  failing critical workflow and can relay it to Slack.
+- **Hawk installation audit** checks every App installation, permission, and
+  repository selection.
+- **Hawk apply E2E** sends a signed synthetic `/hawk apply` event and waits for
+  the resulting targeted maintenance workflow.
+
+Use `/hawk retry` after correcting a transient failure. Use `/hawk cancel`
+before permission changes, key rotation, or an emergency stop. The commands are
+idempotent and remain restricted to trusted dashboards and users with write,
+maintain, or admin access.
+
+## Releases
+
+Release Please maintains the version, changelog, tag, and GitHub release.
+Conventional commits on `main` update one release pull request. Merging that
+release pull request publishes the tag and release notes; maintainers should
+not create competing manual tags.

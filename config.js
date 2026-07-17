@@ -11,6 +11,10 @@ const repositories = (process.env.RENOVATE_REPOSITORIES || "")
   .split(",")
   .map((repository) => repository.trim())
   .filter(Boolean);
+const organization =
+  process.env.HAWK_ORG ||
+  process.env.CYBRENSE_ORG ||
+  "Cybrense-IT-Services";
 
 module.exports = {
   platform: "github",
@@ -26,10 +30,10 @@ module.exports = {
     : {
         autodiscover: true,
         autodiscoverFilter: [
-          "Cybrense-IT-Services/*",
-          "!Cybrense-IT-Services/.github",
-          "!Cybrense-IT-Services/Hawk",
-          "!Cybrense-IT-Services/cybrense-maintainer"
+          `${organization}/*`,
+          `!${organization}/.github`,
+          `!${organization}/Hawk`,
+          `!${organization}/cybrense-maintainer`
         ]
       }),
   onboardingConfig: {

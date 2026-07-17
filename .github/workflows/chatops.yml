@@ -33,8 +33,10 @@ jobs:
           client-id: ${{ vars.HAWK_CLIENT_ID || vars.CYBRENSE_MAINTAINER_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
           owner: Cybrense-IT-Services
+          permission-actions: read
           permission-issues: write
           permission-metadata: read
+          permission-pull-requests: read
 
       - name: Process trusted command
         run: node scripts/chatops.mjs

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hawk | Privacy</title>
+    <link rel="icon" href="assets/hawk.png">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body class="document-page">
+    <header class="site-header">
+      <a class="brand" href="./"><img src="assets/hawk.png" alt=""><span>Hawk</span></a>
+      <nav><a href="dashboard">Dashboard</a><a href="support">Support</a></nav>
+    </header>
+    <main>
+      <p class="eyebrow">Legal</p>
+      <h1>Privacy</h1>
+      <p>
+        Hawk processes GitHub repository metadata required to inspect dependency
+        health, create maintenance pull requests, and respond to trusted commands.
+      </p>
+      <h2>Data handled</h2>
+      <p>
+        Repository names, dependency update state, workflow results, issue and
+        pull request metadata, installation identifiers, and organization health
+        summaries. Hawk does not request account passwords.
+      </p>
+      <h2>Credentials</h2>
+      <p>
+        GitHub App installation tokens are short lived and scoped to the repositories
+        and permissions required by each operation. Private keys and webhook secrets
+        are stored as protected service or GitHub Actions secrets.
+      </p>
+      <h2>Retention</h2>
+      <p>
+        The live dashboard retains up to 90 health snapshots. Operational logs and
+        workflow artifacts follow the retention configured by the service owner.
+      </p>
+      <h2>Contact</h2>
+      <p>Security and privacy reports can be submitted through the Hawk repository security policy.</p>
+    </main>
+  </body>
+</html>

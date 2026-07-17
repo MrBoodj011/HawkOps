@@ -5,12 +5,16 @@
   "description": "Hawk: security-conscious dependency maintenance and governance automation for Cybrense repositories.",
   "license": "GPL-3.0-or-later",
   "scripts": {
+    "alert": "node scripts/alert.mjs",
+    "audit-installations": "node scripts/audit-installations.mjs",
     "check": "node scripts/validate.mjs && node --test scripts/*.test.mjs",
     "configure-webhook": "node scripts/configure-webhook.mjs",
     "dry-run": "node scripts/dry-run.mjs",
+    "e2e-apply": "node scripts/e2e-apply.mjs",
     "onboard": "node scripts/onboard.mjs",
     "register-app": "node scripts/register-github-app.mjs",
     "report": "node scripts/report.mjs",
+    "repository-settings": "node scripts/repository-settings.mjs",
     "webhook": "node scripts/webhook.mjs"
   },
   "engines": {

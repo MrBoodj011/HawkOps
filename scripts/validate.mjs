@@ -25,8 +25,16 @@ for (const file of [
   ".github/workflows/onboard.yml",
   ".github/workflows/health.yml",
   ".github/workflows/chatops.yml",
+  ".github/workflows/codeql.yml",
   ".github/workflows/deploy-webhook.yml",
+  ".github/workflows/e2e-apply.yml",
+  ".github/workflows/failure-alerts.yml",
   ".github/workflows/validate.yml",
+  ".github/workflows/installation-audit.yml",
+  ".github/workflows/monitor.yml",
+  ".github/workflows/release.yml",
+  ".github/repository-settings.json",
+  ".release-please-manifest.json",
   "assets/hawk.png",
   "assets/readme/dashboard-overview.png",
   "assets/readme/hero.png",
@@ -44,18 +52,35 @@ for (const file of [
   "README.md",
   "SECURITY.md",
   "scripts/register-github-app.mjs",
+  "scripts/alert.mjs",
+  "scripts/alert.test.mjs",
+  "scripts/audit-installations.mjs",
+  "scripts/audit-installations.test.mjs",
   "scripts/chatops.mjs",
   "scripts/chatops.test.mjs",
   "scripts/configure-webhook.mjs",
   "scripts/configure-webhook.test.mjs",
+  "scripts/e2e-apply.mjs",
+  "scripts/e2e-apply.test.mjs",
   "scripts/migrate-dashboards.mjs",
   "scripts/migrate-dashboards.test.mjs",
   "scripts/onboard.mjs",
   "scripts/onboard.test.mjs",
   "scripts/report.mjs",
   "scripts/report.test.mjs",
+  "scripts/repository-settings.mjs",
+  "scripts/repository-settings.test.mjs",
   "scripts/webhook.mjs",
-  "scripts/webhook.test.mjs"
+  "scripts/webhook.test.mjs",
+  "site/app.js",
+  "site/assets/hawk.png",
+  "site/assets/hero.png",
+  "site/dashboard.html",
+  "site/index.html",
+  "site/privacy.html",
+  "site/styles.css",
+  "site/support.html",
+  "release-please-config.json"
 ]) {
   requireFile(file);
 }
@@ -250,13 +275,38 @@ requireText(
 );
 requireText(
   "scripts/webhook.mjs",
-  "/issues/1/comments",
+  "createMaintainerClient",
   "dashboard commands must relay through the trusted Hawk ChatOps workflow"
 );
 requireText(
   "scripts/webhook.mjs",
-  '["admin", "maintain", "write"]',
+  '["admin", "maintain", "write"].includes',
   "dashboard apply commands must require repository write access"
+);
+requireText(
+  "scripts/webhook.mjs",
+  "HAWK_DASHBOARD_TOKEN",
+  "dashboard snapshots must require a dedicated bearer token"
+);
+requireText(
+  ".github/workflows/codeql.yml",
+  "github/codeql-action/analyze@b7351df727350dca84cb9d725d57dcf5bc82ba26",
+  "CodeQL must be pinned to an immutable commit"
+);
+requireText(
+  ".github/workflows/release.yml",
+  "googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071",
+  "automated releases must use a pinned release action"
+);
+requireText(
+  ".github/repository-settings.json",
+  '"shaPinningRequired": true',
+  "repository policy must require immutable Action SHAs"
+);
+requireText(
+  ".github/repository-settings.json",
+  '"requiredConversationResolution": true',
+  "repository policy must resolve review conversations before merge"
 );
 requireText(
   "scripts/report.mjs",

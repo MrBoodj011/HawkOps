@@ -5,6 +5,11 @@ on:
     - cron: "47 3 * * 1"
   workflow_dispatch:
     inputs:
+      organization:
+        description: GitHub organization owning the repositories
+        required: true
+        default: Cybrense-IT-Services
+        type: string
       mode:
         description: Run mode
         required: true
@@ -17,12 +22,16 @@ on:
         description: Optional comma-separated repositories (owner/name)
         required: false
         type: string
+      preset_repository:
+        description: Optional Renovate preset repository (owner/name)
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: hawk-onboarding
+  group: hawk-onboarding-${{ inputs.organization || 'Cybrense-IT-Services' }}
   cancel-in-progress: false
 
 jobs:
@@ -41,7 +50,7 @@ jobs:
         with:
           client-id: ${{ vars.HAWK_CLIENT_ID || vars.CYBRENSE_MAINTAINER_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
-          owner: Cybrense-IT-Services
+          owner: ${{ inputs.organization || 'Cybrense-IT-Services' }}
           permission-contents: write
           permission-metadata: read
           permission-pull-requests: write
@@ -50,6 +59,7 @@ jobs:
         run: node scripts/onboard.mjs
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-          HAWK_ORG: Cybrense-IT-Services
+          HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
           RUN_MODE: ${{ github.event_name == 'schedule' && 'apply' || inputs.mode }}
           ONBOARD_REPOSITORIES: ${{ inputs.repositories }}
+          HAWK_PRESET_REPOSITORY: ${{ inputs.preset_repository }}

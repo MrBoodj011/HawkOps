@@ -23,6 +23,10 @@ test("parseCommand accepts only the documented command grammar", () => {
   assert.deepEqual(parseCommand("/hawk"), { name: "help" });
   assert.deepEqual(parseCommand("/hawk status"), { name: "status" });
   assert.deepEqual(parseCommand("/HAWK status"), { name: "status" });
+  assert.deepEqual(
+    parseCommand("/hawk status Example-Org/repository"),
+    { name: "status", repository: "Example-Org/repository" }
+  );
   assert.deepEqual(parseCommand("/hawk refresh"), { name: "health" });
   assert.deepEqual(parseCommand("/hawk onboard dry-run"), {
     name: "onboard"
@@ -34,8 +38,13 @@ test("parseCommand accepts only the documented command grammar", () => {
       repository: "Cybrense-IT-Services/CBS_WorkSpace"
     }
   );
-  assert.deepEqual(parseCommand("/hawk apply someone/repository"), {
-    name: "unknown"
+  assert.deepEqual(parseCommand("/hawk retry someone/repository"), {
+    name: "retry",
+    repository: "someone/repository"
+  });
+  assert.deepEqual(parseCommand("/hawk cancel someone/repository"), {
+    name: "cancel",
+    repository: "someone/repository"
   });
   assert.deepEqual(parseCommand("/hawk health now"), { name: "unknown" });
   assert.deepEqual(parseCommand("/cybrense health"), { name: "health" });
@@ -157,8 +166,62 @@ test("runChatOps accepts a targeted apply only from the Hawk App relay", async (
   assert.deepEqual(JSON.parse(calls[0].options.body).inputs, {
     log_level: "info",
     mode: "apply",
+    organization: "Cybrense-IT-Services",
     repositories: "Cybrense-IT-Services/CBS_WorkSpace"
   });
+});
+
+test("runChatOps cancels only active runs matching the target repository", async () => {
+  const calls = [];
+  const fetchImplementation = async (url, options = {}) => {
+    calls.push({ options, url });
+    const isRuns = url.includes("/actions/workflows/renovate.yml/runs");
+    const body = isRuns
+      ? {
+          workflow_runs: [
+            {
+              display_title:
+                "Hawk - Cybrense-IT-Services - Cybrense-IT-Services/CBS_WorkSpace - apply",
+              id: 77,
+              status: "in_progress"
+            },
+            {
+              display_title: "Hawk - Other - repo - apply",
+              id: 78,
+              status: "in_progress"
+            }
+          ]
+        }
+      : {};
+    return {
+      ok: true,
+      status: url.endsWith("/cancel") ? 202 : 200,
+      text: async () => JSON.stringify(body)
+    };
+  };
+  const result = await runChatOps({
+    appToken: "app-token",
+    dispatchToken: "workflow-token",
+    event: event({
+      comment: {
+        author_association: "NONE",
+        body: "/hawk cancel Cybrense-IT-Services/CBS_WorkSpace",
+        user: { login: "cybrense-hawk[bot]" }
+      }
+    }),
+    fetchImplementation
+  });
+
+  assert.deepEqual(result, {
+    cancelled: 1,
+    repository: "Cybrense-IT-Services/CBS_WorkSpace",
+    status: "cancel-completed"
+  });
+  assert.equal(
+    calls.filter((call) => call.url.endsWith("/cancel")).length,
+    1
+  );
+  assert.match(calls.find((call) => call.url.endsWith("/cancel")).url, /77/);
 });
 
 test("runChatOps refuses direct user attempts to relay an apply command", async () => {

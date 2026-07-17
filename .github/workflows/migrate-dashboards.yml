@@ -3,6 +3,11 @@ name: Migrate Hawk dashboards
 on:
   workflow_dispatch:
     inputs:
+      organization:
+        description: GitHub organization owning the repositories
+        required: true
+        default: Cybrense-IT-Services
+        type: string
       repositories:
         description: Optional comma-separated repositories (owner/name)
         required: false
@@ -12,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: hawk-dashboard-migration
+  group: hawk-dashboard-migration-${{ inputs.organization }}
   cancel-in-progress: false
 
 jobs:
@@ -31,14 +36,14 @@ jobs:
         with:
           client-id: ${{ vars.HAWK_CLIENT_ID || vars.CYBRENSE_MAINTAINER_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
-          owner: Cybrense-IT-Services
+          owner: ${{ inputs.organization }}
           permission-issues: write
           permission-metadata: read
 
       - name: Migrate legacy dashboards
         env:
           HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
-          HAWK_ORG: Cybrense-IT-Services
+          HAWK_ORG: ${{ inputs.organization }}
           HAWK_REPOSITORIES: ${{ inputs.repositories || '' }}
         run: |
           node scripts/migrate-dashboards.mjs | tee "$RUNNER_TEMP/migration.log"

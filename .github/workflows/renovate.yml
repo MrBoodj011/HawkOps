@@ -1,10 +1,19 @@
 name: Hawk
+run-name: >-
+  Hawk - ${{ inputs.organization || 'Cybrense-IT-Services' }} -
+  ${{ inputs.repositories || 'all repositories' }} -
+  ${{ inputs.mode || 'apply' }}
 
 on:
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
     inputs:
+      organization:
+        description: GitHub organization owning the repositories
+        required: true
+        default: Cybrense-IT-Services
+        type: string
       mode:
         description: Run mode
         required: true
@@ -30,7 +39,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: hawk
+  group: hawk-${{ inputs.organization || 'Cybrense-IT-Services' }}
   cancel-in-progress: false
 
 jobs:
@@ -49,7 +58,7 @@ jobs:
         with:
           client-id: ${{ vars.HAWK_CLIENT_ID || vars.CYBRENSE_MAINTAINER_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
-          owner: Cybrense-IT-Services
+          owner: ${{ inputs.organization || 'Cybrense-IT-Services' }}
           permission-administration: read
           permission-checks: write
           permission-contents: write
@@ -61,12 +70,23 @@ jobs:
           permission-vulnerability-alerts: read
           permission-workflows: write
 
+      - name: Create central reporting token
+        id: report-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.HAWK_CLIENT_ID || vars.CYBRENSE_MAINTAINER_CLIENT_ID }}
+          private-key: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
+          owner: Cybrense-IT-Services
+          repositories: Hawk
+          permission-issues: write
+          permission-metadata: read
+
       - name: Migrate legacy dependency dashboards
         if: ${{ github.event_name == 'schedule' || inputs.mode == 'apply' }}
         run: node scripts/migrate-dashboards.mjs
         env:
           HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
-          HAWK_ORG: Cybrense-IT-Services
+          HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
           HAWK_REPOSITORIES: ${{ inputs.repositories || '' }}
 
       - name: Run Hawk
@@ -81,6 +101,7 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
         env:
           LOG_LEVEL: ${{ inputs.log_level || 'info' }}
+          HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
           RENOVATE_GIT_AUTHOR: Hawk <${{ vars.HAWK_BOT_USER_ID || vars.CYBRENSE_MAINTAINER_BOT_USER_ID }}+cybrense-hawk[bot]@users.noreply.github.com>
           RENOVATE_DRY_RUN: ${{ inputs.mode == 'dry-run' && 'full' || '' }}
           RENOVATE_REPOSITORIES: ${{ inputs.repositories || '' }}
@@ -90,7 +111,8 @@ jobs:
         run: node scripts/report.mjs
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-          HAWK_ORG: Cybrense-IT-Services
+          REPORT_GITHUB_TOKEN: ${{ steps.report-token.outputs.token }}
+          HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
           HAWK_BOT_LOGIN: cybrense-hawk[bot]
           RUN_MODE: ${{ github.event_name == 'schedule' && 'apply' || inputs.mode || 'apply' }}
           RUN_OUTCOME: ${{ steps.renovate.outcome }}
@@ -106,3 +128,15 @@ jobs:
           path: reports/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish dashboard snapshot
+        if: ${{ always() && hashFiles('reports/health.json') != '' }}
+        env:
+          DASHBOARD_TOKEN: ${{ secrets.HAWK_DASHBOARD_TOKEN }}
+        run: |
+          curl --fail --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer $DASHBOARD_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data-binary @reports/health.json \
+            https://mail.cybrense.com/hawk/api/snapshots

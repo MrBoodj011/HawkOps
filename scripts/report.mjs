@@ -162,7 +162,8 @@ export function scoreGovernance(governance = {}) {
 export function contentUsesCentralPolicy(value = "") {
   return [
     "github>Cybrense-IT-Services/Hawk",
-    "github>Cybrense-IT-Services/cybrense-maintainer"
+    "github>Cybrense-IT-Services/cybrense-maintainer",
+    "Managed by Hawk dependency automation"
   ].some((preset) =>
     String(value).includes(preset)
   );
@@ -1295,6 +1296,9 @@ async function main() {
     `https://github.com/${reportRepository}/actions/workflows/renovate.yml`;
   const shouldPublish = process.env.REPORT_PUBLISH_ISSUE === "true";
   const client = createGitHubClient(token);
+  const reportClient = createGitHubClient(
+    process.env.REPORT_GITHUB_TOKEN || token
+  );
 
   const repositories = (
     await client.paginate(`/orgs/${encodeURIComponent(organization)}/repos?type=all`)
@@ -1327,6 +1331,11 @@ async function main() {
   });
   const csv = buildCsv(inspected);
   const summary = summarize(inspected);
+  const dashboardRepositories = inspected.map((repository) => ({
+    ...repository,
+    governanceScore: scoreGovernance(repository.governance).score,
+    risk: assessRepository(repository)
+  }));
   const reportDirectory = path.resolve(process.cwd(), "reports");
 
   fs.mkdirSync(reportDirectory, { recursive: true });
@@ -1339,7 +1348,7 @@ async function main() {
   );
   fs.writeFileSync(
     path.join(reportDirectory, "health.json"),
-    `${JSON.stringify({ generatedAt, mode, organization, outcome, repositories: inspected, summary }, null, 2)}\n`
+    `${JSON.stringify({ generatedAt, mode, organization, outcome, repositories: dashboardRepositories, summary }, null, 2)}\n`
   );
 
   if (process.env.GITHUB_STEP_SUMMARY) {
@@ -1348,7 +1357,7 @@ async function main() {
 
   let issueUrl = null;
   if (shouldPublish) {
-    issueUrl = await publishIssue(client, reportRepository, markdown);
+    issueUrl = await publishIssue(reportClient, reportRepository, markdown);
   }
 
   if (

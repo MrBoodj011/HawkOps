@@ -21,7 +21,31 @@ Use the repository's private **Security advisory** reporting flow.
 - Keep ChatOps commands restricted to exact command names, trusted repository
   context, and organization member or collaborator associations.
 - Keep workflow dispatch and App-authored comments on separate scoped tokens.
+- Keep dashboard snapshot writes behind `HAWK_DASHBOARD_TOKEN`.
+- Allow webhook commands and dashboard snapshots only for organizations listed
+  in `HAWK_ALLOWED_ORGANIZATIONS`.
+- Use separate short-lived tokens for target-organization inspection and
+  central report publication.
+- Keep Actions restricted to reviewed publishers and immutable commit SHAs.
+- Require pull requests, passing checks, and resolved conversations on the
+  default branch where the GitHub repository plan supports rulesets.
 
 If a private key may have been exposed, revoke it immediately in the GitHub App
 settings, generate a new key, replace the Actions secret, and inspect recent
 workflow and audit logs.
+
+## Dashboard data
+
+The web dashboard contains repository names, maintenance risk, governance
+status, and visible alert counts. Treat it as internal operational data.
+Protect `/hawk/dashboard` and `/hawk/api/dashboard` with the deployment
+environment's access control when the host is internet-facing. Snapshot writes
+remain separately authenticated even when the read view is intentionally
+public.
+
+## Platform limitations
+
+Private repositories on GitHub Free cannot enable every repository ruleset or
+code-scanning feature. Hawk reports an unsupported plan as a blocked control;
+it does not claim that the control is active. Enable GitHub Pro, Team, or
+Advanced Security as required before treating those checks as enforced.

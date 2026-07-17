@@ -7,10 +7,27 @@ import {
   selectRepositories
 } from "./onboard.mjs";
 
-test("createConfig inherits the organization preset", () => {
+test("createConfig uses the Cybrense preset for the primary organization", () => {
+  assert.deepEqual(JSON.parse(createConfig("Cybrense-IT-Services")), {
+    $schema: "https://docs.renovatebot.com/renovate-schema.json",
+    description: ["Managed by Hawk dependency automation"],
+    extends: ["github>Cybrense-IT-Services/Hawk"]
+  });
+});
+
+test("createConfig is self-contained for external organizations", () => {
   assert.deepEqual(JSON.parse(createConfig("Example")), {
     $schema: "https://docs.renovatebot.com/renovate-schema.json",
-    extends: ["github>Example/Hawk"]
+    description: ["Managed by Hawk dependency automation"],
+    extends: ["config:recommended"]
+  });
+});
+
+test("createConfig supports a custom organization preset", () => {
+  assert.deepEqual(JSON.parse(createConfig("Example", "Example/policy")), {
+    $schema: "https://docs.renovatebot.com/renovate-schema.json",
+    description: ["Managed by Hawk dependency automation"],
+    extends: ["github>Example/policy"]
   });
 });
 

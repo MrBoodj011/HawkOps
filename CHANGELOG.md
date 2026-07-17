@@ -4,6 +4,39 @@ All notable Hawk changes are documented here.
 
 ## Unreleased
 
+### Added
+
+- Added a public Hawk product site with install, documentation, privacy, and
+  support routes.
+- Added a live organization dashboard with health history, maintenance trends,
+  risk filtering, attention queues, and repository-level status.
+- Added signed dashboard commands for `/hawk cancel`, `/hawk retry`, and
+  `/hawk status` alongside the existing one-click `/hawk apply` flow.
+- Added organization-scoped webhook processing and separate target/reporting
+  installation tokens for multi-organization isolation.
+- Added automated release management with Release Please.
+- Added repository-setting automation for branch protection, security
+  features, selected Actions, and mandatory Action SHA pinning.
+- Added CodeQL, Dependabot configuration, installation audits, health
+  monitoring, failure alerts, and a full signed `/hawk apply` end-to-end test.
+- Added authenticated dashboard snapshot storage with 90-snapshot history.
+
+### Changed
+
+- Restricted accepted dashboard snapshots and queries to explicitly configured
+  organizations.
+- Updated the GitHub App manifest for public installation and read-only Actions
+  visibility.
+- Split organization inspection and central report publishing across separate,
+  short-lived GitHub App tokens.
+
+### Security
+
+- Added strict browser security headers and static-path traversal protection.
+- Added webhook delivery deduplication, request-size limits, exact command
+  parsing, and tenant checks.
+- Added workflow failure reporting and scheduled production health monitoring.
+
 ## 1.5.0 - 2026-07-17
 
 ### Added

@@ -22,6 +22,12 @@ tar -xzf - -C "${temporary_directory}"
 
 for required_file in \
   "scripts/webhook.mjs" \
+  "site/index.html" \
+  "site/dashboard.html" \
+  "site/styles.css" \
+  "site/app.js" \
+  "site/assets/hawk.png" \
+  "site/assets/hero.png" \
   "deploy/hawk-webhook.service" \
   "deploy/nginx-hawk-webhook.conf" \
   "secrets/private-key.pem" \
@@ -47,6 +53,11 @@ if ! grep -Eq '^HAWK_WEBHOOK_SECRET=.+$' \
   echo "The webhook signing secret is missing." >&2
   exit 1
 fi
+if ! grep -Eq '^HAWK_DASHBOARD_TOKEN=.+$' \
+  "${temporary_directory}/secrets/webhook.env"; then
+  echo "The dashboard snapshot token is missing." >&2
+  exit 1
+fi
 
 if ! id hawk-webhook >/dev/null 2>&1; then
   useradd \
@@ -57,10 +68,18 @@ if ! id hawk-webhook >/dev/null 2>&1; then
 fi
 
 install -d -o root -g root -m 0755 "${app_dir}/scripts"
+install -d -o root -g root -m 0755 "${app_dir}/site/assets"
 install -d -o root -g root -m 0755 "${config_dir}"
 install -o root -g root -m 0644 \
   "${temporary_directory}/scripts/webhook.mjs" \
   "${app_dir}/scripts/webhook.mjs"
+find "${temporary_directory}/site" -type f -print0 |
+  while IFS= read -r -d '' source_file; do
+    relative_path="${source_file#"${temporary_directory}/site/"}"
+    destination="${app_dir}/site/${relative_path}"
+    install -d -o root -g root -m 0755 "$(dirname "${destination}")"
+    install -o root -g root -m 0644 "${source_file}" "${destination}"
+  done
 install -o hawk-webhook -g hawk-webhook -m 0400 \
   "${temporary_directory}/secrets/private-key.pem" \
   "${config_dir}/private-key.pem"

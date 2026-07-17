@@ -6,9 +6,10 @@ const allowedAssociations = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 const maintainerRepository = "Cybrense-IT-Services/Hawk";
 const commandPrefixes = new Set(["/hawk", "/cybrense"]);
 const hawkBotLogin = "cybrense-hawk[bot]";
+const relayedCommands = new Set(["apply", "cancel", "retry"]);
 
-function isOrganizationRepository(value = "") {
-  return /^Cybrense-IT-Services\/[A-Za-z0-9_.-]+$/.test(value);
+function isRepository(value = "") {
+  return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(value);
 }
 
 export function parseCommand(body = "") {
@@ -21,8 +22,15 @@ export function parseCommand(body = "") {
   if (command === "help" && tokens.length <= 2) {
     return { name: "help" };
   }
-  if (command === "status" && tokens.length <= 2) {
-    return { name: "status" };
+  if (
+    command === "status" &&
+    (tokens.length === 2 ||
+      (tokens.length === 3 && isRepository(tokens[2])))
+  ) {
+    return {
+      name: "status",
+      ...(tokens[2] ? { repository: tokens[2] } : {})
+    };
   }
   if (["health", "refresh"].includes(command) && tokens.length <= 2) {
     return { name: "health" };
@@ -35,11 +43,11 @@ export function parseCommand(body = "") {
     return { name: "onboard" };
   }
   if (
-    command === "apply" &&
+    ["apply", "cancel", "retry"].includes(command) &&
     tokens.length === 3 &&
-    isOrganizationRepository(tokens[2])
+    isRepository(tokens[2])
   ) {
-    return { name: "apply", repository: tokens[2] };
+    return { name: command, repository: tokens[2] };
   }
   return { name: "unknown" };
 }
@@ -48,7 +56,7 @@ export function isAuthorizedEvent(event, command = parseCommand(event.comment?.b
   if (event.repository?.full_name !== maintainerRepository) {
     return false;
   }
-  if (command?.name === "apply") {
+  if (relayedCommands.has(command?.name)) {
     return event.comment?.user?.login === hawkBotLogin;
   }
   return allowedAssociations.has(event.comment?.author_association);
@@ -62,6 +70,9 @@ function helpMessage() {
     "- `/hawk health` - refresh organization health now.",
     "- `/hawk onboard dry-run` - inspect repositories missing onboarding without writing changes.",
     "- `/hawk apply` - run checked updates when posted on a repository Hawk Dependency Dashboard.",
+    "- `/hawk retry` - rerun checked updates after a failed targeted run.",
+    "- `/hawk cancel` - cancel queued or running targeted maintenance.",
+    "- `/hawk status` - show the current repository maintenance state.",
     "- `/hawk help` - show this command list.",
     "",
     "Commands are restricted to organization members and repository collaborators."
@@ -87,14 +98,19 @@ class GitHubClient {
       }
     });
 
+    const body = await response.text();
     if (!response.ok) {
-      const body = await response.text();
       throw new Error(
         `${options.method || "GET"} ${path}: ${response.status} ${body.slice(0, 300)}`
       );
     }
-
-    return response.status === 204 ? null : response.json();
+    if (response.status === 204) {
+      return null;
+    }
+    if (body) {
+      return JSON.parse(body);
+    }
+    return typeof response.json === "function" ? response.json() : null;
   }
 }
 
@@ -119,6 +135,53 @@ async function dispatch(client, workflow, ref, inputs = undefined) {
       method: "POST"
     }
   );
+}
+
+function encodeRepository(repository) {
+  return repository.split("/").map(encodeURIComponent).join("/");
+}
+
+async function repositoryStatus(client, repository) {
+  const encoded = encodeRepository(repository);
+  const [metadata, pulls, runs] = await Promise.all([
+    client.request(`/repos/${encoded}`),
+    client.request(`/repos/${encoded}/pulls?state=open&per_page=100`),
+    client.request(`/repos/${encoded}/actions/runs?per_page=20`)
+  ]);
+  const updatePulls = pulls.filter(
+    (pull) =>
+      pull.user?.login === hawkBotLogin ||
+      pull.head?.ref?.startsWith("renovate/")
+  );
+  const latestRun = runs.workflow_runs?.[0];
+  return [
+    `## Hawk status for \`${repository}\``,
+    "",
+    `- Default branch: \`${metadata.default_branch}\``,
+    `- Open Hawk update PRs: **${updatePulls.length}**`,
+    latestRun
+      ? `- Latest workflow: **${latestRun.conclusion || latestRun.status}** ([open run](${latestRun.html_url}))`
+      : "- Latest workflow: no run found",
+    `- Repository: ${metadata.html_url}`
+  ].join("\n");
+}
+
+async function cancelTargetedRuns(client, repository) {
+  const result = await client.request(
+    `/repos/${maintainerRepository}/actions/workflows/renovate.yml/runs?event=workflow_dispatch&per_page=100`
+  );
+  const activeRuns = result.workflow_runs.filter(
+    (run) =>
+      ["in_progress", "queued", "requested", "waiting"].includes(run.status) &&
+      run.display_title?.includes(repository)
+  );
+  for (const run of activeRuns) {
+    await client.request(
+      `/repos/${maintainerRepository}/actions/runs/${run.id}/cancel`,
+      { method: "POST" }
+    );
+  }
+  return activeRuns;
 }
 
 export async function runChatOps({
@@ -152,7 +215,7 @@ export async function runChatOps({
     return { status: command.name };
   }
 
-  if (command.name === "status") {
+  if (command.name === "status" && !command.repository) {
     await addComment(
       commentClient,
       issueNumber,
@@ -169,8 +232,19 @@ export async function runChatOps({
 
   const dispatchClient = new GitHubClient(dispatchToken, fetchImplementation);
   const ref = event.repository.default_branch || "main";
+  if (command.name === "status") {
+    const body = await repositoryStatus(commentClient, command.repository);
+    await addComment(commentClient, issueNumber, body);
+    return {
+      repository: command.repository,
+      status: "repository-status"
+    };
+  }
+
   if (command.name === "health") {
-    await dispatch(dispatchClient, "health.yml", ref);
+    await dispatch(dispatchClient, "health.yml", ref, {
+      organization: "Cybrense-IT-Services"
+    });
     await addComment(
       commentClient,
       issueNumber,
@@ -179,24 +253,45 @@ export async function runChatOps({
     return { status: "health-dispatched" };
   }
 
-  if (command.name === "apply") {
+  if (command.name === "apply" || command.name === "retry") {
+    const [organization] = command.repository.split("/");
     await dispatch(dispatchClient, "renovate.yml", ref, {
       log_level: "info",
       mode: "apply",
+      organization,
       repositories: command.repository
     });
     await addComment(
       commentClient,
       issueNumber,
-      `Targeted dependency apply requested for \`${command.repository}\`.`
+      `Targeted dependency ${command.name} requested for \`${command.repository}\`.`
     );
     return {
       repository: command.repository,
-      status: "apply-dispatched"
+      status: `${command.name}-dispatched`
     };
   }
 
-  await dispatch(dispatchClient, "onboard.yml", ref, { mode: "dry-run" });
+  if (command.name === "cancel") {
+    const runs = await cancelTargetedRuns(dispatchClient, command.repository);
+    await addComment(
+      commentClient,
+      issueNumber,
+      runs.length
+        ? `Cancelled ${runs.length} active Hawk run(s) for \`${command.repository}\`.`
+        : `No queued or running Hawk maintenance was found for \`${command.repository}\`.`
+    );
+    return {
+      cancelled: runs.length,
+      repository: command.repository,
+      status: "cancel-completed"
+    };
+  }
+
+  await dispatch(dispatchClient, "onboard.yml", ref, {
+    mode: "dry-run",
+    organization: "Cybrense-IT-Services"
+  });
   await addComment(
     commentClient,
     issueNumber,

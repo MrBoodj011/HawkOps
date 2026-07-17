@@ -1,0 +1,59 @@
+name: Hawk installation audit
+
+on:
+  schedule:
+    - cron: "37 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Hawk
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Audit GitHub App installations
+        id: audit
+        continue-on-error: true
+        run: node scripts/audit-installations.mjs
+        env:
+          HAWK_APP_ID: ${{ vars.HAWK_APP_ID }}
+          HAWK_PRIVATE_KEY: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
+
+      - name: Upload installation audit
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: hawk-installation-audit-${{ github.run_id }}
+          path: reports/installation-audit/
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Create short-lived alert token
+        if: ${{ steps.audit.outcome == 'failure' }}
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.HAWK_CLIENT_ID || vars.CYBRENSE_MAINTAINER_CLIENT_ID }}
+          private-key: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
+          owner: Cybrense-IT-Services
+          repositories: Hawk
+          permission-issues: write
+          permission-metadata: read
+
+      - name: Publish installation alert
+        if: ${{ steps.audit.outcome == 'failure' }}
+        run: node scripts/alert.mjs
+        env:
+          HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          HAWK_ALERT_DETAILS_PATH: reports/installation-audit/audit.md
+          HAWK_ALERT_SOURCE: GitHub App installation audit
+          HAWK_ALERT_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+      - name: Fail unhealthy audit
+        if: ${{ steps.audit.outcome == 'failure' }}
+        run: exit 1

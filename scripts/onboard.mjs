@@ -10,14 +10,19 @@ const CONFIG_PATHS = [
   ".github/renovate.json5"
 ];
 
-export function createConfig(organization) {
-  return [
-    "{",
-    '  "$schema": "https://docs.renovatebot.com/renovate-schema.json",',
-    `  "extends": ["github>${organization}/Hawk"]`,
-    "}",
-    ""
-  ].join("\n");
+export function createConfig(organization, presetRepository = "") {
+  const configuredPreset = String(presetRepository).trim();
+  const preset =
+    configuredPreset ||
+    (organization === DEFAULT_ORGANIZATION
+      ? `${DEFAULT_ORGANIZATION}/Hawk`
+      : "");
+  const config = {
+    $schema: "https://docs.renovatebot.com/renovate-schema.json",
+    description: ["Managed by Hawk dependency automation"],
+    extends: preset ? [`github>${preset}`] : ["config:recommended"]
+  };
+  return `${JSON.stringify(config, null, 2)}\n`;
 }
 
 export function selectRepositories(repositories, organization) {
@@ -128,7 +133,7 @@ async function ensureBranch(client, organization, repository, branch, baseSha) {
 }
 
 async function onboardRepository(client, options) {
-  const { organization, repository, branch, mode } = options;
+  const { organization, repository, branch, mode, presetRepository } = options;
   const existingConfig = await findExistingConfig(
     client,
     organization,
@@ -194,7 +199,9 @@ async function onboardRepository(client, options) {
         method: "PUT",
         body: JSON.stringify({
           message: "chore: onboard Hawk",
-          content: Buffer.from(createConfig(organization)).toString("base64"),
+          content: Buffer.from(
+            createConfig(organization, presetRepository)
+          ).toString("base64"),
           branch
         })
       }
@@ -212,9 +219,11 @@ async function onboardRepository(client, options) {
         body: [
           "## Hawk onboarding",
           "",
-          "This repository now explicitly inherits the organization dependency-maintenance policy.",
+          "This repository is now covered by Hawk dependency maintenance.",
           "",
-          "- Uses the shared Cybrense Renovate preset.",
+          presetRepository || organization === DEFAULT_ORGANIZATION
+            ? "- Uses the configured organization Renovate preset."
+            : "- Uses a self-contained recommended Renovate policy.",
           "- Keeps dependency updates and security remediation consistent.",
           "- Commits are authored by the Hawk GitHub App.",
           "",
@@ -268,6 +277,7 @@ export async function run() {
     process.env.CYBRENSE_ORG ||
     DEFAULT_ORGANIZATION;
   const branch = process.env.ONBOARD_BRANCH || DEFAULT_BRANCH;
+  const presetRepository = (process.env.HAWK_PRESET_REPOSITORY || "").trim();
   const mode = process.env.RUN_MODE === "apply" ? "apply" : "dry-run";
   const requested = (process.env.ONBOARD_REPOSITORIES || "")
     .split(",")
@@ -303,7 +313,8 @@ export async function run() {
           organization,
           repository,
           branch,
-          mode
+          mode,
+          presetRepository
         })
       );
     } catch (error) {

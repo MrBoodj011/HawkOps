@@ -224,6 +224,12 @@ test("contentUsesCentralPolicy detects policy drift", () => {
     ),
     true
   );
+  assert.equal(
+    contentUsesCentralPolicy(
+      '{"description":["Managed by Hawk dependency automation"],"extends":["config:recommended"]}'
+    ),
+    true
+  );
   assert.equal(contentUsesCentralPolicy('{"extends":["config:recommended"]}'), false);
 });
 

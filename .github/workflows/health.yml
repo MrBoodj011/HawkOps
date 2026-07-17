@@ -4,12 +4,18 @@ on:
   schedule:
     - cron: "17 6 * * *"
   workflow_dispatch:
+    inputs:
+      organization:
+        description: GitHub organization to audit
+        required: true
+        default: Cybrense-IT-Services
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: hawk-health
+  group: hawk-health-${{ inputs.organization || 'Cybrense-IT-Services' }}
   cancel-in-progress: false
 
 jobs:
@@ -28,7 +34,7 @@ jobs:
         with:
           client-id: ${{ vars.HAWK_CLIENT_ID || vars.CYBRENSE_MAINTAINER_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
-          owner: Cybrense-IT-Services
+          owner: ${{ inputs.organization || 'Cybrense-IT-Services' }}
           permission-administration: read
           permission-checks: read
           permission-contents: read
@@ -37,11 +43,23 @@ jobs:
           permission-pull-requests: read
           permission-vulnerability-alerts: read
 
+      - name: Create central reporting token
+        id: report-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.HAWK_CLIENT_ID || vars.CYBRENSE_MAINTAINER_CLIENT_ID }}
+          private-key: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
+          owner: Cybrense-IT-Services
+          repositories: Hawk
+          permission-issues: write
+          permission-metadata: read
+
       - name: Generate actionable organization report
         run: node scripts/report.mjs
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-          HAWK_ORG: Cybrense-IT-Services
+          REPORT_GITHUB_TOKEN: ${{ steps.report-token.outputs.token }}
+          HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
           HAWK_BOT_LOGIN: cybrense-hawk[bot]
           RUN_MODE: health-check
           RUN_OUTCOME: success
@@ -57,3 +75,14 @@ jobs:
           path: reports/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish dashboard snapshot
+        env:
+          DASHBOARD_TOKEN: ${{ secrets.HAWK_DASHBOARD_TOKEN }}
+        run: |
+          curl --fail --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer $DASHBOARD_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data-binary @reports/health.json \
+            https://mail.cybrense.com/hawk/api/snapshots
