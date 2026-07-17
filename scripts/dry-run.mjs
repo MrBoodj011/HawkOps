@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 
 const token = process.env.RENOVATE_TOKEN;
+const repositories = process.env.RENOVATE_REPOSITORIES;
 
 if (!token) {
   console.error("RENOVATE_TOKEN is required for a read-only dry run.");
@@ -17,7 +18,8 @@ const result = spawnSync(
     "-e",
     "RENOVATE_DRY_RUN=full",
     "-e",
-    `RENOVATE_TOKEN=${token}`,
+    "RENOVATE_TOKEN",
+    ...(repositories ? ["-e", "RENOVATE_REPOSITORIES"] : []),
     "-e",
     "RENOVATE_CONFIG_FILE=/workspace/config.js",
     "-v",
@@ -26,10 +28,14 @@ const result = spawnSync(
   ],
   {
     cwd: process.cwd(),
+    env: {
+      ...process.env,
+      RENOVATE_TOKEN: token,
+      ...(repositories ? { RENOVATE_REPOSITORIES: repositories } : {})
+    },
     stdio: "inherit",
     shell: process.platform === "win32"
   }
 );
 
 process.exit(result.status ?? 1);
-

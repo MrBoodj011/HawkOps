@@ -38,8 +38,15 @@ jobs:
           app-id: ${{ vars.CYBRENSE_MAINTAINER_APP_ID }}
           private-key: ${{ secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
           owner: Cybrense-IT-Services
-          repositories: |
-            CBS_Mail
+          permission-checks: write
+          permission-contents: write
+          permission-issues: write
+          permission-members: read
+          permission-metadata: read
+          permission-pull-requests: write
+          permission-statuses: write
+          permission-vulnerability-alerts: read
+          permission-workflows: write
 
       - name: Run Cybrense Maintainer
         uses: renovatebot/github-action@22e0a16091fc706b04affe6ae53d5e3358ac4023 # v46.1.19
@@ -49,5 +56,5 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
         env:
           LOG_LEVEL: info
+          RENOVATE_GIT_AUTHOR: Cybrense Maintainer <${{ vars.CYBRENSE_MAINTAINER_APP_ID }}+cybrense-maintainer[bot]@users.noreply.github.com>
           RENOVATE_DRY_RUN: ${{ inputs.mode == 'dry-run' && 'full' || '' }}
-

@@ -39,8 +39,26 @@ const config = require(path.join(root, "config.js"));
 if (config.platform !== "github") {
   failures.push("config.js: platform must be github");
 }
-if (!Array.isArray(config.repositories) || config.repositories.length === 0) {
-  failures.push("config.js: at least one target repository is required");
+if (process.env.RENOVATE_REPOSITORIES) {
+  if (!Array.isArray(config.repositories) || config.repositories.length === 0) {
+    failures.push("config.js: RENOVATE_REPOSITORIES must produce a repository list");
+  }
+} else {
+  if (config.autodiscover !== true) {
+    failures.push("config.js: organization-wide autodiscovery must be enabled");
+  }
+  if (!config.autodiscoverFilter?.includes("Cybrense-IT-Services/*")) {
+    failures.push("config.js: autodiscovery must be limited to Cybrense-IT-Services");
+  }
+  if (!config.autodiscoverFilter?.includes("!Cybrense-IT-Services/.github")) {
+    failures.push("config.js: the organization profile repository must be excluded");
+  }
+  if (!config.autodiscoverFilter?.includes("!Cybrense-IT-Services/cybrense-maintainer")) {
+    failures.push("config.js: the bot repository must be excluded");
+  }
+}
+if (config.forkProcessing !== "disabled") {
+  failures.push("config.js: fork processing must remain disabled");
 }
 if (config.automerge === true || preset.automerge === true) {
   failures.push("Renovate: global automerge must remain disabled");
@@ -62,6 +80,31 @@ requireText(
   "CYBRENSE_MAINTAINER_APP_ID",
   "App ID must come from GitHub Actions variables"
 );
+requireText(
+  ".github/workflows/renovate.yml",
+  "permission-pull-requests: write",
+  "the short-lived token must be able to manage dependency pull requests"
+);
+requireText(
+  ".github/workflows/renovate.yml",
+  "permission-workflows: write",
+  "the short-lived token must be able to update pinned GitHub Actions"
+);
+requireText(
+  ".github/workflows/renovate.yml",
+  "cybrense-maintainer[bot]@users.noreply.github.com",
+  "bot commits must use the GitHub App identity"
+);
+
+const workflow = fs.readFileSync(
+  path.join(root, ".github/workflows/renovate.yml"),
+  "utf8"
+);
+if (/^\s+repositories:\s*$/m.test(workflow)) {
+  failures.push(
+    ".github/workflows/renovate.yml: token must cover every repository in the app installation"
+  );
+}
 
 const trackedFiles = fs
   .readdirSync(root, { recursive: true, withFileTypes: true })
@@ -80,4 +123,3 @@ if (failures.length) {
 }
 
 console.log("Cybrense Maintainer configuration verified.");
-

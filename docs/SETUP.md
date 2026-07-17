@@ -32,13 +32,9 @@ No webhook events are required for the scheduled dependency-maintenance workflow
 
 ## 2. Install the app
 
-Install it on `Cybrense-IT-Services` and initially grant access only to:
-
-- `CBS_Mail`
-- `cybrense-maintainer`
-
-Additional repositories can be added later after updating `config.js` and the
-token-generation step in `.github/workflows/renovate.yml`.
+Install it on `Cybrense-IT-Services` and choose **All repositories**. Renovate
+will discover active organization repositories automatically, while the global
+configuration excludes forks, `.github`, and `cybrense-maintainer`.
 
 ## 3. Add repository configuration
 
@@ -53,8 +49,8 @@ in a tracked file, issue, pull request, workflow log, or chat.
 ## 4. Verify before enabling writes
 
 Run **Cybrense Maintainer** manually with `mode: dry-run`. Review the workflow
-log and confirm that only expected dependency branches and pull requests are
-planned.
+log and confirm that only expected organization repositories, dependency
+branches, and pull requests are planned.
 
 Run it again with `mode: apply` only after the dry run is clean. Scheduled runs
 use apply mode after the app variable exists.
@@ -64,4 +60,3 @@ use apply mode after the app variable exists.
 Upload `assets/cybrense-maintainer.png` as the GitHub App logo and choose a dark
 navy badge background. Commits and pull requests will then appear under the
 GitHub App bot identity.
-
