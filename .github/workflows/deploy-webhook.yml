@@ -39,8 +39,9 @@ jobs:
           install -d -m 0700 "$RUNNER_TEMP/hawk-payload/scripts"
           install -d -m 0700 "$RUNNER_TEMP/hawk-payload/deploy"
           install -d -m 0700 "$RUNNER_TEMP/hawk-payload/secrets"
-          install -m 0644 scripts/webhook.mjs \
+          node scripts/build-webhook-bundle.mjs \
             "$RUNNER_TEMP/hawk-payload/scripts/webhook.mjs"
+          node --check "$RUNNER_TEMP/hawk-payload/scripts/webhook.mjs"
           install -m 0644 scripts/dependency-intelligence.mjs \
             "$RUNNER_TEMP/hawk-payload/scripts/dependency-intelligence.mjs"
           install -m 0644 deploy/hawk-webhook.service \

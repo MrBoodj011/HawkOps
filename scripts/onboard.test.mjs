@@ -96,3 +96,22 @@ test("GitHubClient follows pagination", async () => {
   assert.equal(values.length, 101);
   assert.equal(calls.length, 2);
 });
+
+test("GitHubClient retries transient read failures", async () => {
+  const statuses = [504, 200];
+  const delays = [];
+  const client = new GitHubClient(
+    "token",
+    async () => {
+      const status = statuses.shift();
+      return new Response(status === 200 ? JSON.stringify({ ok: true }) : "", {
+        status,
+        headers: { "Content-Type": "application/json" }
+      });
+    },
+    async (milliseconds) => delays.push(milliseconds)
+  );
+
+  assert.deepEqual(await client.request("/repos/Example/app"), { ok: true });
+  assert.deepEqual(delays, [250]);
+});

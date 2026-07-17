@@ -66,6 +66,8 @@ for (const file of [
   "scripts/audit-installations.test.mjs",
   "scripts/chatops.mjs",
   "scripts/chatops.test.mjs",
+  "scripts/build-webhook-bundle.mjs",
+  "scripts/build-webhook-bundle.test.mjs",
   "scripts/configure-webhook.mjs",
   "scripts/configure-webhook.test.mjs",
   "scripts/dependency-intelligence.mjs",
@@ -274,6 +276,11 @@ requireText(
   ".github/workflows/deploy-webhook.yml",
   "scripts/dependency-intelligence.mjs",
   "webhook deployments must bundle the dependency command engine"
+);
+requireText(
+  ".github/workflows/deploy-webhook.yml",
+  "node scripts/build-webhook-bundle.mjs",
+  "webhook deployments must support a self-contained first upgrade"
 );
 requireText(
   "deploy/install-webhook.sh",

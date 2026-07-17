@@ -108,22 +108,41 @@ export function selectRepositories(repositories, organization) {
 }
 
 export class GitHubClient {
-  constructor(token, fetchImplementation = fetch) {
+  constructor(
+    token,
+    fetchImplementation = fetch,
+    sleepImplementation = (milliseconds) =>
+      new Promise((resolve) => setTimeout(resolve, milliseconds))
+  ) {
     this.token = token;
     this.fetch = fetchImplementation;
+    this.sleep = sleepImplementation;
   }
 
   async request(path, options = {}) {
-    const response = await this.fetch(`https://api.github.com${path}`, {
-      ...options,
-      headers: {
-        Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${this.token}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-        "Content-Type": "application/json",
-        ...options.headers
+    const method = (options.method || "GET").toUpperCase();
+    const maximumAttempts = ["GET", "HEAD"].includes(method) ? 3 : 1;
+    let response;
+
+    for (let attempt = 1; attempt <= maximumAttempts; attempt += 1) {
+      response = await this.fetch(`https://api.github.com${path}`, {
+        ...options,
+        headers: {
+          Accept: "application/vnd.github+json",
+          Authorization: `Bearer ${this.token}`,
+          "X-GitHub-Api-Version": "2022-11-28",
+          "Content-Type": "application/json",
+          ...options.headers
+        }
+      });
+
+      const retryable = [429, 502, 503, 504].includes(response.status);
+      if (!retryable || attempt === maximumAttempts) {
+        break;
       }
-    });
+      await response.text();
+      await this.sleep(250 * 2 ** (attempt - 1));
+    }
 
     if (response.status === 404 && options.allowNotFound) {
       return null;
@@ -131,7 +150,7 @@ export class GitHubClient {
 
     if (!response.ok) {
       const body = await response.text();
-      throw new Error(`${options.method || "GET"} ${path}: ${response.status} ${body}`);
+      throw new Error(`${method} ${path}: ${response.status} ${body}`);
     }
 
     if (response.status === 204) {
