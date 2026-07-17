@@ -2,6 +2,18 @@
 
 All notable Cybrense Maintainer changes are documented here.
 
+## Unreleased
+
+### Documentation
+
+- Rebuilt the project README as a complete product and operations guide.
+- Added branded project artwork and a sanitized preview generated from the
+  real organization-health dashboard UI.
+- Added architecture, workflow, permission, ChatOps, reporting, policy,
+  security, adaptation, and contribution references.
+- Added validation guards for required README assets and core documentation
+  sections.
+
 ## 1.2.0 - 2026-07-17
 
 ### Added

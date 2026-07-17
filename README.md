@@ -1,160 +1,379 @@
 <p align="center">
-  <img src="assets/cybrense-maintainer.png" alt="Cybrense Maintainer" width="128">
+  <img src="assets/readme/hero.png" alt="Cybrense Maintainer - security-conscious dependency maintenance and governance automation" width="100%">
 </p>
 
 <h1 align="center">Cybrense Maintainer</h1>
 
 <p align="center">
-  Branded, security-conscious dependency automation for Cybrense repositories.
+  Organization-wide dependency maintenance, governance intelligence, security
+  SLA tracking, health reporting, and trusted ChatOps.
 </p>
 
 <p align="center">
   <a href="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/validate.yml">
-    <img src="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/validate.yml/badge.svg" alt="Validate">
+    <img src="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/validate.yml/badge.svg" alt="Validation status">
   </a>
   <a href="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/renovate.yml">
-    <img src="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/renovate.yml/badge.svg" alt="Maintainer">
+    <img src="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/renovate.yml/badge.svg" alt="Dependency maintenance status">
   </a>
   <a href="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/health.yml">
-    <img src="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/health.yml/badge.svg" alt="Organization health">
+    <img src="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/health.yml/badge.svg" alt="Organization health status">
+  </a>
+  <img src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white" alt="Node.js 20 or newer">
+  <img src="https://img.shields.io/badge/Renovate-powered-1A1F6C?logo=renovatebot&logoColor=white" alt="Powered by Renovate">
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/license-GPL--3.0--or--later-0877FF" alt="GPL-3.0-or-later license">
   </a>
 </p>
 
-## At a glance
+<p align="center">
+  <a href="#quick-start"><strong>Quick start</strong></a>
+  ·
+  <a href="docs/SETUP.md"><strong>Setup guide</strong></a>
+  ·
+  <a href="docs/OPERATIONS.md"><strong>Operations</strong></a>
+  ·
+  <a href="docs/ROADMAP.md"><strong>Roadmap</strong></a>
+  ·
+  <a href="CHANGELOG.md"><strong>Changelog</strong></a>
+  ·
+  <a href="https://cybrense.com/"><strong>Cybrense</strong></a>
+</p>
 
-| Capability | Policy |
+---
+
+## Overview
+
+Cybrense Maintainer is a self-hosted, organization-owned GitHub App built on
+the proven [Renovate](https://github.com/renovatebot/renovate) engine. It gives
+engineering and security teams one controlled system for dependency updates,
+repository governance, security remediation visibility, onboarding, and
+operational commands.
+
+It is designed around four rules:
+
+1. **Short-lived credentials only.** Every workflow exchanges the GitHub App
+   private key for a scoped installation token that expires after the job.
+2. **Safe automation before broad automation.** Major updates require approval,
+   global automerge is disabled, and write operations have dry-run modes.
+3. **Unknown is not healthy.** Missing security visibility or repository data
+   is reported as unknown instead of being counted as zero.
+4. **One organization, one operating picture.** Every managed repository is
+   summarized in a central, risk-ranked health dashboard.
+
+> Cybrense Maintainer is an automation and policy layer. It does not replace
+> GitHub, Renovate, a package registry, or a vulnerability scanner.
+
+## Verified release
+
+| Signal | v1.2.0 status |
 | --- | --- |
-| Repository coverage | All active, non-fork Cybrense repositories |
-| Normal schedule | Monday at 04:17 UTC |
-| Major updates | Explicit Dependency Dashboard approval |
-| Low-risk automerge | Lockfiles and pinned Action digests, only after checks pass |
-| Release stability | Three-day minimum release age |
-| Security remediation | Vulnerability alerts prioritized |
-| Authentication | Short-lived GitHub App installation token |
-| Reporting | Daily risk/governance score, HTML/CSV/JSON, priority queue, smart Slack |
-| Operations | Secure `/cybrense` ChatOps commands |
+| Automated tests | 18 passing |
+| Runtime dependency audit | 0 known vulnerabilities |
+| Live validation workflow | Passed |
+| App-authored ChatOps reply | Passed |
+| ChatOps-triggered health audit | Passed |
+| Report exports | HTML, Markdown, JSON, and CSV |
+| Repository inspection errors | 0 in the verified release audit |
 
-## What it does
+[View the v1.2.0 release](https://github.com/Cybrense-IT-Services/cybrense-maintainer/releases/tag/v1.2.0)
+or open the private
+[organization health dashboard](https://github.com/Cybrense-IT-Services/cybrense-maintainer/issues/1).
 
-Cybrense Maintainer is a private, organization-owned GitHub App powered by the
-proven Renovate engine. It scans active Cybrense repositories and opens focused dependency pull
-requests under the `cybrense-maintainer[bot]` identity.
+## Health dashboard
 
-- Detects npm, Docker, GitHub Actions, and other supported dependencies.
-- Automatically discovers new repositories in `Cybrense-IT-Services`.
-- Ignores forks, archived repositories, the organization profile, and itself.
-- Opens grouped pull requests for patch, minor, pin, and digest updates.
-- Requires Dependency Dashboard approval before opening major-update PRs.
-- Prioritizes known vulnerability remediation.
-- Pins GitHub Actions to immutable commit digests.
-- Auto-merges only guarded low-risk updates after repository checks pass.
-- Waits three days before accepting newly published package releases.
-- Produces one central organization health report after every apply run.
-- Refreshes an actionable organization health score every day.
-- Detects failed and pending update checks, stale PRs, and security severity.
-- Builds a prioritized maintenance queue instead of a count-only report.
-- Audits branch protection, CI, CODEOWNERS, security policy, dependency policy,
-  license, and contribution guidance.
-- Detects repositories whose Renovate configuration no longer inherits the
-  central Cybrense policy.
-- Tracks security remediation against severity-based SLAs.
-- Inventories GitHub dependency-graph SPDX SBOMs and unclassified package
-  licenses without changing repositories.
-- Exports a responsive HTML dashboard plus CSV, JSON, and Markdown.
-- Keeps healthy Slack runs quiet and alerts only when action is required.
-- Supports permission-checked `/cybrense` ChatOps commands.
-- Uses short-lived GitHub App installation tokens.
-- Creates safe bot-authored onboarding pull requests so repositories can
-  explicitly inherit the shared policy and credit the App as a contributor
-  after merge.
-- Runs on a controlled schedule or through a manual dry run.
+Every daily health run and dependency apply run updates one central issue and
+publishes a downloadable report artifact. The report ranks repositories by
+risk and exposes the reason behind every score.
 
-## How it works
+<p align="center">
+  <img src="assets/readme/dashboard-overview.png" alt="Cybrense Maintainer organization health dashboard showing health, governance, security SLA, SBOM coverage, and a priority queue" width="100%">
+</p>
+
+<p align="center">
+  <sub>Sanitized v1.2.0 product preview generated from the real report UI. Live repository counts and scores change with each run.</sub>
+</p>
+
+The dashboard includes:
+
+- organization health and governance scores;
+- a risk-ranked engineering and security queue;
+- failed, pending, and stale dependency pull requests;
+- critical, high, medium, and low Dependabot alert counts;
+- severity-based remediation SLA breaches;
+- default-branch protection, CI, CODEOWNERS, and policy coverage;
+- central Renovate policy drift;
+- SPDX SBOM coverage, package counts, and unknown licenses;
+- repository inspection failures and unavailable security visibility;
+- direct links to every repository dashboard and source workflow run.
+
+## Capabilities
+
+| Area | What Cybrense Maintainer provides |
+| --- | --- |
+| Dependency maintenance | npm, Docker, GitHub Actions, lockfiles, and every ecosystem supported by Renovate |
+| Repository discovery | Automatic coverage of active, non-fork organization repositories |
+| Update policy | Grouped patch/minor updates, approval-gated majors, and a three-day release stability window |
+| Guarded automerge | Monthly lockfiles and immutable GitHub Action digests only after checks pass |
+| Security | Vulnerability prioritization, severity counts, remediation SLAs, and explicit unknown visibility |
+| Governance | Branch protection, CI, CODEOWNERS, security policy, license, contribution guide, and central policy checks |
+| Supply chain | Immutable Action digests, SPDX SBOM inventory, and unclassified-license reporting |
+| Reporting | Central issue, Actions summary, responsive HTML, Markdown, JSON, CSV, and optional Slack alerts |
+| Onboarding | Bot-authored pull requests that connect repositories to the shared policy |
+| ChatOps | Permission-checked `/cybrense` commands from trusted issue comments |
+| Authentication | Scoped, short-lived GitHub App installation tokens |
+
+## Architecture
 
 ```mermaid
 flowchart LR
-    A["Weekly maintenance or daily health run"] --> B["Short-lived GitHub App token"]
-    B --> C["Renovate scans Cybrense repositories"]
-    C --> D["Dashboard approvals and dependency PRs"]
-    D --> E["Repository CI and human review"]
-    C --> F["Central organization health report"]
-    F --> G["Risk and governance score, HTML, CSV, JSON"]
-    F --> H["Optional Slack notification"]
-    I["Trusted /cybrense command"] --> F
+    subgraph Entry["Control plane"]
+        S["Scheduled workflows"]
+        M["Manual workflow dispatch"]
+        C["Trusted /cybrense command"]
+    end
+
+    subgraph Controller["Cybrense Maintainer repository"]
+        T["Short-lived GitHub App token"]
+        R["Renovate engine"]
+        O["Repository onboarding"]
+        H["Health and governance reporter"]
+    end
+
+    subgraph Targets["Cybrense repositories"]
+        D["Dependency dashboards"]
+        P["Focused update pull requests"]
+        G["Governance and SBOM signals"]
+    end
+
+    subgraph Outputs["Operational outputs"]
+        I["Central health issue"]
+        A["HTML / MD / JSON / CSV artifact"]
+        N["Actionable Slack alert"]
+    end
+
+    S --> T
+    M --> T
+    C --> T
+    T --> R
+    T --> O
+    T --> H
+    R --> D
+    R --> P
+    O --> P
+    H --> G
+    G --> I
+    G --> A
+    G --> N
 ```
 
-## Central health dashboard
+## Workflow map
 
-Daily health runs and dependency apply runs create or update a single
-**Cybrense Organization Dependency Health** issue in this repository. It
-includes organization health and governance scores, critical/high alert counts,
-security SLAs, failed and pending update checks, stale PR detection, a
-prioritized action queue, every Dependency Dashboard, and repository inspection
-errors.
+| Workflow | Trigger | Purpose | Write behavior |
+| --- | --- | --- | --- |
+| `validate.yml` | Push and pull request | Validate policy, workflows, tests, and runtime dependencies | None |
+| `onboard.yml` | Monday 03:47 UTC or manual | Open bot-authored policy onboarding pull requests | Dry run or explicit apply |
+| `renovate.yml` | Monday 04:17 UTC or manual | Discover repositories and maintain dependencies | Dry run or explicit apply |
+| `health.yml` | Daily 06:17 UTC or manual | Refresh organization health and governance intelligence | Central report issue only |
+| `chatops.yml` | Trusted issue comment | Dispatch approved operational workflows | Exact commands only |
 
-Open the [organization health reports](https://github.com/Cybrense-IT-Services/cybrense-maintainer/issues?q=is%3Aissue+label%3Amaintenance-report)
-or download the responsive HTML, CSV, JSON, and Markdown report artifact from
-the corresponding Actions run.
+Concurrency controls prevent overlapping maintenance, onboarding, health, or
+ChatOps jobs.
+
+## Quick start
+
+### Requirements
+
+- Node.js 20 or newer
+- Docker for local Renovate dry runs
+- GitHub CLI authenticated with an organization owner or authorized maintainer
+- permission to create and install a GitHub App
+
+### 1. Clone and validate
+
+```bash
+git clone https://github.com/Cybrense-IT-Services/cybrense-maintainer.git
+cd cybrense-maintainer
+npm ci
+npm run check
+```
+
+### 2. Register the GitHub App
+
+```bash
+gh auth login
+npm run register-app
+```
+
+Open the local URL shown in the terminal, review the requested permissions,
+create the App, and install it for all approved organization repositories. The
+setup wizard writes the App ID and client ID to Actions variables and sends the
+private key directly to Actions Secrets. The key is never written to disk.
+
+See [docs/SETUP.md](docs/SETUP.md) for the full registration and manual setup
+flow.
+
+### 3. Verify with read-only runs
+
+```bash
+gh workflow run onboard.yml --repo Cybrense-IT-Services/cybrense-maintainer \
+  -f mode=dry-run
+
+gh workflow run renovate.yml --repo Cybrense-IT-Services/cybrense-maintainer \
+  -f mode=dry-run \
+  -f log_level=info
+
+gh workflow run health.yml --repo Cybrense-IT-Services/cybrense-maintainer
+```
+
+Review the planned repositories, dependency branches, pull requests, and the
+generated report before enabling apply mode.
+
+### 4. Enable normal operation
+
+After a clean dry run:
+
+```bash
+gh workflow run onboard.yml --repo Cybrense-IT-Services/cybrense-maintainer \
+  -f mode=apply
+
+gh workflow run renovate.yml --repo Cybrense-IT-Services/cybrense-maintainer \
+  -f mode=apply \
+  -f log_level=info
+```
+
+Scheduled workflows use apply mode only after the GitHub App variables and
+secret exist.
+
+## GitHub App permissions
+
+The App requests only the permissions needed for dependency maintenance,
+governance inspection, reporting, and bot-authored pull requests.
+
+### Repository permissions
+
+| Permission | Access | Used for |
+| --- | --- | --- |
+| Administration | Read | Inspect default-branch protection |
+| Checks | Read and write | Read CI state and maintain update checks |
+| Commit statuses | Read and write | Read and publish update status |
+| Contents | Read and write | Inspect manifests and create update branches |
+| Dependabot alerts | Read | Security severity and SLA reporting |
+| Issues | Read and write | Dependency dashboards, health issue, and ChatOps replies |
+| Metadata | Read | Repository discovery and identity |
+| Pull requests | Read and write | Open and maintain update/onboarding pull requests |
+| Workflows | Read and write | Update pinned workflow dependencies |
+
+### Organization permissions
+
+| Permission | Access | Used for |
+| --- | --- | --- |
+| Members | Read | Trusted organization-member authorization |
+
+No webhook subscription is required for the scheduled model.
 
 ## ChatOps
 
 Trusted organization members and repository collaborators can operate the
-maintainer directly from an issue comment:
+maintainer from an issue comment in this repository.
+
+| Command | Result |
+| --- | --- |
+| `/cybrense status` | Returns the central dashboard and workflow links |
+| `/cybrense health` | Dispatches a fresh organization health audit |
+| `/cybrense onboard dry-run` | Inspects onboarding coverage without repository writes |
+| `/cybrense help` | Lists the accepted commands |
+
+The parser accepts only the documented command grammar. It verifies the exact
+repository and the comment author's GitHub association before dispatching a
+workflow. Workflow dispatch and App-authored replies use separate scoped
+tokens.
+
+## Reports and notifications
+
+Each health run stores the same audit in several formats:
+
+| Output | Best use |
+| --- | --- |
+| Central GitHub issue | Daily engineering and security triage |
+| Actions job summary | Fast review inside the workflow run |
+| `index.html` | Responsive visual dashboard |
+| `health.md` | Portable human-readable report |
+| `health.json` | Integrations and programmatic processing |
+| `health.csv` | Spreadsheet analysis and audits |
+
+Add `CYBRENSE_MAINTAINER_SLACK_WEBHOOK` as an optional Actions secret to enable
+Slack. Healthy runs remain quiet. Notifications are sent only for high-risk
+repositories, failed checks, critical/high alerts, SLA breaches, or inspection
+errors.
+
+## Operating policy
+
+| Policy | Default |
+| --- | --- |
+| New package stability window | 3 days |
+| Major updates | Dependency Dashboard approval required |
+| Normal update grouping | Patch, minor, pin, and digest |
+| Global automerge | Disabled |
+| Guarded automerge | Monthly lockfiles and pinned Action digests after passing checks |
+| Pull request stale threshold | 14 days |
+| Critical security SLA | 24 hours |
+| High security SLA | 72 hours |
+| Medium security SLA | 7 days |
+| Low security SLA | 30 days |
+| Slack behavior | Actionable runs only |
+
+The reusable dependency policy lives in [`default.json`](default.json).
+
+## Repository structure
 
 ```text
-/cybrense status
-/cybrense health
-/cybrense onboard dry-run
-/cybrense help
+.
+├── .github/
+│   ├── CODEOWNERS
+│   ├── dependabot.yml
+│   └── workflows/
+│       ├── chatops.yml
+│       ├── health.yml
+│       ├── onboard.yml
+│       ├── renovate.yml
+│       └── validate.yml
+├── assets/
+│   ├── cybrense-maintainer.png
+│   └── readme/
+├── docs/
+│   ├── OPERATIONS.md
+│   ├── ROADMAP.md
+│   └── SETUP.md
+├── scripts/
+│   ├── chatops.mjs
+│   ├── dry-run.mjs
+│   ├── onboard.mjs
+│   ├── register-github-app.mjs
+│   ├── report.mjs
+│   └── validate.mjs
+├── config.js
+├── default.json
+└── package.json
 ```
 
-Commands use a strict parser and association check. Workflow dispatch uses the
-repository token, while replies are authored by the short-lived Cybrense
-Maintainer GitHub App identity.
+## Local development
 
-## Safety model
-
-The bot uses least-privilege GitHub App permissions and is installed on the
-`Cybrense-IT-Services` organization. Its private key is stored as a GitHub
-Actions secret and is exchanged for a short-lived installation token at runtime.
-
-No credentials belong in this repository. The validation workflow rejects
-tracked private-key file formats and guards the critical safety policy.
-
-Automerge is not globally enabled. It is restricted to monthly lockfile
-maintenance and immutable GitHub Action digest refreshes. Renovate still
-requires repository checks to pass.
-
-## Configuration
-
-- `config.js` contains self-hosted Renovate settings and the organization boundary.
-- `default.json` contains the reusable Cybrense dependency policy.
-- `.github/workflows/renovate.yml` authenticates and runs the bot.
-- `.github/workflows/health.yml` refreshes the actionable report every day.
-- `.github/workflows/chatops.yml` handles trusted operational commands.
-- `.github/workflows/validate.yml` checks every configuration change.
-- `scripts/report.mjs` generates the central organization health report.
-
-See [the setup guide](docs/SETUP.md) for GitHub App registration, installation,
-and secret configuration. See the [operations runbook](docs/OPERATIONS.md) for
-scheduled runs, manual verification, credential rotation, and emergency stops.
-
-## Local validation
+Run the complete validation suite:
 
 ```bash
+npm ci
 npm run check
+npm audit --omit=dev --audit-level=high
 ```
 
-The check validates the safety policy, required workflow controls, and report
-rendering tests.
-
-For a read-only Renovate simulation:
+Run a read-only Renovate simulation:
 
 ```bash
 RENOVATE_TOKEN=github_token npm run dry-run
 ```
 
-To limit the simulation to specific repositories:
+Scope the simulation to one or more repositories:
 
 ```bash
 RENOVATE_TOKEN=github_token \
@@ -162,23 +381,81 @@ RENOVATE_REPOSITORIES=Cybrense-IT-Services/CBS_Mail \
 npm run dry-run
 ```
 
-The token is inherited by the container through its environment. It is not
-written to disk or included in the process command line.
+The token is inherited through the environment. It is not written to disk or
+included in the Docker command line.
 
-## Repository coverage
+## Adapting it for another organization
 
-The production workflow discovers every non-fork repository available through
-the GitHub App installation inside `Cybrense-IT-Services`. New organization
-repositories are included automatically when the app is installed for all
-repositories.
+Cybrense Maintainer is intentionally explicit about its organization boundary.
+Before using a fork elsewhere:
 
-Set `RENOVATE_REPOSITORIES` to a comma-separated list only for a scoped manual
-test. Start major policy changes with a manual dry run.
+1. replace the `Cybrense-IT-Services` organization references in `config.js`,
+   workflows, report settings, onboarding, and App registration;
+2. choose a unique App name, bot login, command prefix, and private controller
+   repository;
+3. review every GitHub App permission and remove capabilities you do not need;
+4. update the shared preset and repository exclusions;
+5. run validation, onboarding dry run, Renovate dry run, and health audit before
+   enabling writes.
 
-The manual workflow also exposes a `repositories` input for scoped GitHub-hosted
-tests and a `log_level` input for troubleshooting.
+Do not reuse Cybrense credentials, App IDs, installation IDs, Slack webhooks, or
+private keys.
 
-## License
+## Security model
 
-GPL-3.0-or-later. Renovate remains a separate upstream project governed by its
-own license and project terms.
+- GitHub App private keys live only in Actions Secrets.
+- Installation tokens are short-lived and revoked after each job.
+- Workflows declare narrow default permissions.
+- GitHub Actions are pinned to immutable commit digests.
+- Write workflows support dry-run or explicit apply modes.
+- Major dependency updates require human approval.
+- Global automerge is disabled.
+- ChatOps uses exact commands and trusted author associations.
+- Unavailable security visibility is reported as `N/A`, never as zero.
+- Credential and permission changes require maintainer review.
+
+Report vulnerabilities through the repository's private
+**Security advisory** flow. Do not open a public issue for credentials, token
+handling, repository write access, or dependency execution vulnerabilities.
+Read [SECURITY.md](SECURITY.md) before reporting.
+
+## Roadmap
+
+The current release is intentionally workflow-native and self-hosted. Planned
+platform work includes historical trend storage, a persistent interactive
+dashboard, multi-organization tenant isolation, repository-side SBOM
+generation, CodeQL/secret-scanning correlation, external ticket routing,
+deployment canaries, telemetry, and policy plugins.
+
+Only tested and live-verified capabilities are documented as available. See
+[docs/ROADMAP.md](docs/ROADMAP.md) for delivery rules and the complete roadmap.
+
+## Contributing
+
+Contributions are welcome through focused pull requests.
+
+1. Read [CONTRIBUTING.md](CONTRIBUTING.md).
+2. Open an issue for major permission or policy changes.
+3. Run `npm run check`.
+4. Include a dry-run result for behavioral changes.
+5. Add tests for report, security, or policy behavior.
+
+Changes to token handling, repository scope, automerge, or App permissions
+require explicit maintainer review.
+
+## License and acknowledgements
+
+Cybrense Maintainer is licensed under
+[GPL-3.0-or-later](LICENSE). Renovate remains a separate upstream project
+governed by its own license and project terms.
+
+Built by [Cybrense IT Services](https://cybrense.com/) using
+[Renovate](https://github.com/renovatebot/renovate),
+[GitHub Apps](https://docs.github.com/en/apps), and
+[GitHub Actions](https://github.com/features/actions).
+
+<p align="center">
+  <a href="https://cybrense.com/">
+    <img src="assets/cybrense-maintainer.png" alt="Cybrense IT Services" width="72">
+  </a>
+</p>

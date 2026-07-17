@@ -20,12 +20,15 @@ function requireText(relativePath, text, message) {
 }
 
 for (const file of [
+  ".gitattributes",
   ".github/workflows/renovate.yml",
   ".github/workflows/onboard.yml",
   ".github/workflows/health.yml",
   ".github/workflows/chatops.yml",
   ".github/workflows/validate.yml",
   "assets/cybrense-maintainer.png",
+  "assets/readme/dashboard-overview.png",
+  "assets/readme/hero.png",
   "CHANGELOG.md",
   "config.js",
   "default.json",
@@ -208,6 +211,26 @@ requireText(
   "scripts/report.mjs",
   '"index.html"',
   "organization health must export the responsive HTML dashboard"
+);
+requireText(
+  "README.md",
+  "assets/readme/hero.png",
+  "the project README must include the branded hero"
+);
+requireText(
+  "README.md",
+  "assets/readme/dashboard-overview.png",
+  "the project README must show the real health dashboard"
+);
+requireText(
+  "README.md",
+  "## Security model",
+  "the project README must document its security model"
+);
+requireText(
+  "README.md",
+  "## Quick start",
+  "the project README must include an installation path"
 );
 requireText(
   ".github/workflows/renovate.yml",
