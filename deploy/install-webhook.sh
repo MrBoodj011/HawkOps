@@ -72,6 +72,10 @@ if ! id hawk-webhook >/dev/null 2>&1; then
     hawk-webhook
 fi
 
+if [[ -L "${app_dir}" ]]; then
+  systemctl stop hawk-webhook.service >/dev/null 2>&1 || true
+  unlink "${app_dir}"
+fi
 if [[ -L "${app_dir}/site" ]]; then
   unlink "${app_dir}/site"
 fi
