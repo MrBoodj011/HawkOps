@@ -356,11 +356,17 @@ test("platform server serves the landing page, dashboard, and assets", async () 
     const landing = await fetch(`http://127.0.0.1:${port}/`);
     const dashboard = await fetch(`http://127.0.0.1:${port}/dashboard`);
     const stylesheet = await fetch(`http://127.0.0.1:${port}/styles.css`);
+    const prefixedLanding = await fetch(`http://127.0.0.1:${port}/hawk/`);
+    const prefixedDashboard = await fetch(
+      `http://127.0.0.1:${port}/hawk/dashboard`
+    );
 
     assert.equal(landing.status, 200);
     assert.match(await landing.text(), /Hawk by Cybrense/);
     assert.equal(dashboard.status, 200);
     assert.match(await dashboard.text(), /Organization health/);
+    assert.equal(prefixedLanding.status, 200);
+    assert.equal(prefixedDashboard.status, 200);
     assert.match(
       stylesheet.headers.get("content-type"),
       /^text\/css/

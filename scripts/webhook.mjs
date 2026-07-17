@@ -492,6 +492,16 @@ function staticFileForPath(pathname) {
   return routes[pathname] || pathname.replace(/^\/+/, "");
 }
 
+function applicationPath(pathname) {
+  if (pathname === "/hawk") {
+    return "/";
+  }
+  if (pathname.startsWith("/hawk/")) {
+    return pathname.slice("/hawk".length) || "/";
+  }
+  return pathname;
+}
+
 async function serveStatic(response, pathname, siteRoot) {
   const relativeFile = staticFileForPath(pathname);
   const resolvedRoot = path.resolve(siteRoot);
@@ -539,15 +549,16 @@ export function createWebhookServer({
 
   return http.createServer(async (request, response) => {
     const url = new URL(request.url || "/", "http://127.0.0.1");
+    const requestPath = applicationPath(url.pathname);
     try {
-      if (request.method === "GET" && url.pathname === "/health") {
+      if (request.method === "GET" && requestPath === "/health") {
         sendJson(response, 200, {
           service: "hawk-platform",
           status: "ok"
         });
         return;
       }
-      if (request.method === "GET" && url.pathname === "/api/dashboard") {
+      if (request.method === "GET" && requestPath === "/api/dashboard") {
         const organization =
           url.searchParams.get("organization") || [...allowedOrganizationSet][0];
         if (!allowedOrganizationSet.has(organization)) {
@@ -561,7 +572,7 @@ export function createWebhookServer({
         );
         return;
       }
-      if (request.method === "POST" && url.pathname === "/api/snapshots") {
+      if (request.method === "POST" && requestPath === "/api/snapshots") {
         const authorization = String(request.headers.authorization || "");
         const receivedToken = authorization.startsWith("Bearer ")
           ? authorization.slice(7)
@@ -593,7 +604,7 @@ export function createWebhookServer({
         });
         return;
       }
-      if (request.method === "POST" && url.pathname === "/webhooks/github") {
+      if (request.method === "POST" && requestPath === "/webhooks/github") {
         let body;
         try {
           body = await readBody(request, maximumWebhookBytes);
@@ -674,7 +685,7 @@ export function createWebhookServer({
         return;
       }
       if (request.method === "GET") {
-        await serveStatic(response, url.pathname, siteRoot);
+        await serveStatic(response, requestPath, siteRoot);
         return;
       }
       sendJson(response, 404, { error: "not_found" });
