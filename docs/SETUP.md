@@ -83,6 +83,11 @@ shell or forward ports. Configure:
 - Actions secret `HAWK_WEBHOOK_KNOWN_HOSTS`;
 - Actions secret `HAWK_WEBHOOK_SECRET`.
 
+The deployment workflow updates the GitHub App webhook URL, JSON content type,
+TLS verification, and signing secret through the authenticated GitHub API.
+GitHub still requires the App owner to keep the webhook **Active** and the
+**Issue comment** event selected in **Permissions & events**.
+
 Create `/etc/cybrense-hawk/webhook.env` with mode `0600`:
 
 ```ini

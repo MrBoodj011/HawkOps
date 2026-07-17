@@ -46,6 +46,8 @@ for (const file of [
   "scripts/register-github-app.mjs",
   "scripts/chatops.mjs",
   "scripts/chatops.test.mjs",
+  "scripts/configure-webhook.mjs",
+  "scripts/configure-webhook.test.mjs",
   "scripts/migrate-dashboards.mjs",
   "scripts/migrate-dashboards.test.mjs",
   "scripts/onboard.mjs",
@@ -190,6 +192,11 @@ requireText(
   ".github/workflows/deploy-webhook.yml",
   "HAWK_WEBHOOK_SECRET",
   "webhook deployments must source the signing secret from GitHub Secrets"
+);
+requireText(
+  ".github/workflows/deploy-webhook.yml",
+  "node scripts/configure-webhook.mjs",
+  "webhook deployments must update the signed GitHub App delivery configuration"
 );
 requireText(
   "deploy/install-webhook.sh",

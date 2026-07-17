@@ -6,6 +6,7 @@
   "license": "GPL-3.0-or-later",
   "scripts": {
     "check": "node scripts/validate.mjs && node --test scripts/*.test.mjs",
+    "configure-webhook": "node scripts/configure-webhook.mjs",
     "dry-run": "node scripts/dry-run.mjs",
     "onboard": "node scripts/onboard.mjs",
     "register-app": "node scripts/register-github-app.mjs",

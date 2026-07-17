@@ -14,6 +14,8 @@ All notable Hawk changes are documented here.
 - Added hardened systemd and Nginx deployment templates for the webhook.
 - Added a repeatable production deployment workflow using a server-side
   restricted SSH command.
+- Added authenticated webhook URL and signing-secret configuration during
+  deployment.
 
 ### Security
 

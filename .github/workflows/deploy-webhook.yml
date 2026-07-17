@@ -71,3 +71,11 @@ jobs:
 
       - name: Verify public health endpoint
         run: curl --fail --silent --show-error https://mail.cybrense.com/hawk/health
+
+      - name: Configure signed GitHub App deliveries
+        env:
+          HAWK_APP_ID: ${{ vars.HAWK_APP_ID }}
+          HAWK_PRIVATE_KEY: ${{ secrets.HAWK_PRIVATE_KEY }}
+          HAWK_WEBHOOK_SECRET: ${{ secrets.HAWK_WEBHOOK_SECRET }}
+          HAWK_WEBHOOK_URL: https://mail.cybrense.com/hawk/webhooks/github
+        run: node scripts/configure-webhook.mjs
