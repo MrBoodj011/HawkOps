@@ -14,6 +14,11 @@
   ],
   "dependencyDashboard": true,
   "dependencyDashboardTitle": "Cybrense Maintainer Dashboard",
+  "dependencyDashboardHeader": "Managed by [Cybrense Maintainer](https://github.com/apps/cybrense-maintainer). Review pending dependency updates below; major versions require explicit dashboard approval.",
+  "dependencyDashboardLabels": [
+    "dependencies",
+    "cybrense-maintainer"
+  ],
   "labels": [
     "dependencies",
     "cybrense-maintainer"
@@ -61,4 +66,3 @@
     }
   ]
 }
-

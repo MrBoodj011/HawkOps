@@ -41,7 +41,8 @@ tracked private-key file formats and guards the critical safety policy.
 - `.github/workflows/validate.yml` checks every configuration change.
 
 See [the setup guide](docs/SETUP.md) for GitHub App registration, installation,
-and secret configuration.
+and secret configuration. See the [operations runbook](docs/OPERATIONS.md) for
+scheduled runs, manual verification, credential rotation, and emergency stops.
 
 ## Local validation
 

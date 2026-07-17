@@ -25,6 +25,7 @@ for (const file of [
   "assets/cybrense-maintainer.png",
   "config.js",
   "default.json",
+  "docs/OPERATIONS.md",
   "docs/SETUP.md",
   "LICENSE",
   "README.md",
@@ -66,6 +67,12 @@ if (config.automerge === true || preset.automerge === true) {
 }
 if (preset.major?.dependencyDashboardApproval !== true) {
   failures.push("default.json: major updates must require dashboard approval");
+}
+if (
+  !preset.dependencyDashboardLabels?.includes("dependencies") ||
+  !preset.dependencyDashboardLabels?.includes("cybrense-maintainer")
+) {
+  failures.push("default.json: dependency dashboards must use Cybrense labels");
 }
 if (!preset.extends?.some((entry) => entry.includes("enableVulnerabilityAlerts"))) {
   failures.push("default.json: vulnerability alert remediation must be enabled");
