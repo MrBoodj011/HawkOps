@@ -33,7 +33,7 @@ jobs:
       - name: Build secret-safe deployment payload
         env:
           APP_ID: ${{ vars.HAWK_APP_ID }}
-          APP_PRIVATE_KEY: ${{ secrets.HAWK_PRIVATE_KEY }}
+          APP_PRIVATE_KEY: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
           WEBHOOK_SECRET: ${{ secrets.HAWK_WEBHOOK_SECRET }}
         run: |
           install -d -m 0700 "$RUNNER_TEMP/hawk-payload/scripts"
@@ -75,7 +75,7 @@ jobs:
       - name: Configure signed GitHub App deliveries
         env:
           HAWK_APP_ID: ${{ vars.HAWK_APP_ID }}
-          HAWK_PRIVATE_KEY: ${{ secrets.HAWK_PRIVATE_KEY }}
+          HAWK_PRIVATE_KEY: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
           HAWK_WEBHOOK_SECRET: ${{ secrets.HAWK_WEBHOOK_SECRET }}
           HAWK_WEBHOOK_URL: https://mail.cybrense.com/hawk/webhooks/github
         run: node scripts/configure-webhook.mjs

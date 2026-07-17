@@ -33,6 +33,21 @@ do
   fi
 done
 
+if [[ ! -s "${temporary_directory}/secrets/private-key.pem" ]]; then
+  echo "The GitHub App private key is empty." >&2
+  exit 1
+fi
+if ! grep -Eq '^HAWK_APP_ID=.+$' \
+  "${temporary_directory}/secrets/webhook.env"; then
+  echo "The GitHub App ID is missing." >&2
+  exit 1
+fi
+if ! grep -Eq '^HAWK_WEBHOOK_SECRET=.+$' \
+  "${temporary_directory}/secrets/webhook.env"; then
+  echo "The webhook signing secret is missing." >&2
+  exit 1
+fi
+
 if ! id hawk-webhook >/dev/null 2>&1; then
   useradd \
     --system \
