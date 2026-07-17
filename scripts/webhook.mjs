@@ -550,6 +550,7 @@ export function createWebhookServer({
   return http.createServer(async (request, response) => {
     const url = new URL(request.url || "/", "http://127.0.0.1");
     const requestPath = applicationPath(url.pathname);
+    response.setHeader("X-Hawk-Request-Path", encodeURIComponent(requestPath));
     try {
       if (request.method === "GET" && requestPath === "/health") {
         sendJson(response, 200, {
