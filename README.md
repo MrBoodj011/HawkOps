@@ -31,7 +31,8 @@
 | Release stability | Three-day minimum release age |
 | Security remediation | Vulnerability alerts prioritized |
 | Authentication | Short-lived GitHub App installation token |
-| Reporting | Daily risk score, priority queue, checks, JSON artifact, optional Slack |
+| Reporting | Daily risk/governance score, HTML/CSV/JSON, priority queue, smart Slack |
+| Operations | Secure `/cybrense` ChatOps commands |
 
 ## What it does
 
@@ -52,6 +53,16 @@ requests under the `cybrense-maintainer[bot]` identity.
 - Refreshes an actionable organization health score every day.
 - Detects failed and pending update checks, stale PRs, and security severity.
 - Builds a prioritized maintenance queue instead of a count-only report.
+- Audits branch protection, CI, CODEOWNERS, security policy, dependency policy,
+  license, and contribution guidance.
+- Detects repositories whose Renovate configuration no longer inherits the
+  central Cybrense policy.
+- Tracks security remediation against severity-based SLAs.
+- Inventories GitHub dependency-graph SPDX SBOMs and unclassified package
+  licenses without changing repositories.
+- Exports a responsive HTML dashboard plus CSV, JSON, and Markdown.
+- Keeps healthy Slack runs quiet and alerts only when action is required.
+- Supports permission-checked `/cybrense` ChatOps commands.
 - Uses short-lived GitHub App installation tokens.
 - Creates safe bot-authored onboarding pull requests so repositories can
   explicitly inherit the shared policy and credit the App as a contributor
@@ -67,21 +78,39 @@ flowchart LR
     C --> D["Dashboard approvals and dependency PRs"]
     D --> E["Repository CI and human review"]
     C --> F["Central organization health report"]
-    F --> G["Risk score, priority queue, JSON artifact"]
+    F --> G["Risk and governance score, HTML, CSV, JSON"]
     F --> H["Optional Slack notification"]
+    I["Trusted /cybrense command"] --> F
 ```
 
 ## Central health dashboard
 
 Daily health runs and dependency apply runs create or update a single
 **Cybrense Organization Dependency Health** issue in this repository. It
-includes an organization score, critical/high alert counts, failed and pending
-update checks, stale PR detection, a prioritized action queue, every Dependency
-Dashboard, and repository inspection errors.
+includes organization health and governance scores, critical/high alert counts,
+security SLAs, failed and pending update checks, stale PR detection, a
+prioritized action queue, every Dependency Dashboard, and repository inspection
+errors.
 
 Open the [organization health reports](https://github.com/Cybrense-IT-Services/cybrense-maintainer/issues?q=is%3Aissue+label%3Amaintenance-report)
-or download the JSON/Markdown report artifact from the corresponding Actions
-run.
+or download the responsive HTML, CSV, JSON, and Markdown report artifact from
+the corresponding Actions run.
+
+## ChatOps
+
+Trusted organization members and repository collaborators can operate the
+maintainer directly from an issue comment:
+
+```text
+/cybrense status
+/cybrense health
+/cybrense onboard dry-run
+/cybrense help
+```
+
+Commands use a strict parser and association check. Workflow dispatch uses the
+repository token, while replies are authored by the short-lived Cybrense
+Maintainer GitHub App identity.
 
 ## Safety model
 
@@ -102,6 +131,7 @@ requires repository checks to pass.
 - `default.json` contains the reusable Cybrense dependency policy.
 - `.github/workflows/renovate.yml` authenticates and runs the bot.
 - `.github/workflows/health.yml` refreshes the actionable report every day.
+- `.github/workflows/chatops.yml` handles trusted operational commands.
 - `.github/workflows/validate.yml` checks every configuration change.
 - `scripts/report.mjs` generates the central organization health report.
 

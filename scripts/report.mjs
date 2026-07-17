@@ -7,6 +7,26 @@ const dashboardTitle = "Cybrense Maintainer Dashboard";
 const reportTitle = "Cybrense Organization Dependency Health";
 const excludedRepositories = new Set([".github", "cybrense-maintainer"]);
 const defaultStalePullRequestDays = 14;
+const securitySlaHours = {
+  critical: 24,
+  high: 72,
+  medium: 168,
+  low: 720,
+  unknown: 168
+};
+const governanceChecks = [
+  {
+    key: "branchProtection",
+    label: "default branch protection",
+    weight: 25
+  },
+  { key: "ci", label: "CI workflow", weight: 20 },
+  { key: "codeowners", label: "CODEOWNERS", weight: 15 },
+  { key: "securityPolicy", label: "security policy", weight: 15 },
+  { key: "dependencyPolicy", label: "central Renovate policy", weight: 10 },
+  { key: "license", label: "recognized license", weight: 10 },
+  { key: "contributing", label: "contributing guide", weight: 5 }
+];
 const failedCheckConclusions = new Set([
   "action_required",
   "cancelled",
@@ -25,6 +45,33 @@ const riskRanks = {
 
 function escapeCell(value) {
   return String(value).replaceAll("|", "\\|").replaceAll("\n", " ");
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function csvCell(value) {
+  const text = String(value ?? "");
+  return `"${text.replaceAll('"', '""')}"`;
+}
+
+function normalizeAlertSeverity(alert) {
+  const severity = String(
+    alert.security_advisory?.severity ||
+      alert.security_vulnerability?.severity ||
+      ""
+  ).toLowerCase();
+  return severity === "moderate"
+    ? "medium"
+    : Object.hasOwn(securitySlaHours, severity)
+      ? severity
+      : "unknown";
 }
 
 export function classifyPullChecks(checkRuns = [], statuses = []) {
@@ -52,18 +99,66 @@ export function classifyPullChecks(checkRuns = [], statuses = []) {
 export function countAlertSeverities(alerts = []) {
   return alerts.reduce(
     (counts, alert) => {
-      const severity = String(
-        alert.security_advisory?.severity || alert.security_vulnerability?.severity || ""
-      ).toLowerCase();
-      const normalized = severity === "moderate" ? "medium" : severity;
-      if (Object.hasOwn(counts, normalized)) {
-        counts[normalized] += 1;
-      } else {
-        counts.unknown += 1;
-      }
+      counts[normalizeAlertSeverity(alert)] += 1;
       return counts;
     },
     { critical: 0, high: 0, medium: 0, low: 0, unknown: 0 }
+  );
+}
+
+export function evaluateSecuritySla(alerts = [], now = Date.now()) {
+  return alerts.reduce(
+    (result, alert) => {
+      const severity = normalizeAlertSeverity(alert);
+      const createdAt = Date.parse(alert.created_at || "");
+      const ageHours = Number.isFinite(createdAt)
+        ? Math.max(0, Math.floor((now - createdAt) / 3_600_000))
+        : 0;
+      result.oldestAgeHours = Math.max(result.oldestAgeHours, ageHours);
+      if (ageHours > securitySlaHours[severity]) {
+        result.total += 1;
+        result.bySeverity[severity] += 1;
+      }
+      return result;
+    },
+    {
+      bySeverity: { critical: 0, high: 0, medium: 0, low: 0, unknown: 0 },
+      oldestAgeHours: 0,
+      total: 0
+    }
+  );
+}
+
+export function scoreGovernance(governance = {}) {
+  let earnedWeight = 0;
+  let knownWeight = 0;
+  const gaps = [];
+  const unknown = [];
+
+  for (const check of governanceChecks) {
+    const value = governance[check.key];
+    if (value === null || value === undefined) {
+      unknown.push(check.label);
+      continue;
+    }
+    knownWeight += check.weight;
+    if (value) {
+      earnedWeight += check.weight;
+    } else {
+      gaps.push(check.label);
+    }
+  }
+
+  return {
+    gaps,
+    score: knownWeight ? Math.round((earnedWeight / knownWeight) * 100) : null,
+    unknown
+  };
+}
+
+export function contentUsesCentralPolicy(value = "") {
+  return String(value).includes(
+    "github>Cybrense-IT-Services/cybrense-maintainer"
   );
 }
 
@@ -111,6 +206,21 @@ export function assessRepository(repository) {
       Math.min(30, repository.failedUpdatePulls * 15)
     );
   }
+  const overdueSecurity = repository.securitySla?.bySeverity || {};
+  if ((overdueSecurity.critical ?? 0) > 0) {
+    addRisk(
+      "Critical",
+      `${overdueSecurity.critical} critical security SLA breach${overdueSecurity.critical === 1 ? "" : "es"}`,
+      Math.min(35, overdueSecurity.critical * 25)
+    );
+  }
+  if ((overdueSecurity.high ?? 0) > 0) {
+    addRisk(
+      "High",
+      `${overdueSecurity.high} high security SLA breach${overdueSecurity.high === 1 ? "" : "es"}`,
+      Math.min(25, overdueSecurity.high * 15)
+    );
+  }
   if (security.medium > 0) {
     addRisk(
       "Moderate",
@@ -138,6 +248,20 @@ export function assessRepository(repository) {
   if (repository.securityAlerts === null) {
     addRisk("Low", "Dependabot alert visibility unavailable", 4);
   }
+  const governance = scoreGovernance(repository.governance);
+  if (governance.score !== null && governance.score < 50) {
+    addRisk(
+      "Moderate",
+      `Governance score ${governance.score}/100: ${governance.gaps.join(", ")}`,
+      15
+    );
+  } else if (governance.score !== null && governance.score < 75) {
+    addRisk(
+      "Low",
+      `Governance score ${governance.score}/100: ${governance.gaps.join(", ")}`,
+      8
+    );
+  }
   if ((repository.openUpdatePulls ?? 0) > 0 && reasons.length === 0) {
     addRisk("Low", "Dependency updates awaiting review", 2);
   }
@@ -160,6 +284,16 @@ export function calculateOrganizationScore(repositories) {
   return Math.round(total / repositories.length);
 }
 
+export function calculateGovernanceScore(repositories) {
+  const scores = repositories
+    .map((repository) => scoreGovernance(repository.governance).score)
+    .filter((score) => score !== null);
+  if (!scores.length) {
+    return null;
+  }
+  return Math.round(scores.reduce((total, score) => total + score, 0) / scores.length);
+}
+
 export function parseNextLink(linkHeader) {
   if (!linkHeader) {
     return null;
@@ -178,6 +312,21 @@ function repositoryStatus(repository) {
   return assessRepository(repository).level;
 }
 
+function createActionQueue(repositories) {
+  return repositories
+    .map((repository) => ({
+      repository,
+      risk: assessRepository(repository)
+    }))
+    .filter(({ risk }) => riskRanks[risk.level] >= riskRanks.Moderate)
+    .sort(
+      (left, right) =>
+        riskRanks[right.risk.level] - riskRanks[left.risk.level] ||
+        left.risk.score - right.risk.score ||
+        left.repository.name.localeCompare(right.repository.name)
+    );
+}
+
 export function summarize(repositories) {
   const summary = repositories.reduce(
     (summary, repository) => {
@@ -189,6 +338,12 @@ export function summarize(repositories) {
       summary.failedUpdatePulls += repository.failedUpdatePulls ?? 0;
       summary.pendingUpdatePulls += repository.pendingUpdatePulls ?? 0;
       summary.staleUpdatePulls += repository.staleUpdatePulls ?? 0;
+      summary.overdueSecurityAlerts += repository.securitySla?.total ?? 0;
+      if (repository.sbom?.available) {
+        summary.sbomRepositories += 1;
+        summary.trackedPackages += repository.sbom.packageCount ?? 0;
+        summary.unknownPackageLicenses += repository.sbom.unknownLicenses ?? 0;
+      }
       if (repository.securityAlerts === null) {
         summary.securityUnknown += 1;
       } else {
@@ -204,6 +359,10 @@ export function summarize(repositories) {
       if (riskRanks[risk.level] >= riskRanks.High) {
         summary.highRiskRepositories += 1;
       }
+      const governance = scoreGovernance(repository.governance);
+      if (governance.score !== null && governance.score < 75) {
+        summary.governanceAttention += 1;
+      }
       return summary;
     },
     {
@@ -215,15 +374,21 @@ export function summarize(repositories) {
       failedUpdatePulls: 0,
       pendingUpdatePulls: 0,
       staleUpdatePulls: 0,
+      overdueSecurityAlerts: 0,
+      sbomRepositories: 0,
+      trackedPackages: 0,
+      unknownPackageLicenses: 0,
       securityAlerts: 0,
       criticalSecurityAlerts: 0,
       highSecurityAlerts: 0,
       securityUnknown: 0,
       highRiskRepositories: 0,
+      governanceAttention: 0,
       inspectionErrors: 0
     }
   );
   summary.maintenanceScore = calculateOrganizationScore(repositories);
+  summary.governanceScore = calculateGovernanceScore(repositories);
   return summary;
 }
 
@@ -236,18 +401,7 @@ export function buildMarkdown({
   runUrl
 }) {
   const summary = summarize(repositories);
-  const actionQueue = repositories
-    .map((repository) => ({
-      repository,
-      risk: assessRepository(repository)
-    }))
-    .filter(({ risk }) => riskRanks[risk.level] >= riskRanks.Moderate)
-    .sort(
-      (left, right) =>
-        riskRanks[right.risk.level] - riskRanks[left.risk.level] ||
-        left.risk.score - right.risk.score ||
-        left.repository.name.localeCompare(right.repository.name)
-    );
+  const actionQueue = createActionQueue(repositories);
   const rows = [...repositories]
     .sort((left, right) => left.name.localeCompare(right.name))
     .map((repository) => {
@@ -271,14 +425,23 @@ export function buildMarkdown({
         `F:${repository.failedUpdatePulls ?? 0}`,
         `P:${repository.pendingUpdatePulls ?? 0}`
       ].join(" ");
+      const governance = scoreGovernance(repository.governance);
+      const sbom = repository.sbom?.available
+        ? `${repository.sbom.packageCount}/${repository.sbom.unknownLicenses}`
+        : repository.sbom?.available === false
+          ? "Off"
+          : "N/A";
       return [
         `[${escapeCell(repository.name)}](${repository.url})`,
         repositoryStatus(repository),
         assessRepository(repository).score,
+        governance.score === null ? "N/A" : governance.score,
         repository.openUpdatePulls,
         checks,
         repository.staleUpdatePulls ?? 0,
+        repository.securitySla?.total ?? 0,
         security,
+        sbom,
         dashboard
       ]
         .map(escapeCell)
@@ -293,9 +456,11 @@ Central dependency-maintenance status for \`${organization}\`.
 
 | Metric | Value |
 | --- | ---: |
-| Maintenance score | ${summary.maintenanceScore}/100 |
+| Organization health score | ${summary.maintenanceScore}/100 |
+| Governance score | ${summary.governanceScore === null ? "N/A" : `${summary.governanceScore}/100`} |
 | Managed repositories | ${summary.repositories} |
 | High-risk repositories | ${summary.highRiskRepositories} |
+| Repositories needing governance attention | ${summary.governanceAttention} |
 | Dependency dashboards | ${summary.dashboards} |
 | Open dashboards | ${summary.openDashboards} |
 | Closed / up-to-date dashboards | ${summary.closedDashboards} |
@@ -305,6 +470,9 @@ Central dependency-maintenance status for \`${organization}\`.
 | Stale pull requests | ${summary.staleUpdatePulls} |
 | Open Dependabot alerts | ${summary.securityAlerts} |
 | Critical / high security alerts | ${summary.criticalSecurityAlerts} / ${summary.highSecurityAlerts} |
+| Security alerts outside SLA | ${summary.overdueSecurityAlerts} |
+| Repositories with SPDX SBOM | ${summary.sbomRepositories} |
+| Tracked packages / unknown licenses | ${summary.trackedPackages} / ${summary.unknownPackageLicenses} |
 | Repositories without alert visibility | ${summary.securityUnknown} |
 | Repository inspection errors | ${summary.inspectionErrors} |
 | Renovate outcome | ${escapeCell(outcome)} |
@@ -327,8 +495,8 @@ ${actionQueue
 
 ## Repository status
 
-| Repository | Risk | Score | Update PRs | Checks | Stale | Security | Dashboard |
-| --- | --- | ---: | ---: | --- | ---: | --- | --- |
+| Repository | Risk | Score | Governance | Update PRs | Checks | Stale | SLA | Security | SBOM | Dashboard |
+| --- | --- | ---: | ---: | ---: | --- | ---: | ---: | --- | --- | --- |
 ${rows.map((row) => `| ${row} |`).join("\n")}
 
 ## Operating notes
@@ -337,6 +505,9 @@ ${rows.map((row) => `| ${row} |`).join("\n")}
 - Lockfile maintenance and pinned GitHub Action digest updates may auto-merge only after repository checks pass.
 - New package releases must pass a three-day stability window.
 - Pull requests are considered stale after ${process.env.STALE_PR_DAYS || defaultStalePullRequestDays} days.
+- Security SLAs are 24 hours for critical, 72 hours for high, 7 days for medium, and 30 days for low alerts.
+- Governance checks cover branch protection, CI, CODEOWNERS, security policy, dependency policy, license, and contribution guidance.
+- SBOM summary uses tracked package count followed by packages with an unknown or unclassified license.
 - Check summary uses \`F\` for failed and \`P\` for pending.
 - Security summary uses critical, high, medium, and low severity counts.
 - \`N/A\` means Dependabot alert data is unavailable for that repository, not that zero alerts exist.
@@ -344,6 +515,259 @@ ${rows.map((row) => `| ${row} |`).join("\n")}
 [Open workflow run](${runUrl})
 
 Last generated: \`${generatedAt}\`
+`;
+}
+
+export function buildCsv(repositories) {
+  const header = [
+    "Repository",
+    "Risk",
+    "Health score",
+    "Governance score",
+    "Open update PRs",
+    "Failed checks",
+    "Pending checks",
+    "Stale PRs",
+    "Open security alerts",
+    "Security SLA breaches",
+    "SBOM packages",
+    "Unknown package licenses",
+    "Dashboard"
+  ];
+  const rows = [...repositories]
+    .sort((left, right) => left.name.localeCompare(right.name))
+    .map((repository) => {
+      const governance = scoreGovernance(repository.governance);
+      const risk = assessRepository(repository);
+      return [
+        repository.name,
+        risk.level,
+        risk.score,
+        governance.score ?? "N/A",
+        repository.openUpdatePulls,
+        repository.failedUpdatePulls ?? 0,
+        repository.pendingUpdatePulls ?? 0,
+        repository.staleUpdatePulls ?? 0,
+        repository.securityAlerts ?? "N/A",
+        repository.securitySla?.total ?? 0,
+        repository.sbom?.available ? repository.sbom.packageCount : "N/A",
+        repository.sbom?.available ? repository.sbom.unknownLicenses : "N/A",
+        repository.dashboardUrl || ""
+      ];
+    });
+
+  return [header, ...rows]
+    .map((row) => row.map(csvCell).join(","))
+    .join("\n")
+    .concat("\n");
+}
+
+export function buildHtmlReport({
+  generatedAt,
+  mode,
+  organization,
+  outcome,
+  repositories,
+  runUrl
+}) {
+  const summary = summarize(repositories);
+  const actionQueue = createActionQueue(repositories);
+  const priorityRows = actionQueue.length
+    ? actionQueue
+        .map(
+          ({ repository, risk }) => `<tr>
+            <td><span class="risk risk-${risk.level.toLowerCase()}">${escapeHtml(risk.level)}</span></td>
+            <td><a href="${escapeHtml(repository.url)}">${escapeHtml(repository.name)}</a></td>
+            <td class="numeric">${risk.score}</td>
+            <td>${escapeHtml(risk.reasons.join("; "))}</td>
+          </tr>`
+        )
+        .join("")
+    : `<tr><td colspan="4" class="empty">No moderate, high, or critical maintenance actions are open.</td></tr>`;
+  const repositoryRows = [...repositories]
+    .sort((left, right) => left.name.localeCompare(right.name))
+    .map((repository) => {
+      const risk = assessRepository(repository);
+      const governance = scoreGovernance(repository.governance);
+      const dashboard = repository.dashboardUrl
+        ? `<a href="${escapeHtml(repository.dashboardUrl)}">${repository.dashboardState === "closed" ? "Up to date" : "Open"}</a>`
+        : "Missing";
+      return `<tr>
+        <td><a href="${escapeHtml(repository.url)}">${escapeHtml(repository.name)}</a></td>
+        <td><span class="risk risk-${risk.level.toLowerCase()}">${escapeHtml(risk.level)}</span></td>
+        <td class="numeric">${risk.score}</td>
+        <td class="numeric">${governance.score ?? "N/A"}</td>
+        <td class="numeric">${repository.openUpdatePulls}</td>
+        <td class="numeric">${repository.failedUpdatePulls ?? 0}/${repository.pendingUpdatePulls ?? 0}</td>
+        <td class="numeric">${repository.staleUpdatePulls ?? 0}</td>
+        <td class="numeric">${repository.securityAlerts ?? "N/A"}</td>
+        <td class="numeric">${repository.securitySla?.total ?? 0}</td>
+        <td class="numeric">${repository.sbom?.available ? `${repository.sbom.packageCount}/${repository.sbom.unknownLicenses}` : repository.sbom?.available === false ? "Off" : "N/A"}</td>
+        <td>${dashboard}</td>
+      </tr>`;
+    })
+    .join("");
+  const metrics = [
+    ["Health", `${summary.maintenanceScore}/100`, "primary"],
+    [
+      "Governance",
+      summary.governanceScore === null ? "N/A" : `${summary.governanceScore}/100`,
+      "secondary"
+    ],
+    ["Managed repos", summary.repositories, "secondary"],
+    ["High risk", summary.highRiskRepositories, summary.highRiskRepositories ? "danger" : "success"],
+    ["Failed checks", summary.failedUpdatePulls, summary.failedUpdatePulls ? "danger" : "success"],
+    ["Security SLA", summary.overdueSecurityAlerts, summary.overdueSecurityAlerts ? "warning" : "success"],
+    ["SBOM repos", `${summary.sbomRepositories}/${summary.repositories}`, "secondary"],
+    ["Tracked packages", summary.trackedPackages, "secondary"]
+  ]
+    .map(
+      ([label, value, tone]) => `<article class="metric metric-${tone}">
+        <span>${escapeHtml(label)}</span>
+        <strong>${escapeHtml(value)}</strong>
+      </article>`
+    )
+    .join("");
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>${escapeHtml(reportTitle)}</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #0a1d37;
+        background: #edf3fa;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-width: 320px; background: #edf3fa; }
+      a { color: #0969da; font-weight: 650; text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      header {
+        display: flex;
+        min-height: 88px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 18px clamp(20px, 4vw, 64px);
+        background: #071b35;
+        color: #fff;
+      }
+      .brand { display: flex; min-width: 0; align-items: center; gap: 16px; }
+      .brand img { width: 48px; height: 48px; object-fit: contain; }
+      .brand h1 { margin: 0; font-size: 20px; letter-spacing: 0; }
+      .brand p { margin: 4px 0 0; color: #b8c9de; font-size: 13px; }
+      .run-link {
+        display: inline-flex;
+        min-height: 40px;
+        align-items: center;
+        padding: 0 14px;
+        border: 1px solid #34506f;
+        border-radius: 6px;
+        color: #fff;
+        white-space: nowrap;
+      }
+      main { width: min(1500px, 100%); margin: 0 auto; padding: 28px clamp(16px, 3vw, 48px) 56px; }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(140px, 1fr));
+        gap: 12px;
+        margin-bottom: 28px;
+      }
+      .metric {
+        min-height: 92px;
+        padding: 16px;
+        border: 1px solid #cfdae8;
+        border-top: 4px solid #71839a;
+        border-radius: 6px;
+        background: #fff;
+      }
+      .metric span { display: block; color: #5a6c83; font-size: 12px; font-weight: 750; text-transform: uppercase; }
+      .metric strong { display: block; margin-top: 10px; font-size: 24px; }
+      .metric-primary { border-top-color: #0877ff; }
+      .metric-success { border-top-color: #17a673; }
+      .metric-warning { border-top-color: #d99116; }
+      .metric-danger { border-top-color: #d73a49; }
+      section { margin-top: 30px; }
+      h2 { margin: 0 0 12px; font-size: 18px; }
+      .section-copy { margin: -4px 0 14px; color: #607189; font-size: 13px; }
+      .table-wrap { overflow-x: auto; border: 1px solid #cfdae8; border-radius: 6px; background: #fff; }
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      th, td { padding: 11px 13px; border-bottom: 1px solid #e4eaf2; text-align: left; vertical-align: top; }
+      th { background: #f5f8fc; color: #43556d; font-size: 11px; text-transform: uppercase; white-space: nowrap; }
+      tr:last-child td { border-bottom: 0; }
+      .numeric { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .risk {
+        display: inline-flex;
+        min-height: 24px;
+        align-items: center;
+        padding: 0 8px;
+        border-radius: 999px;
+        background: #e8edf4;
+        color: #43556d;
+        font-size: 11px;
+        font-weight: 800;
+      }
+      .risk-healthy { background: #dff7eb; color: #08764f; }
+      .risk-low { background: #e8f1ff; color: #0959b4; }
+      .risk-moderate { background: #fff1cf; color: #875b00; }
+      .risk-high, .risk-critical { background: #ffe3e7; color: #aa1e2d; }
+      .empty { padding: 24px; color: #607189; text-align: center; }
+      footer { margin-top: 28px; color: #607189; font-size: 12px; }
+      @media (max-width: 900px) {
+        .metrics { grid-template-columns: repeat(3, minmax(140px, 1fr)); }
+      }
+      @media (max-width: 640px) {
+        header { align-items: flex-start; flex-direction: column; }
+        .run-link { width: 100%; justify-content: center; }
+        .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .metric { min-width: 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="cybrense-maintainer.png" alt="">
+        <div>
+          <h1>${escapeHtml(reportTitle)}</h1>
+          <p>${escapeHtml(organization)} / ${escapeHtml(mode)} / ${escapeHtml(outcome)}</p>
+        </div>
+      </div>
+      <a class="run-link" href="${escapeHtml(runUrl)}">Open workflow run</a>
+    </header>
+    <main>
+      <div class="metrics">${metrics}</div>
+      <section>
+        <h2>Priority queue</h2>
+        <p class="section-copy">Risk-ranked actions that require engineering or security attention.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Priority</th><th>Repository</th><th>Score</th><th>Action required</th></tr></thead>
+            <tbody>${priorityRows}</tbody>
+          </table>
+        </div>
+      </section>
+      <section>
+        <h2>Repository status</h2>
+        <p class="section-copy">Checks use failed/pending order. Security SLA shows overdue visible alerts.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Repository</th><th>Risk</th><th>Health</th><th>Governance</th><th>Updates</th><th>Checks</th><th>Stale</th><th>Alerts</th><th>SLA</th><th>SBOM</th><th>Dashboard</th></tr>
+            </thead>
+            <tbody>${repositoryRows}</tbody>
+          </table>
+        </div>
+      </section>
+      <footer>Generated ${escapeHtml(generatedAt)}. Unknown security visibility is reported as N/A, never as zero.</footer>
+    </main>
+  </body>
+</html>
 `;
 }
 
@@ -468,6 +892,154 @@ async function inspectPullRequest(client, base, pull, staleDays) {
   };
 }
 
+async function contentExists(client, base, paths, ref) {
+  let forbidden = false;
+  for (const filePath of paths) {
+    const encodedPath = filePath
+      .split("/")
+      .map((part) => encodeURIComponent(part))
+      .join("/");
+    try {
+      await client.request(
+        `${base}/contents/${encodedPath}?ref=${encodeURIComponent(ref)}`
+      );
+      return true;
+    } catch (error) {
+      if (error.status === 403) {
+        forbidden = true;
+        continue;
+      }
+      if (error.status !== 404) {
+        throw error;
+      }
+    }
+  }
+  return forbidden ? null : false;
+}
+
+async function usesCentralDependencyPolicy(client, base, ref) {
+  const paths = [
+    "renovate.json",
+    "renovate.json5",
+    ".github/renovate.json",
+    ".github/renovate.json5"
+  ];
+  let forbidden = false;
+
+  for (const filePath of paths) {
+    const encodedPath = filePath
+      .split("/")
+      .map((part) => encodeURIComponent(part))
+      .join("/");
+    try {
+      const file = await client.request(
+        `${base}/contents/${encodedPath}?ref=${encodeURIComponent(ref)}`
+      );
+      if (!file?.content) {
+        return false;
+      }
+      const value = Buffer.from(file.content.replaceAll("\n", ""), "base64").toString(
+        "utf8"
+      );
+      return contentUsesCentralPolicy(value);
+    } catch (error) {
+      if (error.status === 403) {
+        forbidden = true;
+        continue;
+      }
+      if (error.status !== 404) {
+        throw error;
+      }
+    }
+  }
+
+  return forbidden ? null : false;
+}
+
+async function inspectGovernance(client, base, repository) {
+  const defaultBranch = repository.default_branch;
+  const protection = (async () => {
+    try {
+      await client.request(
+        `${base}/branches/${encodeURIComponent(defaultBranch)}/protection`
+      );
+      return true;
+    } catch (error) {
+      if (error.status === 404) {
+        return false;
+      }
+      if (error.status === 403) {
+        return null;
+      }
+      throw error;
+    }
+  })();
+  const [branchProtection, ci, codeowners, securityPolicy, contributing, dependencyPolicy] =
+    await Promise.all([
+      protection,
+      contentExists(client, base, [".github/workflows"], defaultBranch),
+      contentExists(
+        client,
+        base,
+        [".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"],
+        defaultBranch
+      ),
+      contentExists(
+        client,
+        base,
+        [".github/SECURITY.md", "SECURITY.md", "docs/SECURITY.md"],
+        defaultBranch
+      ),
+      contentExists(
+        client,
+        base,
+        [
+          ".github/CONTRIBUTING.md",
+          "CONTRIBUTING.md",
+          "docs/CONTRIBUTING.md"
+        ],
+        defaultBranch
+      ),
+      usesCentralDependencyPolicy(client, base, defaultBranch)
+    ]);
+
+  return {
+    branchProtection,
+    ci,
+    codeowners,
+    contributing,
+    dependencyPolicy,
+    license:
+      Boolean(repository.license?.spdx_id) &&
+      repository.license.spdx_id !== "NOASSERTION",
+    securityPolicy
+  };
+}
+
+async function inspectSbom(client, base) {
+  try {
+    const response = await client.request(`${base}/dependency-graph/sbom`);
+    const packages = response.sbom?.packages || [];
+    return {
+      available: true,
+      packageCount: packages.length,
+      unknownLicenses: packages.filter((packageEntry) =>
+        ["", "NONE", "NOASSERTION"].includes(
+          String(packageEntry.licenseConcluded || "").toUpperCase()
+        )
+      ).length
+    };
+  } catch (error) {
+    if (error.status === 404) {
+      return { available: false, packageCount: 0, unknownLicenses: 0 };
+    }
+    if (error.status === 403) {
+      return { available: null, packageCount: 0, unknownLicenses: 0 };
+    }
+    throw error;
+  }
+}
+
 async function inspectRepository(client, organization, repository, botLogin) {
   const owner = encodeURIComponent(organization);
   const name = encodeURIComponent(repository.name);
@@ -477,9 +1049,11 @@ async function inspectRepository(client, organization, repository, botLogin) {
     defaultStalePullRequestDays;
 
   try {
-    const [issues, pulls] = await Promise.all([
+    const [issues, pulls, governance, sbom] = await Promise.all([
       client.paginate(`${base}/issues?state=all&labels=cybrense-maintainer`),
-      client.paginate(`${base}/pulls?state=open`)
+      client.paginate(`${base}/pulls?state=open`),
+      inspectGovernance(client, base, repository),
+      inspectSbom(client, base)
     ]);
 
     let securityAlerts = null;
@@ -490,12 +1064,18 @@ async function inspectRepository(client, organization, repository, botLogin) {
       low: 0,
       unknown: 0
     };
+    let securitySla = {
+      bySeverity: { critical: 0, high: 0, medium: 0, low: 0, unknown: 0 },
+      oldestAgeHours: 0,
+      total: 0
+    };
     try {
       const alerts = await client.paginateByLink(
         `${base}/dependabot/alerts?state=open`
       );
       securityAlerts = alerts.length;
       securityBreakdown = countAlertSeverities(alerts);
+      securitySla = evaluateSecuritySla(alerts);
     } catch (error) {
       if (![403, 404].includes(error.status)) {
         throw error;
@@ -520,6 +1100,7 @@ async function inspectRepository(client, organization, repository, botLogin) {
       failedUpdatePulls: inspectedPulls.filter(
         (pull) => pull.checkState === "failed"
       ).length,
+      governance,
       inspectionError: null,
       name: repository.name,
       openUpdatePulls: inspectedPulls.length,
@@ -528,6 +1109,8 @@ async function inspectRepository(client, organization, repository, botLogin) {
       ).length,
       securityBreakdown,
       securityAlerts,
+      securitySla,
+      sbom,
       staleUpdatePulls: inspectedPulls.filter((pull) => pull.stale).length,
       updatePulls: inspectedPulls,
       url: repository.html_url
@@ -538,6 +1121,15 @@ async function inspectRepository(client, organization, repository, botLogin) {
       dashboardUrl: null,
       defaultBranch: repository.default_branch,
       failedUpdatePulls: 0,
+      governance: {
+        branchProtection: null,
+        ci: null,
+        codeowners: null,
+        contributing: null,
+        dependencyPolicy: null,
+        license: null,
+        securityPolicy: null
+      },
       inspectionError: error.message,
       name: repository.name,
       openUpdatePulls: 0,
@@ -550,6 +1142,12 @@ async function inspectRepository(client, organization, repository, botLogin) {
         unknown: 0
       },
       securityAlerts: null,
+      securitySla: {
+        bySeverity: { critical: 0, high: 0, medium: 0, low: 0, unknown: 0 },
+        oldestAgeHours: 0,
+        total: 0
+      },
+      sbom: { available: null, packageCount: 0, unknownLicenses: 0 },
       staleUpdatePulls: 0,
       updatePulls: [],
       url: repository.html_url
@@ -637,7 +1235,8 @@ async function notifySlack(webhookUrl, summary, runUrl, outcome) {
         `Score ${summary.maintenanceScore}/100 across ${summary.repositories} repositories, ` +
         `${summary.highRiskRepositories} high-risk, ` +
         `${summary.failedUpdatePulls} failed update PRs, ` +
-        `${summary.criticalSecurityAlerts}/${summary.highSecurityAlerts} critical/high alerts. ` +
+        `${summary.criticalSecurityAlerts}/${summary.highSecurityAlerts} critical/high alerts, ` +
+        `${summary.overdueSecurityAlerts} security SLA breaches. ` +
         `${runUrl}`
     }),
     headers: { "Content-Type": "application/json" },
@@ -647,6 +1246,18 @@ async function notifySlack(webhookUrl, summary, runUrl, outcome) {
   if (!response.ok) {
     throw new Error(`Slack webhook returned HTTP ${response.status}`);
   }
+}
+
+export function shouldNotifySlack(summary, alwaysNotify = false) {
+  return (
+    alwaysNotify ||
+    summary.highRiskRepositories > 0 ||
+    summary.failedUpdatePulls > 0 ||
+    summary.criticalSecurityAlerts > 0 ||
+    summary.highSecurityAlerts > 0 ||
+    summary.overdueSecurityAlerts > 0 ||
+    summary.inspectionErrors > 0
+  );
 }
 
 async function main() {
@@ -688,11 +1299,26 @@ async function main() {
     repositories: inspected,
     runUrl
   });
+  const html = buildHtmlReport({
+    generatedAt,
+    mode,
+    organization,
+    outcome,
+    repositories: inspected,
+    runUrl
+  });
+  const csv = buildCsv(inspected);
   const summary = summarize(inspected);
   const reportDirectory = path.resolve(process.cwd(), "reports");
 
   fs.mkdirSync(reportDirectory, { recursive: true });
   fs.writeFileSync(path.join(reportDirectory, "health.md"), markdown);
+  fs.writeFileSync(path.join(reportDirectory, "health.csv"), csv);
+  fs.writeFileSync(path.join(reportDirectory, "index.html"), html);
+  fs.copyFileSync(
+    path.resolve(process.cwd(), "assets", "cybrense-maintainer.png"),
+    path.join(reportDirectory, "cybrense-maintainer.png")
+  );
   fs.writeFileSync(
     path.join(reportDirectory, "health.json"),
     `${JSON.stringify({ generatedAt, mode, organization, outcome, repositories: inspected, summary }, null, 2)}\n`
@@ -707,7 +1333,11 @@ async function main() {
     issueUrl = await publishIssue(client, reportRepository, markdown);
   }
 
-  if (shouldPublish && process.env.SLACK_WEBHOOK_URL) {
+  if (
+    shouldPublish &&
+    process.env.SLACK_WEBHOOK_URL &&
+    shouldNotifySlack(summary, process.env.SLACK_ALWAYS_NOTIFY === "true")
+  ) {
     try {
       await notifySlack(
         process.env.SLACK_WEBHOOK_URL,
@@ -718,6 +1348,8 @@ async function main() {
     } catch (error) {
       console.warn(`Slack notification failed: ${error.message}`);
     }
+  } else if (shouldPublish && process.env.SLACK_WEBHOOK_URL) {
+    console.log("Slack notification skipped because no alert threshold was met.");
   }
 
   console.log(

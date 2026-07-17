@@ -23,17 +23,21 @@ for (const file of [
   ".github/workflows/renovate.yml",
   ".github/workflows/onboard.yml",
   ".github/workflows/health.yml",
+  ".github/workflows/chatops.yml",
   ".github/workflows/validate.yml",
   "assets/cybrense-maintainer.png",
   "CHANGELOG.md",
   "config.js",
   "default.json",
   "docs/OPERATIONS.md",
+  "docs/ROADMAP.md",
   "docs/SETUP.md",
   "LICENSE",
   "README.md",
   "SECURITY.md",
   "scripts/register-github-app.mjs",
+  "scripts/chatops.mjs",
+  "scripts/chatops.test.mjs",
   "scripts/onboard.mjs",
   "scripts/onboard.test.mjs",
   "scripts/report.mjs",
@@ -142,6 +146,11 @@ requireText(
 );
 requireText(
   ".github/workflows/health.yml",
+  "permission-administration: read",
+  "daily organization health must inspect branch protection read-only"
+);
+requireText(
+  ".github/workflows/health.yml",
   "permission-checks: read",
   "daily organization health must inspect pull request checks"
 );
@@ -156,14 +165,49 @@ requireText(
   "organization health must refresh daily"
 );
 requireText(
+  ".github/workflows/chatops.yml",
+  "actions: write",
+  "ChatOps must declare only the workflow-dispatch permission it needs"
+);
+requireText(
+  ".github/workflows/chatops.yml",
+  "node scripts/chatops.mjs",
+  "ChatOps must use the tested command processor"
+);
+requireText(
+  ".github/workflows/chatops.yml",
+  "CYBRENSE_APP_TOKEN",
+  "ChatOps comments must use the short-lived GitHub App token"
+);
+requireText(
   ".github/workflows/onboard.yml",
   "permission-pull-requests: write",
   "repository onboarding must create pull requests"
 );
 requireText(
   ".github/workflows/renovate.yml",
+  "permission-administration: read",
+  "maintenance reporting must inspect branch protection read-only"
+);
+requireText(
+  ".github/workflows/renovate.yml",
   "CYBRENSE_MAINTAINER_CLIENT_ID",
   "Client ID must come from GitHub Actions variables"
+);
+requireText(
+  "scripts/register-github-app.mjs",
+  'administration: "read"',
+  "new GitHub Apps must receive read-only branch protection visibility"
+);
+requireText(
+  "scripts/report.mjs",
+  '"health.csv"',
+  "organization health must export CSV"
+);
+requireText(
+  "scripts/report.mjs",
+  '"index.html"',
+  "organization health must export the responsive HTML dashboard"
 );
 requireText(
   ".github/workflows/renovate.yml",

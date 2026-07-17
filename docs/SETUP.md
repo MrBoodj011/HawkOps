@@ -25,6 +25,7 @@ Use these repository permissions:
 
 | Permission | Access |
 | --- | --- |
+| Administration | Read |
 | Checks | Read and write |
 | Commit statuses | Read and write |
 | Contents | Read and write |
@@ -73,7 +74,8 @@ use apply mode after the app variable exists.
 The first successful apply run creates the central **Cybrense Organization
 Dependency Health** issue in the bot repository. Confirm that it lists every
 expected active repository and that the workflow includes a downloadable
-health-report artifact.
+health-report artifact. The Administration permission is read-only and is used
+only to inspect default-branch protection.
 
 ## 5. Optional Slack summary
 

@@ -2,6 +2,35 @@
 
 All notable Cybrense Maintainer changes are documented here.
 
+## 1.2.0 - 2026-07-17
+
+### Added
+
+- Weighted repository governance audits for branch protection, CI, CODEOWNERS,
+  security policy, dependency policy, license, and contribution guidance.
+- Central Renovate policy drift detection.
+- Severity-based security remediation SLAs.
+- Responsive HTML and CSV report exports alongside Markdown and JSON.
+- SPDX SBOM inventory with tracked package and unknown-license counts.
+- Secure ChatOps commands for status, health refresh, and onboarding dry runs.
+- Product roadmap separating verified features from infrastructure-dependent
+  platform work.
+
+### Improved
+
+- Organization reports now include governance scores and SLA breaches.
+- Slack notifications stay quiet for healthy runs and alert only when action is
+  required.
+- GitHub App setup includes read-only Administration access for default-branch
+  protection inspection.
+
+### Security
+
+- ChatOps uses exact command parsing and trusted GitHub author associations.
+- Workflow dispatch and App-authored comments use separate short-lived tokens.
+- Unknown permission or security visibility remains explicit instead of being
+  scored as a clean result.
+
 ## 1.1.0 - 2026-07-17
 
 ### Added

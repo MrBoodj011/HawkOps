@@ -50,6 +50,7 @@ jobs:
           client-id: ${{ vars.CYBRENSE_MAINTAINER_CLIENT_ID }}
           private-key: ${{ secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
           owner: Cybrense-IT-Services
+          permission-administration: read
           permission-checks: write
           permission-contents: write
           permission-issues: write

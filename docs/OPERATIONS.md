@@ -17,16 +17,22 @@ Every apply run also creates or updates **Cybrense Organization Dependency
 Health** in the bot repository. This central report contains:
 
 - an organization maintenance score from 0 to 100;
+- a weighted governance score for branch protection, CI, CODEOWNERS, security
+  policy, dependency policy, license, and contribution guidance;
+- central Renovate policy drift detection;
 - a priority queue ordered by repository risk;
 - every managed repository and its dashboard link;
 - open pull requests created by Cybrense Maintainer;
 - failed, pending, and stale update pull requests;
 - visible Dependabot alerts split by severity;
+- security alert SLA breaches;
+- SPDX SBOM package and unknown-license inventory;
 - repository inspection errors;
 - the source workflow run and generation time.
 
-Each run stores the same report as Markdown and JSON in a 30-day Actions
-artifact and writes it to the Actions job summary.
+Each run stores the same report as Markdown, JSON, CSV, and a responsive HTML
+dashboard in a 30-day Actions artifact and writes the Markdown view to the
+Actions job summary.
 
 The separate **Organization health** workflow refreshes this report every day at
 06:17 UTC, even when no dependency update run is scheduled. Pull requests become
@@ -69,6 +75,20 @@ coverage. Set `log_level` to `debug` only while troubleshooting.
 The workflow must finish with the same number of repositories started and
 finished, and no `ERROR` or `FATAL` log entries.
 
+## ChatOps
+
+Trusted organization members and repository collaborators can comment in this
+repository with:
+
+- `/cybrense status` to show dashboard and workflow links;
+- `/cybrense health` to refresh organization health;
+- `/cybrense onboard dry-run` to inspect onboarding coverage without writes;
+- `/cybrense help` to show available commands.
+
+The command workflow uses an exact command grammar, verifies the comment
+association and repository, dispatches workflows with the repository token,
+and publishes replies through the short-lived Cybrense Maintainer App token.
+
 ## Credentials
 
 The workflow exchanges the GitHub App private key for a short-lived
@@ -85,9 +105,11 @@ chat.
 
 ## Slack reporting
 
-Create the Actions secret `CYBRENSE_MAINTAINER_SLACK_WEBHOOK` to send one
-compact notification after scheduled and manual apply runs. Dry runs never
-publish the central issue or send Slack notifications.
+Create the Actions secret `CYBRENSE_MAINTAINER_SLACK_WEBHOOK` to send a compact
+notification when a run finds high-risk repositories, failed update checks,
+critical/high alerts, security SLA breaches, or inspection errors. Healthy runs
+stay quiet. Dry runs never publish the central issue or send Slack
+notifications.
 
 The webhook is optional. A missing webhook does not affect dependency
 maintenance or report generation.

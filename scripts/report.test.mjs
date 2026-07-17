@@ -3,11 +3,18 @@ import test from "node:test";
 
 import {
   assessRepository,
+  buildCsv,
+  buildHtmlReport,
   buildMarkdown,
+  calculateGovernanceScore,
   calculateOrganizationScore,
   classifyPullChecks,
+  contentUsesCentralPolicy,
   countAlertSeverities,
+  evaluateSecuritySla,
   parseNextLink,
+  scoreGovernance,
+  shouldNotifySlack,
   summarize
 } from "./report.mjs";
 
@@ -16,6 +23,15 @@ const repositories = [
     dashboardState: "open",
     dashboardUrl: "https://github.com/Cybrense-IT-Services/alpha/issues/1",
     failedUpdatePulls: 1,
+    governance: {
+      branchProtection: true,
+      ci: true,
+      codeowners: true,
+      contributing: false,
+      dependencyPolicy: true,
+      license: true,
+      securityPolicy: false
+    },
     inspectionError: null,
     name: "alpha",
     openUpdatePulls: 2,
@@ -28,6 +44,12 @@ const repositories = [
       unknown: 0
     },
     securityAlerts: 1,
+    securitySla: {
+      bySeverity: { critical: 0, high: 0, medium: 0, low: 0, unknown: 0 },
+      oldestAgeHours: 2,
+      total: 0
+    },
+    sbom: { available: true, packageCount: 20, unknownLicenses: 2 },
     staleUpdatePulls: 1,
     url: "https://github.com/Cybrense-IT-Services/alpha"
   },
@@ -35,6 +57,15 @@ const repositories = [
     dashboardState: "closed",
     dashboardUrl: "https://github.com/Cybrense-IT-Services/beta/issues/1",
     inspectionError: null,
+    governance: {
+      branchProtection: true,
+      ci: true,
+      codeowners: true,
+      contributing: true,
+      dependencyPolicy: true,
+      license: true,
+      securityPolicy: true
+    },
     name: "beta",
     openUpdatePulls: 0,
     failedUpdatePulls: 0,
@@ -47,6 +78,12 @@ const repositories = [
       unknown: 0
     },
     securityAlerts: null,
+    securitySla: {
+      bySeverity: { critical: 0, high: 0, medium: 0, low: 0, unknown: 0 },
+      oldestAgeHours: 0,
+      total: 0
+    },
+    sbom: { available: false, packageCount: 0, unknownLicenses: 0 },
     staleUpdatePulls: 0,
     url: "https://github.com/Cybrense-IT-Services/beta"
   }
@@ -57,6 +94,8 @@ test("summarize counts repository health data", () => {
     closedDashboards: 1,
     dashboards: 2,
     failedUpdatePulls: 1,
+    governanceAttention: 0,
+    governanceScore: 90,
     highRiskRepositories: 1,
     highSecurityAlerts: 1,
     inspectionErrors: 0,
@@ -66,9 +105,13 @@ test("summarize counts repository health data", () => {
     pendingUpdatePulls: 0,
     repositories: 2,
     criticalSecurityAlerts: 0,
+    overdueSecurityAlerts: 0,
     securityAlerts: 1,
     securityUnknown: 1,
-    staleUpdatePulls: 1
+    sbomRepositories: 1,
+    staleUpdatePulls: 1,
+    trackedPackages: 20,
+    unknownPackageLicenses: 2
   });
 });
 
@@ -83,7 +126,9 @@ test("buildMarkdown creates the central dashboard", () => {
   });
 
   assert.match(markdown, /Cybrense Organization Dependency Health/);
-  assert.match(markdown, /Maintenance score/);
+  assert.match(markdown, /Organization health score/);
+  assert.match(markdown, /Governance score/);
+  assert.match(markdown, /Repositories with SPDX SBOM/);
   assert.match(markdown, /Priority queue/);
   assert.match(markdown, /High/);
   assert.match(markdown, /77\/100/);
@@ -121,12 +166,112 @@ test("countAlertSeverities normalizes GitHub severity names", () => {
   );
 });
 
+test("evaluateSecuritySla finds overdue alerts by severity", () => {
+  const now = Date.parse("2026-07-17T12:00:00.000Z");
+  assert.deepEqual(
+    evaluateSecuritySla(
+      [
+        {
+          created_at: "2026-07-16T10:00:00.000Z",
+          security_advisory: { severity: "critical" }
+        },
+        {
+          created_at: "2026-07-15T12:00:00.000Z",
+          security_advisory: { severity: "high" }
+        },
+        {
+          created_at: "2026-07-01T12:00:00.000Z",
+          security_advisory: { severity: "moderate" }
+        }
+      ],
+      now
+    ),
+    {
+      bySeverity: { critical: 1, high: 0, medium: 1, low: 0, unknown: 0 },
+      oldestAgeHours: 384,
+      total: 2
+    }
+  );
+});
+
+test("scoreGovernance uses weighted known checks without penalizing unknowns", () => {
+  assert.deepEqual(scoreGovernance(repositories[0].governance), {
+    gaps: ["security policy", "contributing guide"],
+    score: 80,
+    unknown: []
+  });
+  assert.equal(calculateGovernanceScore(repositories), 90);
+  assert.equal(
+    scoreGovernance({
+      branchProtection: null,
+      ci: null,
+      dependencyPolicy: true
+    }).score,
+    100
+  );
+});
+
+test("contentUsesCentralPolicy detects policy drift", () => {
+  assert.equal(
+    contentUsesCentralPolicy(
+      '{"extends":["github>Cybrense-IT-Services/cybrense-maintainer"]}'
+    ),
+    true
+  );
+  assert.equal(contentUsesCentralPolicy('{"extends":["config:recommended"]}'), false);
+});
+
 test("assessRepository creates an actionable risk score", () => {
   const risk = assessRepository(repositories[0]);
   assert.equal(risk.level, "High");
   assert.equal(risk.score, 57);
   assert.match(risk.reasons.join(" "), /failed checks/);
   assert.equal(calculateOrganizationScore(repositories), 77);
+});
+
+test("HTML and CSV reports include portable repository health data", () => {
+  const input = {
+    generatedAt: "2026-07-17T12:00:00.000Z",
+    mode: "health-check",
+    organization: "Cybrense-IT-Services",
+    outcome: "success",
+    repositories,
+    runUrl: "https://github.com/example/run"
+  };
+  const html = buildHtmlReport(input);
+  const csv = buildCsv(repositories);
+
+  assert.match(html, /<meta name="viewport"/);
+  assert.match(html, /Priority queue/);
+  assert.match(html, /Governance/);
+  assert.match(csv, /"Governance score"/);
+  assert.match(csv, /"SBOM packages"/);
+  assert.match(csv, /"alpha","High","57","80"/);
+});
+
+test("Slack notifications are quiet unless action is required", () => {
+  assert.equal(
+    shouldNotifySlack({
+      criticalSecurityAlerts: 0,
+      failedUpdatePulls: 0,
+      highRiskRepositories: 0,
+      highSecurityAlerts: 0,
+      inspectionErrors: 0,
+      overdueSecurityAlerts: 0
+    }),
+    false
+  );
+  assert.equal(
+    shouldNotifySlack({
+      criticalSecurityAlerts: 0,
+      failedUpdatePulls: 1,
+      highRiskRepositories: 0,
+      highSecurityAlerts: 0,
+      inspectionErrors: 0,
+      overdueSecurityAlerts: 0
+    }),
+    true
+  );
 });
 
 test("parseNextLink supports cursor-based GitHub pagination", () => {
