@@ -1,0 +1,58 @@
+name: Organization health
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cybrense-maintainer-health
+  cancel-in-progress: false
+
+jobs:
+  report:
+    if: ${{ vars.CYBRENSE_MAINTAINER_CLIENT_ID != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout bot configuration
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Create short-lived GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.CYBRENSE_MAINTAINER_CLIENT_ID }}
+          private-key: ${{ secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
+          owner: Cybrense-IT-Services
+          permission-checks: read
+          permission-contents: read
+          permission-issues: write
+          permission-metadata: read
+          permission-pull-requests: read
+          permission-vulnerability-alerts: read
+
+      - name: Generate actionable organization report
+        run: node scripts/report.mjs
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          CYBRENSE_ORG: Cybrense-IT-Services
+          CYBRENSE_BOT_LOGIN: cybrense-maintainer[bot]
+          RUN_MODE: health-check
+          RUN_OUTCOME: success
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REPORT_PUBLISH_ISSUE: true
+          SLACK_WEBHOOK_URL: ${{ secrets.CYBRENSE_MAINTAINER_SLACK_WEBHOOK }}
+          STALE_PR_DAYS: "14"
+
+      - name: Upload health report
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: cybrense-maintainer-health-${{ github.run_id }}
+          path: reports/
+          if-no-files-found: error
+          retention-days: 30

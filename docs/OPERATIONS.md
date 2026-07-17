@@ -16,14 +16,21 @@ pass.
 Every apply run also creates or updates **Cybrense Organization Dependency
 Health** in the bot repository. This central report contains:
 
+- an organization maintenance score from 0 to 100;
+- a priority queue ordered by repository risk;
 - every managed repository and its dashboard link;
 - open pull requests created by Cybrense Maintainer;
-- visible open Dependabot alert counts;
+- failed, pending, and stale update pull requests;
+- visible Dependabot alerts split by severity;
 - repository inspection errors;
 - the source workflow run and generation time.
 
 Each run stores the same report as Markdown and JSON in a 30-day Actions
 artifact and writes it to the Actions job summary.
+
+The separate **Organization health** workflow refreshes this report every day at
+06:17 UTC, even when no dependency update run is scheduled. Pull requests become
+stale after 14 days by default.
 
 New organization repositories are discovered automatically because the GitHub
 App installation has access to all current and future repositories. The

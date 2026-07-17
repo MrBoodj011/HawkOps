@@ -15,6 +15,9 @@
   <a href="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/renovate.yml">
     <img src="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/renovate.yml/badge.svg" alt="Maintainer">
   </a>
+  <a href="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/health.yml">
+    <img src="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/health.yml/badge.svg" alt="Organization health">
+  </a>
 </p>
 
 ## At a glance
@@ -28,7 +31,7 @@
 | Release stability | Three-day minimum release age |
 | Security remediation | Vulnerability alerts prioritized |
 | Authentication | Short-lived GitHub App installation token |
-| Reporting | Central health issue, Actions summary, JSON artifact, optional Slack |
+| Reporting | Daily risk score, priority queue, checks, JSON artifact, optional Slack |
 
 ## What it does
 
@@ -46,6 +49,9 @@ requests under the `cybrense-maintainer[bot]` identity.
 - Auto-merges only guarded low-risk updates after repository checks pass.
 - Waits three days before accepting newly published package releases.
 - Produces one central organization health report after every apply run.
+- Refreshes an actionable organization health score every day.
+- Detects failed and pending update checks, stale PRs, and security severity.
+- Builds a prioritized maintenance queue instead of a count-only report.
 - Uses short-lived GitHub App installation tokens.
 - Creates safe bot-authored onboarding pull requests so repositories can
   explicitly inherit the shared policy and credit the App as a contributor
@@ -56,21 +62,22 @@ requests under the `cybrense-maintainer[bot]` identity.
 
 ```mermaid
 flowchart LR
-    A["Schedule or manual run"] --> B["Short-lived GitHub App token"]
+    A["Weekly maintenance or daily health run"] --> B["Short-lived GitHub App token"]
     B --> C["Renovate scans Cybrense repositories"]
     C --> D["Dashboard approvals and dependency PRs"]
     D --> E["Repository CI and human review"]
     C --> F["Central organization health report"]
-    F --> G["GitHub Issue, Actions summary, JSON artifact"]
+    F --> G["Risk score, priority queue, JSON artifact"]
     F --> H["Optional Slack notification"]
 ```
 
 ## Central health dashboard
 
-Apply runs create or update a single **Cybrense Organization Dependency
-Health** issue in this repository. It lists every managed repository, its
-Dependency Dashboard, open maintainer pull requests, visible Dependabot alerts,
-and any inspection errors.
+Daily health runs and dependency apply runs create or update a single
+**Cybrense Organization Dependency Health** issue in this repository. It
+includes an organization score, critical/high alert counts, failed and pending
+update checks, stale PR detection, a prioritized action queue, every Dependency
+Dashboard, and repository inspection errors.
 
 Open the [organization health reports](https://github.com/Cybrense-IT-Services/cybrense-maintainer/issues?q=is%3Aissue+label%3Amaintenance-report)
 or download the JSON/Markdown report artifact from the corresponding Actions
@@ -94,6 +101,7 @@ requires repository checks to pass.
 - `config.js` contains self-hosted Renovate settings and the organization boundary.
 - `default.json` contains the reusable Cybrense dependency policy.
 - `.github/workflows/renovate.yml` authenticates and runs the bot.
+- `.github/workflows/health.yml` refreshes the actionable report every day.
 - `.github/workflows/validate.yml` checks every configuration change.
 - `scripts/report.mjs` generates the central organization health report.
 

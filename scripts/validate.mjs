@@ -22,8 +22,10 @@ function requireText(relativePath, text, message) {
 for (const file of [
   ".github/workflows/renovate.yml",
   ".github/workflows/onboard.yml",
+  ".github/workflows/health.yml",
   ".github/workflows/validate.yml",
   "assets/cybrense-maintainer.png",
+  "CHANGELOG.md",
   "config.js",
   "default.json",
   "docs/OPERATIONS.md",
@@ -132,6 +134,26 @@ requireText(
   ".github/workflows/onboard.yml",
   "node scripts/onboard.mjs",
   "repository onboarding must use the reviewed onboarding script"
+);
+requireText(
+  ".github/workflows/health.yml",
+  "node scripts/report.mjs",
+  "daily organization health must use the tested report generator"
+);
+requireText(
+  ".github/workflows/health.yml",
+  "permission-checks: read",
+  "daily organization health must inspect pull request checks"
+);
+requireText(
+  ".github/workflows/health.yml",
+  "permission-vulnerability-alerts: read",
+  "daily organization health must inspect visible security alerts"
+);
+requireText(
+  ".github/workflows/health.yml",
+  'cron: "17 6 * * *"',
+  "organization health must refresh daily"
 );
 requireText(
   ".github/workflows/onboard.yml",
