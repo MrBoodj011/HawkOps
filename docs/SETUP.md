@@ -1,5 +1,18 @@
 # GitHub App setup
 
+The recommended path is the local manifest wizard:
+
+```bash
+npm run register-app
+```
+
+Open the displayed local URL in a browser signed in to GitHub, create the
+preconfigured app, and install it for all `Cybrense-IT-Services` repositories.
+The wizard stores the App ID and private key directly in the private bot
+repository. The key is never written to disk.
+
+The manual equivalent is documented below.
+
 ## 1. Register the app
 
 Create a private GitHub App owned by `Cybrense-IT-Services`.

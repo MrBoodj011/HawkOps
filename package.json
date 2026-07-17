@@ -6,10 +6,10 @@
   "license": "GPL-3.0-or-later",
   "scripts": {
     "check": "node scripts/validate.mjs",
-    "dry-run": "node scripts/dry-run.mjs"
+    "dry-run": "node scripts/dry-run.mjs",
+    "register-app": "node scripts/register-github-app.mjs"
   },
   "engines": {
     "node": ">=20"
   }
 }
-

@@ -28,7 +28,8 @@ for (const file of [
   "docs/SETUP.md",
   "LICENSE",
   "README.md",
-  "SECURITY.md"
+  "SECURITY.md",
+  "scripts/register-github-app.mjs"
 ]) {
   requireFile(file);
 }
