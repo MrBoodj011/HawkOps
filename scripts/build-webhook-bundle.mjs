@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
 const dependencyImportPattern =
-  /import\s*\{[\s\S]*?\}\s*from\s*["']\.\/dependency-intelligence\.mjs["'];\r?\n/;
+  /import\s*\{[^}]*\}\s*from\s*["']\.\/dependency-intelligence\.mjs["'];\r?\n/;
 
 export function bundleWebhookSources(webhookSource, dependencySource) {
   const standaloneWebhook = webhookSource.replace(dependencyImportPattern, "");

@@ -5,6 +5,7 @@ import { bundleWebhookSources } from "./build-webhook-bundle.mjs";
 
 test("bundleWebhookSources creates a self-contained first-upgrade payload", () => {
   const webhook = `import http from "node:http";
+import { pathToFileURL } from "node:url";
 import {
   parseDashboardCommand
 } from "./dependency-intelligence.mjs";
@@ -20,6 +21,7 @@ export const command = parseDashboardCommand("/hawk status");
   const bundle = bundleWebhookSources(webhook, dependency);
   assert.doesNotMatch(bundle, /\.\/dependency-intelligence\.mjs/);
   assert.doesNotMatch(bundle, /export function parseDashboardCommand/);
+  assert.match(bundle, /import \{ pathToFileURL \} from "node:url"/);
   assert.match(bundle, /function parseDashboardCommand/);
   assert.ok(
     bundle.indexOf("function parseDashboardCommand") <
