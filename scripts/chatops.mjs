@@ -3,11 +3,12 @@ import { pathToFileURL } from "node:url";
 
 const apiVersion = "2022-11-28";
 const allowedAssociations = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
-const maintainerRepository = "Cybrense-IT-Services/cybrense-maintainer";
+const maintainerRepository = "Cybrense-IT-Services/Hawk";
+const commandPrefixes = new Set(["/hawk", "/cybrense"]);
 
 export function parseCommand(body = "") {
   const tokens = String(body).trim().split(/\s+/);
-  if (tokens[0] !== "/cybrense") {
+  if (!commandPrefixes.has(tokens[0]?.toLowerCase())) {
     return null;
   }
 
@@ -40,12 +41,12 @@ export function isAuthorizedEvent(event) {
 
 function helpMessage() {
   return [
-    "## Cybrense Maintainer commands",
+    "## Hawk commands",
     "",
-    "- `/cybrense status` - open the central health dashboard and workflows.",
-    "- `/cybrense health` - refresh organization health now.",
-    "- `/cybrense onboard dry-run` - inspect repositories missing onboarding without writing changes.",
-    "- `/cybrense help` - show this command list.",
+    "- `/hawk status` - open the central health dashboard and workflows.",
+    "- `/hawk health` - refresh organization health now.",
+    "- `/hawk onboard dry-run` - inspect repositories missing onboarding without writing changes.",
+    "- `/hawk help` - show this command list.",
     "",
     "Commands are restricted to organization members and repository collaborators."
   ].join("\n");
@@ -64,7 +65,7 @@ class GitHubClient {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${this.token}`,
         "Content-Type": "application/json",
-        "User-Agent": "cybrense-maintainer-chatops",
+        "User-Agent": "cybrense-hawk-chatops",
         "X-GitHub-Api-Version": apiVersion,
         ...options.headers
       }
@@ -140,11 +141,11 @@ export async function runChatOps({
       commentClient,
       issueNumber,
       [
-        "## Cybrense Maintainer status",
+        "## Hawk status",
         "",
-        "- [Organization health dashboard](https://github.com/Cybrense-IT-Services/cybrense-maintainer/issues/1)",
-        "- [Health workflow](https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/health.yml)",
-        "- [Dependency maintenance workflow](https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/renovate.yml)"
+        "- [Organization health dashboard](https://github.com/Cybrense-IT-Services/Hawk/issues/1)",
+        "- [Health workflow](https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/health.yml)",
+        "- [Dependency maintenance workflow](https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/renovate.yml)"
       ].join("\n")
     );
     return { status: "status" };
@@ -173,11 +174,13 @@ export async function runChatOps({
 
 export async function main() {
   const eventPath = process.env.GITHUB_EVENT_PATH;
-  const appToken = process.env.CYBRENSE_APP_TOKEN;
+  const appToken =
+    process.env.HAWK_APP_TOKEN ||
+    process.env.CYBRENSE_APP_TOKEN;
   const dispatchToken = process.env.GITHUB_TOKEN;
   if (!eventPath || !appToken || !dispatchToken) {
     throw new Error(
-      "GITHUB_EVENT_PATH, CYBRENSE_APP_TOKEN, and GITHUB_TOKEN are required."
+      "GITHUB_EVENT_PATH, HAWK_APP_TOKEN, and GITHUB_TOKEN are required."
     );
   }
 

@@ -1,6 +1,6 @@
 # Product roadmap
 
-Cybrense Maintainer ships working automation in small, verifiable releases.
+Hawk ships working automation in small, verifiable releases.
 Capabilities are not advertised as complete until they have tests and a live
 workflow verification.
 

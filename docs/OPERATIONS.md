@@ -2,11 +2,11 @@
 
 ## Normal operation
 
-Cybrense Maintainer runs every Monday at 04:17 UTC. Renovate applies the
+Hawk runs every Monday at 04:17 UTC. Renovate applies the
 organization policy in `default.json` to every active, non-fork repository it
 can access in `Cybrense-IT-Services`.
 
-Each managed repository has a **Cybrense Maintainer Dashboard** issue. Use the
+Each managed repository has a **Hawk Dependency Dashboard** issue. Use the
 dashboard to review pending updates and approve major versions. Patch, minor,
 pin, and digest updates are grouped to keep pull request volume manageable.
 Global auto-merge is disabled. Only monthly lockfile maintenance and immutable
@@ -22,7 +22,7 @@ Health** in the bot repository. This central report contains:
 - central Renovate policy drift detection;
 - a priority queue ordered by repository risk;
 - every managed repository and its dashboard link;
-- open pull requests created by Cybrense Maintainer;
+- open pull requests created by Hawk;
 - failed, pending, and stale update pull requests;
 - visible Dependabot alerts split by severity;
 - security alert SLA breaches;
@@ -40,26 +40,27 @@ stale after 14 days by default.
 
 New organization repositories are discovered automatically because the GitHub
 App installation has access to all current and future repositories. The
-`.github` organization profile and `cybrense-maintainer` itself are excluded.
+`.github`, `Hawk`, and the legacy `cybrense-maintainer` repository name are
+excluded.
 
 ## Contributor attribution
 
 The **Onboard repositories** workflow creates a small, functional
 `renovate.json` pull request in every active repository that does not already
 have Renovate configuration. The commit is created with the GitHub App
-installation token, so GitHub attributes it to `cybrense-maintainer[bot]`.
+installation token, so GitHub attributes it to `cybrense-hawk[bot]`.
 It runs automatically every Monday at 03:47 UTC, before the main dependency
 maintenance workflow, so newly created repositories are discovered as well.
 
 Run onboarding in `dry-run` mode first, then in `apply` mode. Review and merge
 the resulting pull requests. After the bot-authored commit reaches each
-repository's default branch, GitHub can list Cybrense Maintainer in that
+repository's default branch, GitHub can list Hawk in that
 repository's contributor graph. The workflow never pushes directly to a
 default branch and never replaces existing Renovate configuration.
 
 ## Manual runs
 
-Open the **Cybrense Maintainer** workflow in this repository and select
+Open the **Hawk** workflow in this repository and select
 **Run workflow**.
 
 - Use `dry-run` after changing policy, permissions, authentication, or repository
@@ -80,32 +81,33 @@ finished, and no `ERROR` or `FATAL` log entries.
 Trusted organization members and repository collaborators can comment in this
 repository with:
 
-- `/cybrense status` to show dashboard and workflow links;
-- `/cybrense health` to refresh organization health;
-- `/cybrense onboard dry-run` to inspect onboarding coverage without writes;
-- `/cybrense help` to show available commands.
+- `/hawk status` to show dashboard and workflow links;
+- `/hawk health` to refresh organization health;
+- `/hawk onboard dry-run` to inspect onboarding coverage without writes;
+- `/hawk help` to show available commands.
 
 The command workflow uses an exact command grammar, verifies the comment
 association and repository, dispatches workflows with the repository token,
-and publishes replies through the short-lived Cybrense Maintainer App token.
+and publishes replies through the short-lived Hawk App token. The legacy
+`/cybrense` prefix remains available during migration.
 
 ## Credentials
 
 The workflow exchanges the GitHub App private key for a short-lived
 installation token. The token is revoked automatically after each job.
 
-- App ID variable: `CYBRENSE_MAINTAINER_APP_ID`
-- Bot user ID variable: `CYBRENSE_MAINTAINER_BOT_USER_ID`
-- Client ID variable: `CYBRENSE_MAINTAINER_CLIENT_ID`
-- Private key secret: `CYBRENSE_MAINTAINER_PRIVATE_KEY`
-- Optional Slack webhook secret: `CYBRENSE_MAINTAINER_SLACK_WEBHOOK`
+- App ID variable: `HAWK_APP_ID`
+- Bot user ID variable: `HAWK_BOT_USER_ID`
+- Client ID variable: `HAWK_CLIENT_ID`
+- Private key secret: `HAWK_PRIVATE_KEY`
+- Optional Slack webhook secret: `HAWK_SLACK_WEBHOOK`
 
 Never store the private key in a file, issue, pull request, workflow log, or
 chat.
 
 ## Slack reporting
 
-Create the Actions secret `CYBRENSE_MAINTAINER_SLACK_WEBHOOK` to send a compact
+Create the Actions secret `HAWK_SLACK_WEBHOOK` to send a compact
 notification when a run finds high-risk repositories, failed update checks,
 critical/high alerts, security SLA breaches, or inspection errors. Healthy runs
 stay quiet. Dry runs never publish the central issue or send Slack
@@ -126,7 +128,7 @@ maintenance or report generation.
 ## Private key rotation
 
 1. Generate a new private key in the GitHub App settings.
-2. Replace `CYBRENSE_MAINTAINER_PRIVATE_KEY` in this repository's Actions
+2. Replace `HAWK_PRIVATE_KEY` in this repository's Actions
    secrets.
 3. Run the workflow in `dry-run` mode and confirm success.
 4. Delete the old private key from the GitHub App settings.
@@ -135,7 +137,7 @@ maintenance or report generation.
 
 Use one of these controls:
 
-1. Disable the **Cybrense Maintainer** workflow to stop scheduled runs.
+1. Disable the **Hawk** workflow to stop scheduled runs.
 2. Suspend the GitHub App installation to revoke repository access immediately.
 
 Do not delete the app unless credentials are compromised and recovery is not

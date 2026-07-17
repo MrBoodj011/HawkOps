@@ -26,12 +26,13 @@ for (const file of [
   ".github/workflows/health.yml",
   ".github/workflows/chatops.yml",
   ".github/workflows/validate.yml",
-  "assets/cybrense-maintainer.png",
+  "assets/hawk.png",
   "assets/readme/dashboard-overview.png",
   "assets/readme/hero.png",
   "CHANGELOG.md",
   "config.js",
   "default.json",
+  "docs/MIGRATION.md",
   "docs/OPERATIONS.md",
   "docs/ROADMAP.md",
   "docs/SETUP.md",
@@ -69,7 +70,7 @@ if (process.env.RENOVATE_REPOSITORIES) {
   if (!config.autodiscoverFilter?.includes("!Cybrense-IT-Services/.github")) {
     failures.push("config.js: the organization profile repository must be excluded");
   }
-  if (!config.autodiscoverFilter?.includes("!Cybrense-IT-Services/cybrense-maintainer")) {
+  if (!config.autodiscoverFilter?.includes("!Cybrense-IT-Services/Hawk")) {
     failures.push("config.js: the bot repository must be excluded");
   }
 }
@@ -114,9 +115,9 @@ if (
 }
 if (
   !preset.dependencyDashboardLabels?.includes("dependencies") ||
-  !preset.dependencyDashboardLabels?.includes("cybrense-maintainer")
+  !preset.dependencyDashboardLabels?.includes("hawk")
 ) {
-  failures.push("default.json: dependency dashboards must use Cybrense labels");
+  failures.push("default.json: dependency dashboards must use Hawk labels");
 }
 if (!preset.extends?.some((entry) => entry.includes("enableVulnerabilityAlerts"))) {
   failures.push("default.json: vulnerability alert remediation must be enabled");
@@ -124,17 +125,17 @@ if (!preset.extends?.some((entry) => entry.includes("enableVulnerabilityAlerts")
 
 requireText(
   ".github/workflows/renovate.yml",
-  "CYBRENSE_MAINTAINER_PRIVATE_KEY",
+  "HAWK_PRIVATE_KEY",
   "private key must come from GitHub Secrets"
 );
 requireText(
   ".github/workflows/renovate.yml",
-  "CYBRENSE_MAINTAINER_BOT_USER_ID",
+  "HAWK_BOT_USER_ID",
   "bot user ID must come from GitHub Actions variables"
 );
 requireText(
   "scripts/register-github-app.mjs",
-  "CYBRENSE_MAINTAINER_BOT_USER_ID",
+  "HAWK_BOT_USER_ID",
   "the setup wizard must store the GitHub App bot user ID"
 );
 requireText(
@@ -179,7 +180,7 @@ requireText(
 );
 requireText(
   ".github/workflows/chatops.yml",
-  "CYBRENSE_APP_TOKEN",
+  "HAWK_APP_TOKEN",
   "ChatOps comments must use the short-lived GitHub App token"
 );
 requireText(
@@ -194,7 +195,7 @@ requireText(
 );
 requireText(
   ".github/workflows/renovate.yml",
-  "CYBRENSE_MAINTAINER_CLIENT_ID",
+  "HAWK_CLIENT_ID",
   "Client ID must come from GitHub Actions variables"
 );
 requireText(
@@ -233,6 +234,11 @@ requireText(
   "the project README must include an installation path"
 );
 requireText(
+  "README.md",
+  "docs/MIGRATION.md",
+  "the project README must link to the Hawk migration guide"
+);
+requireText(
   ".github/workflows/renovate.yml",
   "${{ github.workspace }}:/github-action/config-source:ro",
   "the shared preset must be mounted read-only for Renovate"
@@ -249,7 +255,7 @@ requireText(
 );
 requireText(
   ".github/workflows/renovate.yml",
-  "cybrense-maintainer[bot]@users.noreply.github.com",
+  "cybrense-hawk[bot]@users.noreply.github.com",
   "bot commits must use the GitHub App identity"
 );
 requireText(
@@ -259,7 +265,7 @@ requireText(
 );
 requireText(
   ".github/workflows/renovate.yml",
-  "CYBRENSE_MAINTAINER_SLACK_WEBHOOK",
+  "HAWK_SLACK_WEBHOOK",
   "Slack reporting must remain available through an optional secret"
 );
 requireText(
@@ -298,4 +304,4 @@ if (failures.length) {
   process.exit(1);
 }
 
-console.log("Cybrense Maintainer configuration verified.");
+console.log("Hawk configuration verified.");

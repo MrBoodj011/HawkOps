@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/readme/hero.png" alt="Cybrense Maintainer - security-conscious dependency maintenance and governance automation" width="100%">
+  <img src="assets/readme/hero.png" alt="Hawk - security-conscious dependency maintenance and governance automation by Cybrense" width="100%">
 </p>
 
-<h1 align="center">Cybrense Maintainer</h1>
+<h1 align="center">Hawk</h1>
 
 <p align="center">
   Organization-wide dependency maintenance, governance intelligence, security
@@ -10,14 +10,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/validate.yml">
-    <img src="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/validate.yml/badge.svg" alt="Validation status">
+  <a href="https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/validate.yml">
+    <img src="https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/validate.yml/badge.svg" alt="Validation status">
   </a>
-  <a href="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/renovate.yml">
-    <img src="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/renovate.yml/badge.svg" alt="Dependency maintenance status">
+  <a href="https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/renovate.yml">
+    <img src="https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/renovate.yml/badge.svg" alt="Dependency maintenance status">
   </a>
-  <a href="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/health.yml">
-    <img src="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/health.yml/badge.svg" alt="Organization health status">
+  <a href="https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/health.yml">
+    <img src="https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/health.yml/badge.svg" alt="Organization health status">
   </a>
   <img src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white" alt="Node.js 20 or newer">
   <img src="https://img.shields.io/badge/Renovate-powered-1A1F6C?logo=renovatebot&logoColor=white" alt="Powered by Renovate">
@@ -28,15 +28,17 @@
 
 <p align="center">
   <a href="#quick-start"><strong>Quick start</strong></a>
-  ·
+  |
   <a href="docs/SETUP.md"><strong>Setup guide</strong></a>
-  ·
+  |
+  <a href="docs/MIGRATION.md"><strong>Migration</strong></a>
+  |
   <a href="docs/OPERATIONS.md"><strong>Operations</strong></a>
-  ·
+  |
   <a href="docs/ROADMAP.md"><strong>Roadmap</strong></a>
-  ·
+  |
   <a href="CHANGELOG.md"><strong>Changelog</strong></a>
-  ·
+  |
   <a href="https://cybrense.com/"><strong>Cybrense</strong></a>
 </p>
 
@@ -44,7 +46,7 @@
 
 ## Overview
 
-Cybrense Maintainer is a self-hosted, organization-owned GitHub App built on
+Hawk is a self-hosted, organization-owned GitHub App built on
 the proven [Renovate](https://github.com/renovatebot/renovate) engine. It gives
 engineering and security teams one controlled system for dependency updates,
 repository governance, security remediation visibility, onboarding, and
@@ -61,12 +63,12 @@ It is designed around four rules:
 4. **One organization, one operating picture.** Every managed repository is
    summarized in a central, risk-ranked health dashboard.
 
-> Cybrense Maintainer is an automation and policy layer. It does not replace
+> Hawk is an automation and policy layer. It does not replace
 > GitHub, Renovate, a package registry, or a vulnerability scanner.
 
 ## Verified release
 
-| Signal | v1.2.0 status |
+| Signal | v1.3.0 status |
 | --- | --- |
 | Automated tests | 18 passing |
 | Runtime dependency audit | 0 known vulnerabilities |
@@ -76,9 +78,9 @@ It is designed around four rules:
 | Report exports | HTML, Markdown, JSON, and CSV |
 | Repository inspection errors | 0 in the verified release audit |
 
-[View the v1.2.0 release](https://github.com/Cybrense-IT-Services/cybrense-maintainer/releases/tag/v1.2.0)
+[View the v1.3.0 release](https://github.com/Cybrense-IT-Services/Hawk/releases/tag/v1.3.0)
 or open the private
-[organization health dashboard](https://github.com/Cybrense-IT-Services/cybrense-maintainer/issues/1).
+[organization health dashboard](https://github.com/Cybrense-IT-Services/Hawk/issues/1).
 
 ## Health dashboard
 
@@ -87,11 +89,11 @@ publishes a downloadable report artifact. The report ranks repositories by
 risk and exposes the reason behind every score.
 
 <p align="center">
-  <img src="assets/readme/dashboard-overview.png" alt="Cybrense Maintainer organization health dashboard showing health, governance, security SLA, SBOM coverage, and a priority queue" width="100%">
+  <img src="assets/readme/dashboard-overview.png" alt="Hawk organization health dashboard showing health, governance, security SLA, SBOM coverage, and a priority queue" width="100%">
 </p>
 
 <p align="center">
-  <sub>Sanitized v1.2.0 product preview generated from the real report UI. Live repository counts and scores change with each run.</sub>
+  <sub>Sanitized v1.3.0 product preview generated from the real report UI. Live repository counts and scores change with each run.</sub>
 </p>
 
 The dashboard includes:
@@ -109,7 +111,7 @@ The dashboard includes:
 
 ## Capabilities
 
-| Area | What Cybrense Maintainer provides |
+| Area | What Hawk provides |
 | --- | --- |
 | Dependency maintenance | npm, Docker, GitHub Actions, lockfiles, and every ecosystem supported by Renovate |
 | Repository discovery | Automatic coverage of active, non-fork organization repositories |
@@ -120,7 +122,7 @@ The dashboard includes:
 | Supply chain | Immutable Action digests, SPDX SBOM inventory, and unclassified-license reporting |
 | Reporting | Central issue, Actions summary, responsive HTML, Markdown, JSON, CSV, and optional Slack alerts |
 | Onboarding | Bot-authored pull requests that connect repositories to the shared policy |
-| ChatOps | Permission-checked `/cybrense` commands from trusted issue comments |
+| ChatOps | Permission-checked `/hawk` commands from trusted issue comments |
 | Authentication | Scoped, short-lived GitHub App installation tokens |
 
 ## Architecture
@@ -130,10 +132,10 @@ flowchart LR
     subgraph Entry["Control plane"]
         S["Scheduled workflows"]
         M["Manual workflow dispatch"]
-        C["Trusted /cybrense command"]
+        C["Trusted /hawk command"]
     end
 
-    subgraph Controller["Cybrense Maintainer repository"]
+    subgraph Controller["Hawk repository"]
         T["Short-lived GitHub App token"]
         R["Renovate engine"]
         O["Repository onboarding"]
@@ -192,8 +194,8 @@ ChatOps jobs.
 ### 1. Clone and validate
 
 ```bash
-git clone https://github.com/Cybrense-IT-Services/cybrense-maintainer.git
-cd cybrense-maintainer
+git clone https://github.com/Cybrense-IT-Services/Hawk.git
+cd Hawk
 npm ci
 npm run check
 ```
@@ -216,14 +218,14 @@ flow.
 ### 3. Verify with read-only runs
 
 ```bash
-gh workflow run onboard.yml --repo Cybrense-IT-Services/cybrense-maintainer \
+gh workflow run onboard.yml --repo Cybrense-IT-Services/Hawk \
   -f mode=dry-run
 
-gh workflow run renovate.yml --repo Cybrense-IT-Services/cybrense-maintainer \
+gh workflow run renovate.yml --repo Cybrense-IT-Services/Hawk \
   -f mode=dry-run \
   -f log_level=info
 
-gh workflow run health.yml --repo Cybrense-IT-Services/cybrense-maintainer
+gh workflow run health.yml --repo Cybrense-IT-Services/Hawk
 ```
 
 Review the planned repositories, dependency branches, pull requests, and the
@@ -234,10 +236,10 @@ generated report before enabling apply mode.
 After a clean dry run:
 
 ```bash
-gh workflow run onboard.yml --repo Cybrense-IT-Services/cybrense-maintainer \
+gh workflow run onboard.yml --repo Cybrense-IT-Services/Hawk \
   -f mode=apply
 
-gh workflow run renovate.yml --repo Cybrense-IT-Services/cybrense-maintainer \
+gh workflow run renovate.yml --repo Cybrense-IT-Services/Hawk \
   -f mode=apply \
   -f log_level=info
 ```
@@ -279,10 +281,10 @@ maintainer from an issue comment in this repository.
 
 | Command | Result |
 | --- | --- |
-| `/cybrense status` | Returns the central dashboard and workflow links |
-| `/cybrense health` | Dispatches a fresh organization health audit |
-| `/cybrense onboard dry-run` | Inspects onboarding coverage without repository writes |
-| `/cybrense help` | Lists the accepted commands |
+| `/hawk status` | Returns the central dashboard and workflow links |
+| `/hawk health` | Dispatches a fresh organization health audit |
+| `/hawk onboard dry-run` | Inspects onboarding coverage without repository writes |
+| `/hawk help` | Lists the accepted commands |
 
 The parser accepts only the documented command grammar. It verifies the exact
 repository and the comment author's GitHub association before dispatching a
@@ -302,7 +304,7 @@ Each health run stores the same audit in several formats:
 | `health.json` | Integrations and programmatic processing |
 | `health.csv` | Spreadsheet analysis and audits |
 
-Add `CYBRENSE_MAINTAINER_SLACK_WEBHOOK` as an optional Actions secret to enable
+Add `HAWK_SLACK_WEBHOOK` as an optional Actions secret to enable
 Slack. Healthy runs remain quiet. Notifications are sent only for high-risk
 repositories, failed checks, critical/high alerts, SLA breaches, or inspection
 errors.
@@ -339,7 +341,7 @@ The reusable dependency policy lives in [`default.json`](default.json).
 │       ├── renovate.yml
 │       └── validate.yml
 ├── assets/
-│   ├── cybrense-maintainer.png
+│   ├── hawk.png
 │   └── readme/
 ├── docs/
 │   ├── OPERATIONS.md
@@ -386,7 +388,7 @@ included in the Docker command line.
 
 ## Adapting it for another organization
 
-Cybrense Maintainer is intentionally explicit about its organization boundary.
+Hawk is intentionally explicit about its organization boundary.
 Before using a fork elsewhere:
 
 1. replace the `Cybrense-IT-Services` organization references in `config.js`,
@@ -445,7 +447,7 @@ require explicit maintainer review.
 
 ## License and acknowledgements
 
-Cybrense Maintainer is licensed under
+Hawk is licensed under
 [GPL-3.0-or-later](LICENSE). Renovate remains a separate upstream project
 governed by its own license and project terms.
 
@@ -456,6 +458,6 @@ Built by [Cybrense IT Services](https://cybrense.com/) using
 
 <p align="center">
   <a href="https://cybrense.com/">
-    <img src="assets/cybrense-maintainer.png" alt="Cybrense IT Services" width="72">
+    <img src="assets/hawk.png" alt="Hawk by Cybrense IT Services" width="72">
   </a>
 </p>

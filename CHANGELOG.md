@@ -1,8 +1,18 @@
 # Changelog
 
-All notable Cybrense Maintainer changes are documented here.
+All notable Hawk changes are documented here.
 
 ## Unreleased
+
+## 1.3.0 - 2026-07-17
+
+### Changed
+
+- Renamed Cybrense Maintainer to Hawk across the product, workflows, reports,
+  ChatOps, documentation, and GitHub identity.
+- Added a dedicated Hawk application icon and updated README artwork.
+- Added compatibility fallbacks for legacy Cybrense Maintainer Actions
+  variables, secrets, labels, dashboard titles, and `/cybrense` commands.
 
 ### Documentation
 
@@ -13,6 +23,13 @@ All notable Cybrense Maintainer changes are documented here.
   security, adaptation, and contribution references.
 - Added validation guards for required README assets and core documentation
   sections.
+
+### Migration
+
+- Added `docs/MIGRATION.md` with a non-breaking migration path for existing
+  GitHub App installations, repository presets, Actions variables, secrets,
+  labels, and ChatOps commands.
+- Kept legacy configuration aliases operational during the Hawk migration.
 
 ## 1.2.0 - 2026-07-17
 

@@ -28,6 +28,7 @@ module.exports = {
         autodiscoverFilter: [
           "Cybrense-IT-Services/*",
           "!Cybrense-IT-Services/.github",
+          "!Cybrense-IT-Services/Hawk",
           "!Cybrense-IT-Services/cybrense-maintainer"
         ]
       }),

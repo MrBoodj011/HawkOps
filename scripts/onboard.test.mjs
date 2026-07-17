@@ -10,7 +10,7 @@ import {
 test("createConfig inherits the organization preset", () => {
   assert.deepEqual(JSON.parse(createConfig("Example")), {
     $schema: "https://docs.renovatebot.com/renovate-schema.json",
-    extends: ["github>Example/cybrense-maintainer"]
+    extends: ["github>Example/Hawk"]
   });
 });
 
@@ -19,6 +19,13 @@ test("selectRepositories excludes forks, archives, profile, and bot repositories
   const repositories = [
     { name: "app", full_name: "Example/app", owner, archived: false, fork: false },
     { name: ".github", full_name: "Example/.github", owner, archived: false, fork: false },
+    {
+      name: "Hawk",
+      full_name: "Example/Hawk",
+      owner,
+      archived: false,
+      fork: false
+    },
     {
       name: "cybrense-maintainer",
       full_name: "Example/cybrense-maintainer",

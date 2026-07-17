@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": [
-    "Cybrense organization dependency policy.",
+    "Hawk organization dependency policy.",
     "Safe updates are grouped, major updates need approval, and security fixes are prioritized."
   ],
   "extends": [
@@ -15,15 +15,15 @@
   ],
   "dependencyDashboard": true,
   "dependencyDashboardAutoclose": true,
-  "dependencyDashboardTitle": "Cybrense Maintainer Dashboard",
-  "dependencyDashboardHeader": "Managed by [Cybrense Maintainer](https://github.com/apps/cybrense-maintainer). Review pending dependency updates below; major versions require explicit dashboard approval.",
+  "dependencyDashboardTitle": "Hawk Dependency Dashboard",
+  "dependencyDashboardHeader": "Managed by [Hawk](https://github.com/apps/cybrense-hawk). Review pending dependency updates below; major versions require explicit dashboard approval.",
   "dependencyDashboardLabels": [
     "dependencies",
-    "cybrense-maintainer"
+    "hawk"
   ],
   "labels": [
     "dependencies",
-    "cybrense-maintainer"
+    "hawk"
   ],
   "prHourlyLimit": 2,
   "prConcurrentLimit": 5,
@@ -35,7 +35,7 @@
   "semanticCommits": "enabled",
   "reviewersFromCodeOwners": true,
   "prBodyNotes": [
-    "Managed by [Cybrense Maintainer](https://github.com/apps/cybrense-maintainer). Low-risk automerge is permitted only after repository checks pass."
+    "Managed by [Hawk](https://github.com/apps/cybrense-hawk). Low-risk automerge is permitted only after repository checks pass."
   ],
   "major": {
     "dependencyDashboardApproval": true

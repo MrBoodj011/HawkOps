@@ -4,15 +4,15 @@ import { spawnSync } from "node:child_process";
 
 const host = "127.0.0.1";
 const port = Number(process.env.CYBRENSE_APP_SETUP_PORT || 8765);
-const repository = "Cybrense-IT-Services/cybrense-maintainer";
+const repository = "Cybrense-IT-Services/Hawk";
 const state = crypto.randomBytes(32).toString("hex");
 const baseUrl = `http://${host}:${port}`;
 
 const manifest = {
-  name: "Cybrense Maintainer",
+  name: "Cybrense Hawk",
   url: `https://github.com/${repository}`,
   description:
-    "Security-conscious dependency maintenance for Cybrense repositories.",
+    "Hawk: security-conscious dependency maintenance for Cybrense repositories.",
   hook_attributes: {
     url: `https://github.com/${repository}`,
     active: false
@@ -92,7 +92,7 @@ async function convertManifest(code) {
       method: "POST",
       headers: {
         Accept: "application/vnd.github+json",
-        "User-Agent": "cybrense-maintainer-setup",
+        "User-Agent": "cybrense-hawk-setup",
         "X-GitHub-Api-Version": "2022-11-28"
       }
     }
@@ -114,7 +114,7 @@ async function getBotUserId(slug) {
       {
         headers: {
           Accept: "application/vnd.github+json",
-          "User-Agent": "cybrense-maintainer-setup",
+          "User-Agent": "cybrense-hawk-setup",
           "X-GitHub-Api-Version": "2022-11-28"
         }
       }
@@ -146,8 +146,8 @@ const server = http.createServer(async (request, response) => {
     sendHtml(
       response,
       200,
-      "Create Cybrense Maintainer",
-      `<h1>Create Cybrense Maintainer</h1>
+      "Create Hawk",
+      `<h1>Create Hawk</h1>
        <p>This registers a private, organization-owned GitHub App with the permissions required to maintain dependencies across Cybrense repositories.</p>
        <form action="${escapeHtml(action)}" method="post">
          <input type="hidden" name="manifest" value="${escapeHtml(JSON.stringify(manifest))}">
@@ -177,7 +177,7 @@ const server = http.createServer(async (request, response) => {
         [
           "variable",
           "set",
-          "CYBRENSE_MAINTAINER_APP_ID",
+          "HAWK_APP_ID",
           "--repo",
           repository,
           "--body",
@@ -188,7 +188,7 @@ const server = http.createServer(async (request, response) => {
         [
           "variable",
           "set",
-          "CYBRENSE_MAINTAINER_BOT_USER_ID",
+          "HAWK_BOT_USER_ID",
           "--repo",
           repository,
           "--body",
@@ -199,7 +199,7 @@ const server = http.createServer(async (request, response) => {
         [
           "variable",
           "set",
-          "CYBRENSE_MAINTAINER_CLIENT_ID",
+          "HAWK_CLIENT_ID",
           "--repo",
           repository,
           "--body",
@@ -210,7 +210,7 @@ const server = http.createServer(async (request, response) => {
         [
           "secret",
           "set",
-          "CYBRENSE_MAINTAINER_PRIVATE_KEY",
+          "HAWK_PRIVATE_KEY",
           "--repo",
           repository
         ],
@@ -221,13 +221,13 @@ const server = http.createServer(async (request, response) => {
       sendHtml(
         response,
         200,
-        "Cybrense Maintainer created",
+        "Hawk created",
         `<h1>App created securely</h1>
          <p>The App ID and private key are now configured in the private bot repository. Install the app on <strong>Cybrense-IT-Services</strong> and choose <strong>All repositories</strong>.</p>
          <a class="button" href="${escapeHtml(installUrl)}">Install GitHub App</a>
          <small>The private key was sent directly to GitHub Actions Secrets and was not written to disk.</small>`
       );
-      console.log(`GitHub App created: ${app.slug} (${app.id})`);
+      console.log(`Hawk GitHub App created: ${app.slug} (${app.id})`);
       setTimeout(() => server.close(), 5_000);
     } catch (error) {
       console.error(error.message);

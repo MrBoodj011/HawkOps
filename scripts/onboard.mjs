@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
 const DEFAULT_ORGANIZATION = "Cybrense-IT-Services";
-const DEFAULT_BRANCH = "cybrense-maintainer/onboarding";
+const DEFAULT_BRANCH = "hawk/onboarding";
 const CONFIG_PATHS = [
   "renovate.json",
   "renovate.json5",
@@ -14,7 +14,7 @@ export function createConfig(organization) {
   return [
     "{",
     '  "$schema": "https://docs.renovatebot.com/renovate-schema.json",',
-    `  "extends": ["github>${organization}/cybrense-maintainer"]`,
+    `  "extends": ["github>${organization}/Hawk"]`,
     "}",
     ""
   ].join("\n");
@@ -26,7 +26,7 @@ export function selectRepositories(repositories, organization) {
       !repository.archived &&
       !repository.fork &&
       repository.name !== ".github" &&
-      repository.name !== "cybrense-maintainer" &&
+      !["Hawk", "cybrense-maintainer"].includes(repository.name) &&
       repository.owner.login === organization
   );
 }
@@ -193,7 +193,7 @@ async function onboardRepository(client, options) {
       {
         method: "PUT",
         body: JSON.stringify({
-          message: "chore: onboard Cybrense Maintainer",
+          message: "chore: onboard Hawk",
           content: Buffer.from(createConfig(organization)).toString("base64"),
           branch
         })
@@ -206,17 +206,17 @@ async function onboardRepository(client, options) {
     {
       method: "POST",
       body: JSON.stringify({
-        title: "chore: onboard Cybrense Maintainer",
+        title: "chore: onboard Hawk",
         head: branch,
         base: repository.default_branch,
         body: [
-          "## Cybrense Maintainer onboarding",
+          "## Hawk onboarding",
           "",
           "This repository now explicitly inherits the organization dependency-maintenance policy.",
           "",
           "- Uses the shared Cybrense Renovate preset.",
           "- Keeps dependency updates and security remediation consistent.",
-          "- Commits are authored by the Cybrense Maintainer GitHub App.",
+          "- Commits are authored by the Hawk GitHub App.",
           "",
           "No application code is changed."
         ].join("\n")
@@ -238,7 +238,7 @@ function formatSummary(results, mode) {
   }
 
   const lines = [
-    "# Cybrense Maintainer onboarding",
+    "# Hawk onboarding",
     "",
     `Mode: **${mode}**`,
     "",
@@ -263,7 +263,10 @@ export async function run() {
     throw new Error("GITHUB_TOKEN is required");
   }
 
-  const organization = process.env.CYBRENSE_ORG || DEFAULT_ORGANIZATION;
+  const organization =
+    process.env.HAWK_ORG ||
+    process.env.CYBRENSE_ORG ||
+    DEFAULT_ORGANIZATION;
   const branch = process.env.ONBOARD_BRANCH || DEFAULT_BRANCH;
   const mode = process.env.RUN_MODE === "apply" ? "apply" : "dry-run";
   const requested = (process.env.ONBOARD_REPOSITORIES || "")

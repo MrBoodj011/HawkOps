@@ -125,7 +125,7 @@ test("buildMarkdown creates the central dashboard", () => {
     runUrl: "https://github.com/example/run"
   });
 
-  assert.match(markdown, /Cybrense Organization Dependency Health/);
+  assert.match(markdown, /Hawk Organization Dependency Health/);
   assert.match(markdown, /Organization health score/);
   assert.match(markdown, /Governance score/);
   assert.match(markdown, /Repositories with SPDX SBOM/);
@@ -212,6 +212,12 @@ test("scoreGovernance uses weighted known checks without penalizing unknowns", (
 });
 
 test("contentUsesCentralPolicy detects policy drift", () => {
+  assert.equal(
+    contentUsesCentralPolicy(
+      '{"extends":["github>Cybrense-IT-Services/Hawk"]}'
+    ),
+    true
+  );
   assert.equal(
     contentUsesCentralPolicy(
       '{"extends":["github>Cybrense-IT-Services/cybrense-maintainer"]}'

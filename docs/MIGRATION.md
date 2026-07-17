@@ -1,0 +1,61 @@
+# Migrating to Hawk
+
+Hawk is the new name of Cybrense Maintainer. The rename keeps the existing
+GitHub App installation, permissions, repository access, and automation history
+intact.
+
+## What changes
+
+| Previous | Hawk |
+| --- | --- |
+| Repository | `Cybrense-IT-Services/cybrense-maintainer` | `Cybrense-IT-Services/Hawk` |
+| GitHub App | Cybrense Maintainer | Cybrense Hawk |
+| App slug | `cybrense-maintainer` | `cybrense-hawk` |
+| ChatOps | `/cybrense` | `/hawk` |
+| Actions variables | `CYBRENSE_MAINTAINER_*` | `HAWK_*` |
+| Central preset | `github>Cybrense-IT-Services/cybrense-maintainer` | `github>Cybrense-IT-Services/Hawk` |
+| Report label | `cybrense-maintainer` | `hawk` |
+
+## Compatibility window
+
+Hawk continues to recognize the previous ChatOps prefix, Actions variables and
+secrets, central preset, repository name, issue title, and report label. This
+allows teams to migrate without interrupting scheduled maintenance or existing
+pull requests.
+
+## Recommended migration
+
+1. Update repository presets to `github>Cybrense-IT-Services/Hawk`.
+2. Replace `/cybrense` commands with `/hawk`.
+3. Create the matching `HAWK_*` Actions variables and secrets.
+4. Confirm the `Hawk`, `Hawk Health Audit`, and `Hawk ChatOps` workflows pass.
+5. Remove legacy variables only after every workflow uses the Hawk names.
+
+## Actions configuration
+
+Use the following repository variables:
+
+- `HAWK_APP_ID`
+- `HAWK_CLIENT_ID`
+- `HAWK_BOT_USER_ID`
+- `HAWK_ORG`
+
+Use the following repository secrets:
+
+- `HAWK_PRIVATE_KEY`
+- `HAWK_SLACK_WEBHOOK` when Slack alerts are enabled
+
+The workflows fall back to the previous names while migration is in progress.
+GitHub secrets cannot be copied automatically, so add `HAWK_PRIVATE_KEY`
+manually before eventually removing `CYBRENSE_MAINTAINER_PRIVATE_KEY`.
+
+## Verification
+
+Run these workflows from the Actions page:
+
+1. `Validate`
+2. `Hawk Health Audit`
+3. `Hawk` in dry-run mode
+
+Then comment `/hawk status` on an issue in the Hawk repository. The response
+must be authored by the Cybrense Hawk GitHub App.
