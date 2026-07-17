@@ -16,9 +16,6 @@ UMask=0077
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectHome=true
-ProtectSystem=full
-ReadOnlyPaths=/opt/cybrense-hawk
-ReadWritePaths=/var/lib/cybrense-hawk
 StateDirectory=cybrense-hawk
 StateDirectoryMode=0750
 
