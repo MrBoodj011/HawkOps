@@ -42,6 +42,8 @@ for (const file of [
   "scripts/register-github-app.mjs",
   "scripts/chatops.mjs",
   "scripts/chatops.test.mjs",
+  "scripts/migrate-dashboards.mjs",
+  "scripts/migrate-dashboards.test.mjs",
   "scripts/onboard.mjs",
   "scripts/onboard.test.mjs",
   "scripts/report.mjs",
@@ -187,6 +189,11 @@ requireText(
   ".github/workflows/onboard.yml",
   "permission-pull-requests: write",
   "repository onboarding must create pull requests"
+);
+requireText(
+  ".github/workflows/renovate.yml",
+  "node scripts/migrate-dashboards.mjs",
+  "legacy dashboard approvals must be migrated before Renovate runs"
 );
 requireText(
   ".github/workflows/renovate.yml",

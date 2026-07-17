@@ -4,6 +4,15 @@ All notable Hawk changes are documented here.
 
 ## Unreleased
 
+## 1.3.1 - 2026-07-17
+
+### Fixed
+
+- Preserve checked dependency approvals when a legacy Cybrense Maintainer
+  dashboard is migrated to Hawk.
+- Reuse or merge legacy dashboards before Renovate runs so a repository never
+  keeps two active dependency dashboards after the product rename.
+
 ## 1.3.0 - 2026-07-17
 
 ### Changed

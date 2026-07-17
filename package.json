@@ -1,6 +1,6 @@
 {
   "name": "cybrense-hawk",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "private": true,
   "description": "Hawk: security-conscious dependency maintenance and governance automation for Cybrense repositories.",
   "license": "GPL-3.0-or-later",

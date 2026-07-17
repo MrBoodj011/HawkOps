@@ -61,6 +61,14 @@ jobs:
           permission-vulnerability-alerts: read
           permission-workflows: write
 
+      - name: Migrate legacy dependency dashboards
+        if: ${{ github.event_name == 'schedule' || inputs.mode == 'apply' }}
+        run: node scripts/migrate-dashboards.mjs
+        env:
+          HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          HAWK_ORG: Cybrense-IT-Services
+          HAWK_REPOSITORIES: ${{ inputs.repositories || '' }}
+
       - name: Run Hawk
         id: renovate
         uses: renovatebot/github-action@22e0a16091fc706b04affe6ae53d5e3358ac4023 # v46.1.19

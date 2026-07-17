@@ -68,7 +68,7 @@ It is designed around four rules:
 
 ## Verified release
 
-| Signal | v1.3.0 status |
+| Signal | v1.3.1 status |
 | --- | --- |
 | Automated tests | 18 passing |
 | Runtime dependency audit | 0 known vulnerabilities |
@@ -78,7 +78,7 @@ It is designed around four rules:
 | Report exports | HTML, Markdown, JSON, and CSV |
 | Repository inspection errors | 0 in the verified release audit |
 
-[View the v1.3.0 release](https://github.com/Cybrense-IT-Services/Hawk/releases/tag/v1.3.0)
+[View the v1.3.1 release](https://github.com/Cybrense-IT-Services/Hawk/releases/tag/v1.3.1)
 or open the private
 [organization health dashboard](https://github.com/Cybrense-IT-Services/Hawk/issues/1).
 
@@ -93,7 +93,7 @@ risk and exposes the reason behind every score.
 </p>
 
 <p align="center">
-  <sub>Sanitized v1.3.0 product preview generated from the real report UI. Live repository counts and scores change with each run.</sub>
+  <sub>Sanitized v1.3.1 product preview generated from the real report UI. Live repository counts and scores change with each run.</sub>
 </p>
 
 The dashboard includes:

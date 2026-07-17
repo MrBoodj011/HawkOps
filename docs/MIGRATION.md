@@ -23,6 +23,11 @@ secrets, central preset, repository name, issue title, and report label. This
 allows teams to migrate without interrupting scheduled maintenance or existing
 pull requests.
 
+Before every apply run, Hawk migrates open legacy dependency dashboards. When
+both an old and a new dashboard exist, checked approvals are copied to the Hawk
+dashboard and the obsolete issue is closed with a redirect. The migration is
+idempotent, so approved major updates are not lost during the product rename.
+
 ## Recommended migration
 
 1. Update repository presets to `github>Cybrense-IT-Services/Hawk`.
