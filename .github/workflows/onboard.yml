@@ -1,6 +1,8 @@
 name: Onboard repositories
 
 on:
+  schedule:
+    - cron: "47 3 * * 1"
   workflow_dispatch:
     inputs:
       mode:
@@ -49,5 +51,5 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           CYBRENSE_ORG: Cybrense-IT-Services
-          RUN_MODE: ${{ inputs.mode }}
+          RUN_MODE: ${{ github.event_name == 'schedule' && 'apply' || inputs.mode }}
           ONBOARD_REPOSITORIES: ${{ inputs.repositories }}

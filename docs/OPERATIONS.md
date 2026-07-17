@@ -35,6 +35,8 @@ The **Onboard repositories** workflow creates a small, functional
 `renovate.json` pull request in every active repository that does not already
 have Renovate configuration. The commit is created with the GitHub App
 installation token, so GitHub attributes it to `cybrense-maintainer[bot]`.
+It runs automatically every Monday at 03:47 UTC, before the main dependency
+maintenance workflow, so newly created repositories are discovered as well.
 
 Run onboarding in `dry-run` mode first, then in `apply` mode. Review and merge
 the resulting pull requests. After the bot-authored commit reaches each
