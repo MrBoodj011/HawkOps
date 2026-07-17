@@ -25,6 +25,7 @@ for (const file of [
   ".github/workflows/onboard.yml",
   ".github/workflows/health.yml",
   ".github/workflows/chatops.yml",
+  ".github/workflows/deploy-webhook.yml",
   ".github/workflows/validate.yml",
   "assets/hawk.png",
   "assets/readme/dashboard-overview.png",
@@ -33,6 +34,7 @@ for (const file of [
   "config.js",
   "default.json",
   "deploy/hawk-webhook.service",
+  "deploy/install-webhook.sh",
   "deploy/nginx-hawk-webhook.conf",
   "docs/MIGRATION.md",
   "docs/OPERATIONS.md",
@@ -178,6 +180,21 @@ requireText(
   ".github/workflows/chatops.yml",
   "actions: write",
   "ChatOps must declare only the workflow-dispatch permission it needs"
+);
+requireText(
+  ".github/workflows/deploy-webhook.yml",
+  "HAWK_WEBHOOK_DEPLOY_KEY",
+  "webhook deployments must use the restricted production key"
+);
+requireText(
+  ".github/workflows/deploy-webhook.yml",
+  "HAWK_WEBHOOK_SECRET",
+  "webhook deployments must source the signing secret from GitHub Secrets"
+);
+requireText(
+  "deploy/install-webhook.sh",
+  "nginx -t",
+  "webhook deployment must validate Nginx before reload"
 );
 requireText(
   ".github/workflows/chatops.yml",

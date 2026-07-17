@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+umask 077
+
+app_dir="/opt/cybrense-hawk"
+config_dir="/etc/cybrense-hawk"
+service_file="/etc/systemd/system/hawk-webhook.service"
+snippet_file="/etc/nginx/snippets/hawk-webhook.conf"
+site_file="/etc/nginx/sites-available/mail.cybrense.com"
+include_line="    include /etc/nginx/snippets/hawk-webhook.conf;"
+temporary_directory="$(mktemp -d)"
+site_backup=""
+snippet_backup=""
+
+cleanup() {
+  rm -rf "${temporary_directory}"
+}
+trap cleanup EXIT
+
+tar -xzf - -C "${temporary_directory}"
+
+for required_file in \
+  "scripts/webhook.mjs" \
+  "deploy/hawk-webhook.service" \
+  "deploy/nginx-hawk-webhook.conf" \
+  "secrets/private-key.pem" \
+  "secrets/webhook.env"
+do
+  if [[ ! -f "${temporary_directory}/${required_file}" ]]; then
+    echo "Missing deployment payload file: ${required_file}" >&2
+    exit 1
+  fi
+done
+
+if ! id hawk-webhook >/dev/null 2>&1; then
+  useradd \
+    --system \
+    --home-dir /nonexistent \
+    --shell /usr/sbin/nologin \
+    hawk-webhook
+fi
+
+install -d -o root -g root -m 0755 "${app_dir}/scripts"
+install -d -o root -g root -m 0755 "${config_dir}"
+install -o root -g root -m 0644 \
+  "${temporary_directory}/scripts/webhook.mjs" \
+  "${app_dir}/scripts/webhook.mjs"
+install -o hawk-webhook -g hawk-webhook -m 0400 \
+  "${temporary_directory}/secrets/private-key.pem" \
+  "${config_dir}/private-key.pem"
+install -o root -g root -m 0600 \
+  "${temporary_directory}/secrets/webhook.env" \
+  "${config_dir}/webhook.env"
+install -o root -g root -m 0644 \
+  "${temporary_directory}/deploy/hawk-webhook.service" \
+  "${service_file}"
+
+if [[ -f "${snippet_file}" ]]; then
+  snippet_backup="${temporary_directory}/nginx-hawk-webhook.previous"
+  cp "${snippet_file}" "${snippet_backup}"
+fi
+install -o root -g root -m 0644 \
+  "${temporary_directory}/deploy/nginx-hawk-webhook.conf" \
+  "${snippet_file}"
+
+if ! grep -Fq "${include_line}" "${site_file}"; then
+  site_backup="${temporary_directory}/mail.cybrense.com.previous"
+  cp "${site_file}" "${site_backup}"
+  awk -v include_line="${include_line}" '
+    !inserted && /^    location \/ \{/ {
+      print include_line
+      print ""
+      inserted = 1
+    }
+    { print }
+  ' "${site_file}" > "${temporary_directory}/mail.cybrense.com.updated"
+  install -o root -g root -m 0644 \
+    "${temporary_directory}/mail.cybrense.com.updated" \
+    "${site_file}"
+fi
+
+if ! nginx -t; then
+  if [[ -n "${site_backup}" ]]; then
+    cp "${site_backup}" "${site_file}"
+  fi
+  if [[ -n "${snippet_backup}" ]]; then
+    cp "${snippet_backup}" "${snippet_file}"
+  else
+    rm -f "${snippet_file}"
+  fi
+  echo "Nginx validation failed; configuration was restored." >&2
+  exit 1
+fi
+
+systemctl daemon-reload
+systemctl enable --now hawk-webhook.service
+systemctl restart hawk-webhook.service
+nginx -s reload
+
+for attempt in {1..10}; do
+  if curl --fail --silent --show-error \
+    http://127.0.0.1:8790/health >/dev/null; then
+    echo "Hawk webhook deployment completed."
+    exit 0
+  fi
+  sleep 1
+done
+
+echo "Hawk webhook health check failed." >&2
+systemctl status hawk-webhook.service --no-pager >&2 || true
+exit 1

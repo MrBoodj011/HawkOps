@@ -1,0 +1,73 @@
+name: Deploy Hawk webhook
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hawk-webhook-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+
+    steps:
+      - name: Checkout Hawk
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Prepare restricted SSH access
+        env:
+          DEPLOY_KEY: ${{ secrets.HAWK_WEBHOOK_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.HAWK_WEBHOOK_KNOWN_HOSTS }}
+        run: |
+          install -d -m 0700 "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_KEY" > "$HOME/.ssh/hawk_deploy"
+          printf '%s\n' "$KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 0600 "$HOME/.ssh/hawk_deploy" "$HOME/.ssh/known_hosts"
+
+      - name: Build secret-safe deployment payload
+        env:
+          APP_ID: ${{ vars.HAWK_APP_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.HAWK_PRIVATE_KEY }}
+          WEBHOOK_SECRET: ${{ secrets.HAWK_WEBHOOK_SECRET }}
+        run: |
+          install -d -m 0700 "$RUNNER_TEMP/hawk-payload/scripts"
+          install -d -m 0700 "$RUNNER_TEMP/hawk-payload/deploy"
+          install -d -m 0700 "$RUNNER_TEMP/hawk-payload/secrets"
+          install -m 0644 scripts/webhook.mjs \
+            "$RUNNER_TEMP/hawk-payload/scripts/webhook.mjs"
+          install -m 0644 deploy/hawk-webhook.service \
+            "$RUNNER_TEMP/hawk-payload/deploy/hawk-webhook.service"
+          install -m 0644 deploy/nginx-hawk-webhook.conf \
+            "$RUNNER_TEMP/hawk-payload/deploy/nginx-hawk-webhook.conf"
+          printf '%s' "$APP_PRIVATE_KEY" \
+            > "$RUNNER_TEMP/hawk-payload/secrets/private-key.pem"
+          {
+            printf 'HAWK_APP_ID=%s\n' "$APP_ID"
+            printf 'HAWK_PRIVATE_KEY_PATH=/etc/cybrense-hawk/private-key.pem\n'
+            printf 'HAWK_WEBHOOK_SECRET=%s\n' "$WEBHOOK_SECRET"
+            printf 'HAWK_WEBHOOK_HOST=127.0.0.1\n'
+            printf 'HAWK_WEBHOOK_PORT=8790\n'
+          } > "$RUNNER_TEMP/hawk-payload/secrets/webhook.env"
+          chmod 0600 "$RUNNER_TEMP/hawk-payload/secrets/"*
+          tar -czf "$RUNNER_TEMP/hawk-webhook.tar.gz" \
+            -C "$RUNNER_TEMP/hawk-payload" .
+
+      - name: Deploy through the restricted server command
+        env:
+          DEPLOY_HOST: ${{ vars.HAWK_WEBHOOK_HOST }}
+        run: |
+          ssh \
+            -i "$HOME/.ssh/hawk_deploy" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            "root@$DEPLOY_HOST" \
+            < "$RUNNER_TEMP/hawk-webhook.tar.gz"
+
+      - name: Verify public health endpoint
+        run: curl --fail --silent --show-error https://mail.cybrense.com/hawk/health

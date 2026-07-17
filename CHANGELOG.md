@@ -12,6 +12,8 @@ All notable Hawk changes are documented here.
 - Added a signed GitHub App webhook service that dispatches a targeted Hawk
   apply run and confirms the request in the dashboard.
 - Added hardened systemd and Nginx deployment templates for the webhook.
+- Added a repeatable production deployment workflow using a server-side
+  restricted SSH command.
 
 ### Security
 

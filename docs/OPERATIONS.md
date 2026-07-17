@@ -109,6 +109,7 @@ branches and pull requests instead of creating duplicate updates.
 - Webhook endpoint: `https://mail.cybrense.com/hawk/webhooks/github`
 - Service status: `systemctl status hawk-webhook`
 - Service logs: `journalctl -u hawk-webhook`
+- Deployment: run the **Deploy Hawk webhook** workflow
 
 Rotate the webhook secret independently from the GitHub App private key.
 GitHub signs every delivery with HMAC SHA-256; unsigned or invalid payloads

@@ -74,6 +74,15 @@ Deploy this repository to `/opt/cybrense-hawk`, install
 `deploy/hawk-webhook.service`, and include
 `deploy/nginx-hawk-webhook.conf` in the HTTPS virtual host.
 
+The production repository uses the **Deploy Hawk webhook** workflow. Its SSH
+key is restricted server-side to `deploy/install-webhook.sh`; it cannot open a
+shell or forward ports. Configure:
+
+- Actions variable `HAWK_WEBHOOK_HOST`;
+- Actions secret `HAWK_WEBHOOK_DEPLOY_KEY`;
+- Actions secret `HAWK_WEBHOOK_KNOWN_HOSTS`;
+- Actions secret `HAWK_WEBHOOK_SECRET`.
+
 Create `/etc/cybrense-hawk/webhook.env` with mode `0600`:
 
 ```ini
