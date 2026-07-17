@@ -19,6 +19,13 @@ function requireText(relativePath, text, message) {
   }
 }
 
+function forbidText(relativePath, text, message) {
+  const value = fs.readFileSync(path.join(root, relativePath), "utf8");
+  if (value.includes(text)) {
+    failures.push(`${relativePath}: ${message}`);
+  }
+}
+
 for (const file of [
   ".gitattributes",
   ".github/workflows/renovate.yml",
@@ -36,7 +43,6 @@ for (const file of [
   ".github/repository-settings.json",
   ".release-please-manifest.json",
   "assets/hawk.png",
-  "assets/readme/dashboard-overview.png",
   "assets/readme/hero.png",
   "CHANGELOG.md",
   "config.js",
@@ -72,17 +78,13 @@ for (const file of [
   "scripts/repository-settings.test.mjs",
   "scripts/webhook.mjs",
   "scripts/webhook.test.mjs",
-  "site/app.js",
-  "site/assets/hawk.png",
-  "site/assets/hero.png",
-  "site/dashboard.html",
-  "site/index.html",
-  "site/privacy.html",
-  "site/styles.css",
-  "site/support.html",
   "release-please-config.json"
 ]) {
   requireFile(file);
+}
+
+if (fs.existsSync(path.join(root, "site"))) {
+  failures.push("site/: public web UI must stay removed; Hawk is GitHub-only");
 }
 
 const preset = JSON.parse(fs.readFileSync(path.join(root, "default.json"), "utf8"));
@@ -283,10 +285,25 @@ requireText(
   '["admin", "maintain", "write"].includes',
   "dashboard apply commands must require repository write access"
 );
-requireText(
+forbidText(
   "scripts/webhook.mjs",
   "HAWK_DASHBOARD_TOKEN",
-  "dashboard snapshots must require a dedicated bearer token"
+  "the GitHub-only webhook must not expose dashboard snapshot credentials"
+);
+forbidText(
+  ".github/workflows/deploy-webhook.yml",
+  "HAWK_DASHBOARD_TOKEN",
+  "deployments must not restore the removed web dashboard"
+);
+forbidText(
+  ".github/workflows/renovate.yml",
+  "/api/snapshots",
+  "maintenance runs must publish reports only through GitHub"
+);
+forbidText(
+  ".github/workflows/health.yml",
+  "/api/snapshots",
+  "health runs must publish reports only through GitHub"
 );
 requireText(
   ".github/workflows/codeql.yml",
@@ -316,7 +333,7 @@ requireText(
 requireText(
   "scripts/report.mjs",
   '"index.html"',
-  "organization health must export the responsive HTML dashboard"
+  "organization health must export a downloadable responsive HTML report"
 );
 requireText(
   "README.md",
@@ -325,8 +342,8 @@ requireText(
 );
 requireText(
   "README.md",
-  "assets/readme/dashboard-overview.png",
-  "the project README must show the real health dashboard"
+  "GitHub-only",
+  "the project README must explain the GitHub-only operating model"
 );
 requireText(
   "README.md",

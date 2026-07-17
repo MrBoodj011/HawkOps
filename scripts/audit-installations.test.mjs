@@ -7,7 +7,6 @@ import {
 } from "./audit-installations.mjs";
 
 const completePermissions = {
-  actions: "read",
   administration: "read",
   checks: "write",
   contents: "write",

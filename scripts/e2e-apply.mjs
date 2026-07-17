@@ -71,13 +71,14 @@ export async function main() {
     process.env.HAWK_E2E_REPOSITORY ||
     "Cybrense-IT-Services/CBS_WorkSpace";
   const token = process.env.HAWK_APP_TOKEN;
+  const workflowToken = process.env.HAWK_WORKFLOW_TOKEN;
   const webhookSecret = process.env.HAWK_WEBHOOK_SECRET;
   const webhookUrl =
     process.env.HAWK_WEBHOOK_URL ||
     "https://mail.cybrense.com/hawk/webhooks/github";
-  if (!installationId || !token || !webhookSecret) {
+  if (!installationId || !token || !webhookSecret || !workflowToken) {
     throw new Error(
-      "HAWK_INSTALLATION_ID, HAWK_APP_TOKEN, and HAWK_WEBHOOK_SECRET are required."
+      "HAWK_INSTALLATION_ID, HAWK_APP_TOKEN, HAWK_WEBHOOK_SECRET, and HAWK_WORKFLOW_TOKEN are required."
     );
   }
 
@@ -126,7 +127,7 @@ export async function main() {
 
   const run = await waitFor(async () => {
     const result = await githubRequest(
-      token,
+      workflowToken,
       "/repos/Cybrense-IT-Services/Hawk/actions/workflows/renovate.yml/runs?event=workflow_dispatch&per_page=30"
     );
     return result.workflow_runs.find(
@@ -138,7 +139,7 @@ export async function main() {
 
   const completed = await waitFor(async () => {
     const result = await githubRequest(
-      token,
+      workflowToken,
       `/repos/Cybrense-IT-Services/Hawk/actions/runs/${run.id}`
     );
     return result.status === "completed" ? result : null;

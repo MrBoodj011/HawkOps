@@ -34,7 +34,6 @@ jobs:
           retention-days: 90
 
       - name: Create short-lived alert token
-        if: ${{ steps.audit.outcome == 'failure' }}
         id: app-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
@@ -45,11 +44,11 @@ jobs:
           permission-issues: write
           permission-metadata: read
 
-      - name: Publish installation alert
-        if: ${{ steps.audit.outcome == 'failure' }}
+      - name: Reconcile installation alert
         run: node scripts/alert.mjs
         env:
           HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          HAWK_ALERT_CONCLUSION: ${{ steps.audit.outcome }}
           HAWK_ALERT_DETAILS_PATH: reports/installation-audit/audit.md
           HAWK_ALERT_SOURCE: GitHub App installation audit
           HAWK_ALERT_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

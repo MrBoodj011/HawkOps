@@ -13,7 +13,7 @@ const webhookUrl =
 
 const manifest = {
   name: "Cybrense Hawk",
-  url: "https://mail.cybrense.com/hawk/",
+  url: "https://github.com/Cybrense-IT-Services/Hawk",
   description:
     "Security-conscious dependency maintenance, governance, and trusted ChatOps for GitHub organizations.",
   hook_attributes: {
@@ -23,7 +23,6 @@ const manifest = {
   redirect_url: `${baseUrl}/callback`,
   public: true,
   default_permissions: {
-    actions: "read",
     administration: "read",
     checks: "write",
     contents: "write",

@@ -6,7 +6,6 @@ import { createAppJwt } from "./webhook.mjs";
 
 const apiVersion = "2022-11-28";
 const expectedPermissions = {
-  actions: "read",
   administration: "read",
   checks: "write",
   contents: "write",

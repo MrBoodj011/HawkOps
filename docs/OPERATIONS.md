@@ -30,8 +30,8 @@ Health** in the bot repository. This central report contains:
 - repository inspection errors;
 - the source workflow run and generation time.
 
-Each run stores the same report as Markdown, JSON, CSV, and a responsive HTML
-dashboard in a 30-day Actions artifact and writes the Markdown view to the
+Each run stores the same report as Markdown, JSON, CSV, and responsive HTML in
+a 30-day Actions artifact and writes the Markdown view to the
 Actions job summary.
 
 The separate **Organization health** workflow refreshes this report every day at
@@ -81,7 +81,7 @@ finished, and no `ERROR` or `FATAL` log entries.
 Trusted organization members and repository collaborators can comment in this
 repository with:
 
-- `/hawk status` to show dashboard and workflow links;
+- `/hawk status` to show the central GitHub health issue and workflow links;
 - `/hawk health` to refresh organization health;
 - `/hawk onboard dry-run` to inspect onboarding coverage without writes;
 - `/hawk help` to show available commands.
@@ -129,9 +129,7 @@ The migration:
 
 - Health endpoint: `https://mail.cybrense.com/hawk/health`
 - Webhook endpoint: `https://mail.cybrense.com/hawk/webhooks/github`
-- Product site: `https://mail.cybrense.com/hawk/`
-- Live dashboard: `https://mail.cybrense.com/hawk/dashboard`
-- Dashboard API: `https://mail.cybrense.com/hawk/api/dashboard`
+- GitHub control plane: `https://github.com/Cybrense-IT-Services/Hawk`
 - Service status: `systemctl status hawk-webhook`
 - Service logs: `journalctl -u hawk-webhook`
 - Deployment: run the **Deploy Hawk webhook** workflow
@@ -149,7 +147,6 @@ installation token. The token is revoked automatically after each job.
 - Bot user ID variable: `HAWK_BOT_USER_ID`
 - Client ID variable: `HAWK_CLIENT_ID`
 - Private key secret: `HAWK_PRIVATE_KEY`
-- Dashboard snapshot secret: `HAWK_DASHBOARD_TOKEN`
 - Optional Slack webhook secret: `HAWK_SLACK_WEBHOOK`
 
 Never store the private key in a file, issue, pull request, workflow log, or

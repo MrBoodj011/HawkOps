@@ -1,19 +1,13 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import test from "node:test";
 
 import {
   createAppJwt,
   createWebhookServer,
-  dashboardPayload,
   isTrustedApplyEvent,
   parseWebhookCommand,
   processWebhookApply,
-  storeSnapshot,
-  validateSnapshot,
   verifyWebhookSignature
 } from "./webhook.mjs";
 
@@ -298,79 +292,31 @@ test("processWebhookApply refuses users without repository write access", async 
   );
 });
 
-test("dashboard snapshots are validated, deduplicated, and persisted", async () => {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "hawk-history-"));
-  const historyPath = path.join(directory, "history.json");
-  const snapshot = {
-    generatedAt: "2026-07-17T12:00:00.000Z",
-    organization: "Cybrense-IT-Services",
-    repositories: [],
-    summary: { maintenanceScore: 100 }
-  };
-  assert.equal(validateSnapshot(snapshot), true);
-  assert.equal(validateSnapshot({ generatedAt: "now" }), false);
-  assert.equal((await storeSnapshot(historyPath, snapshot)).length, 1);
-  assert.equal((await storeSnapshot(historyPath, snapshot)).length, 1);
-  const stored = JSON.parse(await fs.readFile(historyPath, "utf8"));
-  assert.equal(stored.snapshots[0].summary.maintenanceScore, 100);
-});
-
-test("dashboard history is isolated by organization", () => {
-  const snapshots = [
-    {
-      generatedAt: "2026-07-17T08:00:00.000Z",
-      organization: "Example",
-      repositories: [{ name: "private-app" }],
-      summary: { maintenanceScore: 80 }
-    },
-    {
-      generatedAt: "2026-07-17T09:00:00.000Z",
-      organization: "Another",
-      repositories: [{ name: "another-private-app" }],
-      summary: { maintenanceScore: 90 }
-    }
-  ];
-
-  const result = dashboardPayload({ snapshots }, "Example");
-  assert.equal(result.current.organization, "Example");
-  assert.equal(result.current.repositories[0].name, "private-app");
-  assert.equal(result.history.length, 1);
-  assert.equal(result.history[0].organization, "Example");
-});
-
-test("platform server serves the landing page, dashboard, and assets", async () => {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "hawk-static-"));
+test("webhook server exposes health and no public dashboard routes", async () => {
   const server = createWebhookServer({
     allowedOrganizations: ["Cybrense-IT-Services"],
     appId: "4323504",
-    dashboardToken: "dashboard-token",
-    historyPath: path.join(directory, "history.json"),
     privateKey: "unused",
-    siteRoot: path.resolve("site"),
     webhookSecret: "webhook-secret"
   });
 
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address();
   try {
-    const landing = await fetch(`http://127.0.0.1:${port}/`);
+    const health = await fetch(`http://127.0.0.1:${port}/health`);
     const dashboard = await fetch(`http://127.0.0.1:${port}/dashboard`);
-    const stylesheet = await fetch(`http://127.0.0.1:${port}/styles.css`);
-    const prefixedLanding = await fetch(`http://127.0.0.1:${port}/hawk/`);
-    const prefixedDashboard = await fetch(
-      `http://127.0.0.1:${port}/hawk/dashboard`
+    const dashboardApi = await fetch(
+      `http://127.0.0.1:${port}/api/dashboard`
     );
 
-    assert.equal(landing.status, 200);
-    assert.match(await landing.text(), /Hawk by Cybrense/);
-    assert.equal(dashboard.status, 200);
-    assert.match(await dashboard.text(), /Organization health/);
-    assert.equal(prefixedLanding.status, 200);
-    assert.equal(prefixedDashboard.status, 200);
-    assert.match(
-      stylesheet.headers.get("content-type"),
-      /^text\/css/
-    );
+    assert.equal(health.status, 200);
+    assert.deepEqual(await health.json(), {
+      mode: "github-only",
+      service: "hawk-webhook",
+      status: "ok"
+    });
+    assert.equal(dashboard.status, 404);
+    assert.equal(dashboardApi.status, 404);
   } finally {
     await new Promise((resolve, reject) =>
       server.close((error) => (error ? reject(error) : resolve()))

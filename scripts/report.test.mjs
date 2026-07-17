@@ -115,7 +115,7 @@ test("summarize counts repository health data", () => {
   });
 });
 
-test("buildMarkdown creates the central dashboard", () => {
+test("buildMarkdown creates the central GitHub health report", () => {
   const markdown = buildMarkdown({
     generatedAt: "2026-07-17T12:00:00.000Z",
     mode: "apply",

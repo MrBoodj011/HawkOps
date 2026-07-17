@@ -21,7 +21,7 @@ jobs:
       - name: Checkout Hawk
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
-      - name: Probe webhook and dashboard
+      - name: Probe signed webhook service
         id: probe
         continue-on-error: true
         shell: bash
@@ -29,8 +29,6 @@ jobs:
           set -euo pipefail
           curl --fail --silent --show-error --max-time 15 \
             https://mail.cybrense.com/hawk/health
-          curl --fail --silent --show-error --max-time 15 \
-            https://mail.cybrense.com/hawk/ >/dev/null
 
       - name: Create short-lived GitHub App token
         if: ${{ steps.probe.outcome == 'failure' }}
@@ -49,7 +47,7 @@ jobs:
         run: node scripts/alert.mjs
         env:
           HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
-          HAWK_ALERT_DETAILS: The public Hawk webhook or dashboard did not pass its availability probe.
+          HAWK_ALERT_DETAILS: The signed Hawk webhook service did not pass its availability probe.
           HAWK_ALERT_SOURCE: Production availability
           HAWK_ALERT_URL: https://mail.cybrense.com/hawk/health
           HAWK_SLACK_WEBHOOK: ${{ secrets.HAWK_SLACK_WEBHOOK }}

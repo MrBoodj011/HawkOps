@@ -60,8 +60,8 @@ It is designed around four rules:
    global automerge is disabled, and write operations have dry-run modes.
 3. **Unknown is not healthy.** Missing security visibility or repository data
    is reported as unknown instead of being counted as zero.
-4. **One organization, one operating picture.** Every managed repository is
-   summarized in a central, risk-ranked health dashboard.
+4. **GitHub-only operations.** Selection, approvals, execution, history, and
+   results stay in GitHub issues, Actions, checks, and pull requests.
 
 > Hawk is an automation and policy layer. It does not replace
 > GitHub, Renovate, a package registry, or a vulnerability scanner.
@@ -70,35 +70,26 @@ It is designed around four rules:
 
 | Signal | Status |
 | --- | --- |
-| Automated tests | 43 passing |
+| Automated tests | Run by the pinned `Validate` workflow |
 | Runtime dependency audit | 0 known vulnerabilities |
 | Signed webhook commands | Apply, retry, cancel, and status |
 | Tenant boundary | Explicit organization allowlist |
 | Installation audit | Permission and repository-scope validation |
 | Production monitor | Every 15 minutes |
 | Report exports | HTML, Markdown, JSON, and CSV |
-| Web dashboard | Trends, risks, queue, search, and filters |
+| Operator interface | GitHub issues, Actions, checks, and pull requests |
 
-[View the current release](https://github.com/Cybrense-IT-Services/Hawk/releases/latest),
-open the [live Hawk dashboard](https://mail.cybrense.com/hawk/dashboard), or
-open the private
-[organization health dashboard](https://github.com/Cybrense-IT-Services/Hawk/issues/1).
+[View the current release](https://github.com/Cybrense-IT-Services/Hawk/releases/latest)
+or open the private
+[organization health issue](https://github.com/Cybrense-IT-Services/Hawk/issues/1).
 
-## Health dashboard
+## GitHub health reporting
 
 Every daily health run and dependency apply run updates one central issue and
 publishes a downloadable report artifact. The report ranks repositories by
 risk and exposes the reason behind every score.
 
-<p align="center">
-  <img src="assets/readme/dashboard-overview.png" alt="Hawk organization health dashboard showing health, governance, security SLA, SBOM coverage, and a priority queue" width="100%">
-</p>
-
-<p align="center">
-  <sub>Sanitized product preview generated from the real report UI. Live repository counts and scores change with each run.</sub>
-</p>
-
-The dashboard includes:
+The GitHub issue and report artifacts include:
 
 - organization health and governance scores;
 - a risk-ranked engineering and security queue;
@@ -109,7 +100,7 @@ The dashboard includes:
 - central Renovate policy drift;
 - SPDX SBOM coverage, package counts, and unknown licenses;
 - repository inspection failures and unavailable security visibility;
-- direct links to every repository dashboard and source workflow run.
+- direct links to every repository Dependency Dashboard and source workflow run.
 
 ## Capabilities
 
@@ -122,7 +113,7 @@ The dashboard includes:
 | Security | Vulnerability prioritization, severity counts, remediation SLAs, and explicit unknown visibility |
 | Governance | Branch protection, CI, CODEOWNERS, security policy, license, contribution guide, and central policy checks |
 | Supply chain | Immutable Action digests, SPDX SBOM inventory, and unclassified-license reporting |
-| Reporting | Central issue, live trend dashboard, Actions summary, HTML, Markdown, JSON, CSV, and optional Slack alerts |
+| Reporting | Central GitHub issue, Actions summary, downloadable HTML, Markdown, JSON, CSV, and optional Slack alerts |
 | Onboarding | Bot-authored pull requests that connect repositories to the shared policy |
 | ChatOps | Permission-checked apply, retry, cancel, and status commands from trusted dashboards |
 | Authentication | Scoped, short-lived GitHub App installation tokens |
@@ -265,7 +256,6 @@ governance inspection, reporting, and bot-authored pull requests.
 
 | Permission | Access | Used for |
 | --- | --- | --- |
-| Actions | Read | Inspect targeted workflow state and complete E2E verification |
 | Administration | Read | Inspect default-branch protection |
 | Checks | Read and write | Read CI state and maintain update checks |
 | Commit statuses | Read and write | Read and publish update status |
@@ -292,7 +282,7 @@ maintainer from an issue comment in this repository.
 
 | Command | Result |
 | --- | --- |
-| `/hawk status` | Returns the central dashboard and workflow links |
+| `/hawk status` | Returns the central GitHub health issue and workflow links |
 | `/hawk health` | Dispatches a fresh organization health audit |
 | `/hawk onboard dry-run` | Inspects onboarding coverage without repository writes |
 | `/hawk apply` | Runs approved updates from a repository dependency dashboard |
@@ -327,7 +317,7 @@ Each health run stores the same audit in several formats:
 | --- | --- |
 | Central GitHub issue | Daily engineering and security triage |
 | Actions job summary | Fast review inside the workflow run |
-| `index.html` | Responsive visual dashboard |
+| `index.html` | Downloadable responsive report artifact |
 | `health.md` | Portable human-readable report |
 | `health.json` | Integrations and programmatic processing |
 | `health.csv` | Spreadsheet analysis and audits |
@@ -337,10 +327,9 @@ Slack. Healthy runs remain quiet. Notifications are sent only for high-risk
 repositories, failed checks, critical/high alerts, SLA breaches, or inspection
 errors.
 
-The live dashboard stores the latest 90 snapshots and exposes organization
-trends, risk filters, an attention queue, and repository-level health. Snapshot
-writes require `HAWK_DASHBOARD_TOKEN`, and every snapshot is restricted to the
-configured organization allowlist.
+Hawk has no public web dashboard and stores no report snapshots on its webhook
+server. GitHub remains the source of truth for approvals, run history, reports,
+alerts, and pull requests.
 
 ## Operating policy
 
@@ -382,11 +371,6 @@ The reusable dependency policy lives in [`default.json`](default.json).
 |-- deploy/
 |-- docs/
 |-- scripts/
-|-- site/
-|   |-- dashboard.html
-|   |-- index.html
-|   |-- privacy.html
-|   `-- support.html
 |-- config.js
 |-- default.json
 `-- package.json
@@ -449,7 +433,7 @@ private keys.
 - Major dependency updates require human approval.
 - Global automerge is disabled.
 - ChatOps uses exact commands and trusted author associations.
-- Dashboard snapshots are authenticated and tenant-scoped.
+- The public webhook exposes only signed commands and a minimal health route.
 - Target inspection and central report publication use different tokens.
 - Unavailable security visibility is reported as `N/A`, never as zero.
 - Credential and permission changes require maintainer review.
@@ -461,11 +445,11 @@ Read [SECURITY.md](SECURITY.md) before reporting.
 
 ## Roadmap
 
-The current platform includes the persistent web service, historical dashboard,
-multi-organization isolation, command webhook, monitoring, and installation
-auditing. Planned work focuses on GitHub OAuth for private dashboard access,
-repository-side SBOM generation, policy profiles, external ticket routing,
-deployment canaries, telemetry, and signed compliance exports.
+The current platform includes GitHub-only operations, multi-organization
+isolation, a signed command webhook, monitoring, and installation auditing.
+Planned work focuses on repository-side SBOM generation, policy profiles,
+external ticket routing, deployment canaries, telemetry, and signed compliance
+exports.
 
 Only tested and live-verified capabilities are documented as available. See
 [docs/ROADMAP.md](docs/ROADMAP.md) for delivery rules and the complete roadmap.

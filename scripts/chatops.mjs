@@ -66,7 +66,7 @@ function helpMessage() {
   return [
     "## Hawk commands",
     "",
-    "- `/hawk status` - open the central health dashboard and workflows.",
+    "- `/hawk status` - open the central GitHub health issue and workflows.",
     "- `/hawk health` - refresh organization health now.",
     "- `/hawk onboard dry-run` - inspect repositories missing onboarding without writing changes.",
     "- `/hawk apply` - run checked updates when posted on a repository Hawk Dependency Dashboard.",
@@ -143,26 +143,22 @@ function encodeRepository(repository) {
 
 async function repositoryStatus(client, repository) {
   const encoded = encodeRepository(repository);
-  const [metadata, pulls, runs] = await Promise.all([
+  const [metadata, pulls] = await Promise.all([
     client.request(`/repos/${encoded}`),
-    client.request(`/repos/${encoded}/pulls?state=open&per_page=100`),
-    client.request(`/repos/${encoded}/actions/runs?per_page=20`)
+    client.request(`/repos/${encoded}/pulls?state=open&per_page=100`)
   ]);
   const updatePulls = pulls.filter(
     (pull) =>
       pull.user?.login === hawkBotLogin ||
       pull.head?.ref?.startsWith("renovate/")
   );
-  const latestRun = runs.workflow_runs?.[0];
   return [
     `## Hawk status for \`${repository}\``,
     "",
     `- Default branch: \`${metadata.default_branch}\``,
     `- Open Hawk update PRs: **${updatePulls.length}**`,
-    latestRun
-      ? `- Latest workflow: **${latestRun.conclusion || latestRun.status}** ([open run](${latestRun.html_url}))`
-      : "- Latest workflow: no run found",
-    `- Repository: ${metadata.html_url}`
+    `- Repository: ${metadata.html_url}`,
+    `- Hawk workflows: https://github.com/${maintainerRepository}/actions`
   ].join("\n");
 }
 
@@ -222,7 +218,7 @@ export async function runChatOps({
       [
         "## Hawk status",
         "",
-        "- [Organization health dashboard](https://github.com/Cybrense-IT-Services/Hawk/issues/1)",
+        "- [Organization health issue](https://github.com/Cybrense-IT-Services/Hawk/issues/1)",
         "- [Health workflow](https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/health.yml)",
         "- [Dependency maintenance workflow](https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/renovate.yml)"
       ].join("\n")
@@ -248,7 +244,7 @@ export async function runChatOps({
     await addComment(
       commentClient,
       issueNumber,
-      "Organization health refresh requested. The central dashboard will update after the workflow completes."
+      "Organization health refresh requested. The central GitHub health issue will update after the workflow completes."
     );
     return { status: "health-dispatched" };
   }

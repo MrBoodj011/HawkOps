@@ -75,14 +75,3 @@ jobs:
           path: reports/
           if-no-files-found: error
           retention-days: 30
-
-      - name: Publish dashboard snapshot
-        env:
-          DASHBOARD_TOKEN: ${{ secrets.HAWK_DASHBOARD_TOKEN }}
-        run: |
-          curl --fail --silent --show-error \
-            --request POST \
-            --header "Authorization: Bearer $DASHBOARD_TOKEN" \
-            --header "Content-Type: application/json" \
-            --data-binary @reports/health.json \
-            https://mail.cybrense.com/hawk/api/snapshots

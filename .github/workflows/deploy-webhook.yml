@@ -34,12 +34,10 @@ jobs:
         env:
           APP_ID: ${{ vars.HAWK_APP_ID }}
           APP_PRIVATE_KEY: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
-          DASHBOARD_TOKEN: ${{ secrets.HAWK_DASHBOARD_TOKEN }}
           WEBHOOK_SECRET: ${{ secrets.HAWK_WEBHOOK_SECRET }}
         run: |
           install -d -m 0700 "$RUNNER_TEMP/hawk-payload/scripts"
           install -d -m 0700 "$RUNNER_TEMP/hawk-payload/deploy"
-          install -d -m 0700 "$RUNNER_TEMP/hawk-payload/site/assets"
           install -d -m 0700 "$RUNNER_TEMP/hawk-payload/secrets"
           install -m 0644 scripts/webhook.mjs \
             "$RUNNER_TEMP/hawk-payload/scripts/webhook.mjs"
@@ -49,20 +47,13 @@ jobs:
             "$RUNNER_TEMP/hawk-payload/deploy/nginx-hawk-webhook.conf"
           install -m 0755 deploy/install-webhook.sh \
             "$RUNNER_TEMP/hawk-payload/deploy/install-webhook.sh"
-          install -m 0644 site/*.html site/*.css site/*.js \
-            "$RUNNER_TEMP/hawk-payload/site/"
-          install -m 0644 site/assets/* \
-            "$RUNNER_TEMP/hawk-payload/site/assets/"
           printf '%s' "$APP_PRIVATE_KEY" \
             > "$RUNNER_TEMP/hawk-payload/secrets/private-key.pem"
           {
             printf 'HAWK_APP_ID=%s\n' "$APP_ID"
             printf 'HAWK_PRIVATE_KEY_PATH=/etc/cybrense-hawk/private-key.pem\n'
             printf 'HAWK_WEBHOOK_SECRET=%s\n' "$WEBHOOK_SECRET"
-            printf 'HAWK_DASHBOARD_TOKEN=%s\n' "$DASHBOARD_TOKEN"
             printf 'HAWK_ALLOWED_ORGANIZATIONS=Cybrense-IT-Services\n'
-            printf 'HAWK_DASHBOARD_HISTORY_PATH=/var/lib/cybrense-hawk/dashboard-history.json\n'
-            printf 'HAWK_SITE_ROOT=/opt/cybrense-hawk/site\n'
             printf 'HAWK_WEBHOOK_HOST=127.0.0.1\n'
             printf 'HAWK_WEBHOOK_PORT=8790\n'
           } > "$RUNNER_TEMP/hawk-payload/secrets/webhook.env"
@@ -84,8 +75,9 @@ jobs:
       - name: Verify public health endpoint
         run: |
           curl --fail --silent --show-error https://mail.cybrense.com/hawk/health
-          curl --fail --silent --show-error https://mail.cybrense.com/hawk/ >/dev/null
-          curl --fail --silent --show-error https://mail.cybrense.com/hawk/dashboard >/dev/null
+          curl --silent --show-error --head https://mail.cybrense.com/hawk/ |
+            grep --ignore-case \
+              '^location: https://github.com/Cybrense-IT-Services/Hawk'
 
       - name: Configure signed GitHub App deliveries
         env:

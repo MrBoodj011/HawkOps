@@ -1,7 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import http from "node:http";
-import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const apiVersion = "2022-11-28";
@@ -19,17 +18,6 @@ const trustedDashboardProfiles = [
   }
 ];
 const maximumWebhookBytes = 1_048_576;
-const maximumSnapshotBytes = 5_242_880;
-const historyLimit = 90;
-const mimeTypes = {
-  ".css": "text/css; charset=utf-8",
-  ".html": "text/html; charset=utf-8",
-  ".ico": "image/x-icon",
-  ".js": "text/javascript; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".png": "image/png",
-  ".svg": "image/svg+xml"
-};
 
 function encodeJson(value) {
   return Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -62,18 +50,6 @@ export function verifyWebhookSignature(secret, body, signature = "") {
   return (
     expected.length === received.length &&
     crypto.timingSafeEqual(expected, received)
-  );
-}
-
-function safeTokenEqual(expected, received = "") {
-  if (!expected || !received) {
-    return false;
-  }
-  const expectedBuffer = Buffer.from(expected);
-  const receivedBuffer = Buffer.from(received);
-  return (
-    expectedBuffer.length === receivedBuffer.length &&
-    crypto.timingSafeEqual(expectedBuffer, receivedBuffer)
   );
 }
 
@@ -387,11 +363,9 @@ function readBody(request, maximumBytes) {
 
 function securityHeaders(contentType) {
   return {
-    "Cache-Control": contentType.startsWith("text/html")
-      ? "no-cache"
-      : "public, max-age=300",
+    "Cache-Control": "no-store",
     "Content-Security-Policy":
-      "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+      "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     "Content-Type": contentType,
     "Permissions-Policy": "camera=(), geolocation=(), microphone=()",
     "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -408,140 +382,12 @@ function sendJson(response, status, body) {
   response.end(JSON.stringify(body));
 }
 
-export function validateSnapshot(snapshot) {
-  return Boolean(
-    snapshot &&
-      typeof snapshot.generatedAt === "string" &&
-      Number.isFinite(Date.parse(snapshot.generatedAt)) &&
-      typeof snapshot.organization === "string" &&
-      /^[A-Za-z0-9_.-]{1,100}$/.test(snapshot.organization) &&
-      snapshot.summary &&
-      typeof snapshot.summary === "object" &&
-      !Array.isArray(snapshot.summary) &&
-      Array.isArray(snapshot.repositories) &&
-      snapshot.repositories.length <= 5_000 &&
-      snapshot.repositories.every(
-        (repository) =>
-          repository &&
-          typeof repository.name === "string" &&
-          repository.name.length > 0 &&
-          repository.name.length <= 200
-      )
-  );
-}
-
-async function readHistory(historyPath) {
-  try {
-    const value = JSON.parse(await fs.readFile(historyPath, "utf8"));
-    return Array.isArray(value.snapshots) ? value : { snapshots: [] };
-  } catch (error) {
-    if (error.code === "ENOENT" || error instanceof SyntaxError) {
-      return { snapshots: [] };
-    }
-    throw error;
-  }
-}
-
-export async function storeSnapshot(historyPath, snapshot) {
-  const history = await readHistory(historyPath);
-  const snapshots = [
-    ...history.snapshots.filter(
-      (entry) =>
-        entry.generatedAt !== snapshot.generatedAt ||
-        entry.organization !== snapshot.organization
-    ),
-    snapshot
-  ]
-    .sort((left, right) => left.generatedAt.localeCompare(right.generatedAt))
-    .slice(-historyLimit);
-  await fs.mkdir(path.dirname(historyPath), { recursive: true });
-  const processIdentifier = globalThis.process?.pid || Date.now();
-  const temporaryPath = `${historyPath}.${processIdentifier}.tmp`;
-  await fs.writeFile(
-    temporaryPath,
-    `${JSON.stringify({ snapshots }, null, 2)}\n`,
-    { mode: 0o600 }
-  );
-  await fs.rename(temporaryPath, historyPath);
-  return snapshots;
-}
-
-export function dashboardPayload(history, organization) {
-  const snapshots = (history.snapshots || []).filter(
-    (snapshot) => snapshot.organization === organization
-  );
-  const current = snapshots.at(-1) || null;
-  return {
-    current,
-    history: snapshots.map((snapshot) => ({
-      generatedAt: snapshot.generatedAt,
-      organization: snapshot.organization,
-      outcome: snapshot.outcome,
-      summary: snapshot.summary
-    }))
-  };
-}
-
-function staticFileForPath(pathname) {
-  const routes = {
-    "/": "index.html",
-    "/dashboard": "dashboard.html",
-    "/privacy": "privacy.html",
-    "/support": "support.html"
-  };
-  return routes[pathname] || pathname.replace(/^\/+/, "");
-}
-
-function applicationPath(pathname) {
-  if (pathname === "/hawk") {
-    return "/";
-  }
-  if (pathname.startsWith("/hawk/")) {
-    return pathname.slice("/hawk".length) || "/";
-  }
-  return pathname;
-}
-
-async function serveStatic(response, pathname, siteRoot) {
-  const relativeFile = staticFileForPath(pathname);
-  const resolvedRoot = path.resolve(siteRoot);
-  const filePath = path.resolve(resolvedRoot, relativeFile);
-  if (
-    filePath !== resolvedRoot &&
-    !filePath.startsWith(`${resolvedRoot}${path.sep}`)
-  ) {
-    sendJson(response, 404, { error: "not_found" });
-    return;
-  }
-  try {
-    const value = await fs.readFile(filePath);
-    const contentType =
-      mimeTypes[path.extname(filePath).toLowerCase()] ||
-      "application/octet-stream";
-    response.writeHead(200, securityHeaders(contentType));
-    response.end(value);
-  } catch (error) {
-    if (error.code === "ENOENT" || error.code === "EISDIR") {
-      sendJson(response, 404, { error: "not_found" });
-      return;
-    }
-    throw error;
-  }
-}
-
 export function createWebhookServer({
   allowedOrganizations = [defaultOrganization],
   appId,
-  dashboardToken,
   fetchImplementation = fetch,
-  historyPath = path.resolve(
-    process.cwd(),
-    ".data",
-    "dashboard-history.json"
-  ),
   maintainerRepository = defaultMaintainerRepository,
   privateKey,
-  siteRoot = path.resolve(import.meta.dirname, "..", "site"),
   webhookSecret
 }) {
   const deliveries = new Map();
@@ -549,68 +395,13 @@ export function createWebhookServer({
 
   return http.createServer(async (request, response) => {
     const url = new URL(request.url || "/", "http://127.0.0.1");
-    const requestPath = applicationPath(url.pathname);
+    const requestPath = url.pathname;
     try {
       if (request.method === "GET" && requestPath === "/health") {
-        let staticSite = "ready";
-        try {
-          await fs.access(path.resolve(siteRoot, "index.html"));
-        } catch {
-          staticSite = "missing";
-        }
-        sendJson(response, staticSite === "ready" ? 200 : 503, {
-          service: "hawk-platform",
-          staticSiteConfigured:
-            path.resolve(siteRoot) ===
-            path.resolve("/opt/cybrense-hawk/site"),
-          staticSite,
-          status: staticSite === "ready" ? "ok" : "degraded"
-        });
-        return;
-      }
-      if (request.method === "GET" && requestPath === "/api/dashboard") {
-        const organization =
-          url.searchParams.get("organization") || [...allowedOrganizationSet][0];
-        if (!allowedOrganizationSet.has(organization)) {
-          sendJson(response, 404, { error: "organization_not_found" });
-          return;
-        }
-        sendJson(
-          response,
-          200,
-          dashboardPayload(await readHistory(historyPath), organization)
-        );
-        return;
-      }
-      if (request.method === "POST" && requestPath === "/api/snapshots") {
-        const authorization = String(request.headers.authorization || "");
-        const receivedToken = authorization.startsWith("Bearer ")
-          ? authorization.slice(7)
-          : "";
-        if (!safeTokenEqual(dashboardToken, receivedToken)) {
-          sendJson(response, 401, { error: "invalid_token" });
-          return;
-        }
-        const body = await readBody(request, maximumSnapshotBytes);
-        let snapshot;
-        try {
-          snapshot = JSON.parse(body.toString("utf8"));
-        } catch {
-          sendJson(response, 400, { error: "invalid_json" });
-          return;
-        }
-        if (!validateSnapshot(snapshot)) {
-          sendJson(response, 422, { error: "invalid_snapshot" });
-          return;
-        }
-        if (!allowedOrganizationSet.has(snapshot.organization)) {
-          sendJson(response, 403, { error: "organization_not_allowed" });
-          return;
-        }
-        const snapshots = await storeSnapshot(historyPath, snapshot);
-        sendJson(response, 202, {
-          snapshots: snapshots.length,
-          status: "stored"
+        sendJson(response, 200, {
+          mode: "github-only",
+          service: "hawk-webhook",
+          status: "ok"
         });
         return;
       }
@@ -694,10 +485,6 @@ export function createWebhookServer({
         }
         return;
       }
-      if (request.method === "GET") {
-        await serveStatic(response, requestPath, siteRoot);
-        return;
-      }
       sendJson(response, 404, { error: "not_found" });
     } catch (error) {
       console.error(error);
@@ -716,10 +503,9 @@ export async function main() {
     ? await fs.readFile(process.env.HAWK_PRIVATE_KEY_PATH, "utf8")
     : (process.env.HAWK_PRIVATE_KEY || "").replaceAll("\\n", "\n");
   const webhookSecret = process.env.HAWK_WEBHOOK_SECRET;
-  const dashboardToken = process.env.HAWK_DASHBOARD_TOKEN;
-  if (!appId || !privateKey || !webhookSecret || !dashboardToken) {
+  if (!appId || !privateKey || !webhookSecret) {
     throw new Error(
-      "HAWK_APP_ID, HAWK_PRIVATE_KEY, HAWK_WEBHOOK_SECRET, and HAWK_DASHBOARD_TOKEN are required."
+      "HAWK_APP_ID, HAWK_PRIVATE_KEY, and HAWK_WEBHOOK_SECRET are required."
     );
   }
   const allowedOrganizations = (
@@ -733,18 +519,11 @@ export async function main() {
   const server = createWebhookServer({
     allowedOrganizations,
     appId,
-    dashboardToken,
-    historyPath:
-      process.env.HAWK_DASHBOARD_HISTORY_PATH ||
-      "/var/lib/cybrense-hawk/dashboard-history.json",
     privateKey,
-    siteRoot:
-      process.env.HAWK_SITE_ROOT ||
-      path.resolve(import.meta.dirname, "..", "site"),
     webhookSecret
   });
   server.listen(port, host, () => {
-    console.log(`Hawk platform listening on http://${host}:${port}`);
+    console.log(`Hawk webhook listening on http://${host}:${port}`);
   });
 }
 
