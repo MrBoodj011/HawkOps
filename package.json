@@ -7,6 +7,7 @@
   "scripts": {
     "check": "node scripts/validate.mjs && node --test scripts/*.test.mjs",
     "dry-run": "node scripts/dry-run.mjs",
+    "onboard": "node scripts/onboard.mjs",
     "register-app": "node scripts/register-github-app.mjs",
     "report": "node scripts/report.mjs"
   },

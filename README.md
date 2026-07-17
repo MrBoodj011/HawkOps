@@ -47,6 +47,9 @@ requests under the `cybrense-maintainer[bot]` identity.
 - Waits three days before accepting newly published package releases.
 - Produces one central organization health report after every apply run.
 - Uses short-lived GitHub App installation tokens.
+- Creates safe bot-authored onboarding pull requests so repositories can
+  explicitly inherit the shared policy and credit the App as a contributor
+  after merge.
 - Runs on a controlled schedule or through a manual dry run.
 
 ## How it works

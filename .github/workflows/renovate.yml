@@ -72,7 +72,7 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
         env:
           LOG_LEVEL: ${{ inputs.log_level || 'info' }}
-          RENOVATE_GIT_AUTHOR: Cybrense Maintainer <${{ vars.CYBRENSE_MAINTAINER_APP_ID }}+cybrense-maintainer[bot]@users.noreply.github.com>
+          RENOVATE_GIT_AUTHOR: Cybrense Maintainer <${{ vars.CYBRENSE_MAINTAINER_BOT_USER_ID }}+cybrense-maintainer[bot]@users.noreply.github.com>
           RENOVATE_DRY_RUN: ${{ inputs.mode == 'dry-run' && 'full' || '' }}
           RENOVATE_REPOSITORIES: ${{ inputs.repositories || '' }}
 

@@ -29,6 +29,19 @@ New organization repositories are discovered automatically because the GitHub
 App installation has access to all current and future repositories. The
 `.github` organization profile and `cybrense-maintainer` itself are excluded.
 
+## Contributor attribution
+
+The **Onboard repositories** workflow creates a small, functional
+`renovate.json` pull request in every active repository that does not already
+have Renovate configuration. The commit is created with the GitHub App
+installation token, so GitHub attributes it to `cybrense-maintainer[bot]`.
+
+Run onboarding in `dry-run` mode first, then in `apply` mode. Review and merge
+the resulting pull requests. After the bot-authored commit reaches each
+repository's default branch, GitHub can list Cybrense Maintainer in that
+repository's contributor graph. The workflow never pushes directly to a
+default branch and never replaces existing Renovate configuration.
+
 ## Manual runs
 
 Open the **Cybrense Maintainer** workflow in this repository and select
@@ -53,6 +66,7 @@ The workflow exchanges the GitHub App private key for a short-lived
 installation token. The token is revoked automatically after each job.
 
 - App ID variable: `CYBRENSE_MAINTAINER_APP_ID`
+- Bot user ID variable: `CYBRENSE_MAINTAINER_BOT_USER_ID`
 - Client ID variable: `CYBRENSE_MAINTAINER_CLIENT_ID`
 - Private key secret: `CYBRENSE_MAINTAINER_PRIVATE_KEY`
 - Optional Slack webhook secret: `CYBRENSE_MAINTAINER_SLACK_WEBHOOK`

@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  GitHubClient,
+  createConfig,
+  selectRepositories
+} from "./onboard.mjs";
+
+test("createConfig inherits the organization preset", () => {
+  assert.deepEqual(JSON.parse(createConfig("Example")), {
+    $schema: "https://docs.renovatebot.com/renovate-schema.json",
+    extends: ["github>Example/cybrense-maintainer"]
+  });
+});
+
+test("selectRepositories excludes forks, archives, profile, and bot repositories", () => {
+  const owner = { login: "Example" };
+  const repositories = [
+    { name: "app", full_name: "Example/app", owner, archived: false, fork: false },
+    { name: ".github", full_name: "Example/.github", owner, archived: false, fork: false },
+    {
+      name: "cybrense-maintainer",
+      full_name: "Example/cybrense-maintainer",
+      owner,
+      archived: false,
+      fork: false
+    },
+    { name: "archive", full_name: "Example/archive", owner, archived: true, fork: false },
+    { name: "fork", full_name: "Example/fork", owner, archived: false, fork: true },
+    {
+      name: "foreign",
+      full_name: "Another/foreign",
+      owner: { login: "Another" },
+      archived: false,
+      fork: false
+    }
+  ];
+
+  assert.deepEqual(
+    selectRepositories(repositories, "Example").map((repository) => repository.name),
+    ["app"]
+  );
+});
+
+test("GitHubClient follows pagination", async () => {
+  const pages = [
+    Array.from({ length: 100 }, (_, index) => ({ id: index })),
+    [{ id: 100 }]
+  ];
+  const calls = [];
+  const client = new GitHubClient("token", async (url) => {
+    calls.push(url);
+    const page = Number(new URL(url).searchParams.get("page"));
+    return new Response(JSON.stringify(pages[page - 1]), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  });
+
+  const values = await client.paginate("/orgs/Example/repos?type=all");
+  assert.equal(values.length, 101);
+  assert.equal(calls.length, 2);
+});

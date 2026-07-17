@@ -21,6 +21,7 @@ function requireText(relativePath, text, message) {
 
 for (const file of [
   ".github/workflows/renovate.yml",
+  ".github/workflows/onboard.yml",
   ".github/workflows/validate.yml",
   "assets/cybrense-maintainer.png",
   "config.js",
@@ -31,6 +32,8 @@ for (const file of [
   "README.md",
   "SECURITY.md",
   "scripts/register-github-app.mjs",
+  "scripts/onboard.mjs",
+  "scripts/onboard.test.mjs",
   "scripts/report.mjs",
   "scripts/report.test.mjs"
 ]) {
@@ -117,8 +120,23 @@ requireText(
 );
 requireText(
   ".github/workflows/renovate.yml",
-  "CYBRENSE_MAINTAINER_APP_ID",
-  "App ID must come from GitHub Actions variables"
+  "CYBRENSE_MAINTAINER_BOT_USER_ID",
+  "bot user ID must come from GitHub Actions variables"
+);
+requireText(
+  "scripts/register-github-app.mjs",
+  "CYBRENSE_MAINTAINER_BOT_USER_ID",
+  "the setup wizard must store the GitHub App bot user ID"
+);
+requireText(
+  ".github/workflows/onboard.yml",
+  "node scripts/onboard.mjs",
+  "repository onboarding must use the reviewed onboarding script"
+);
+requireText(
+  ".github/workflows/onboard.yml",
+  "permission-pull-requests: write",
+  "repository onboarding must create pull requests"
 );
 requireText(
   ".github/workflows/renovate.yml",

@@ -1,0 +1,53 @@
+name: Onboard repositories
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Run mode
+        required: true
+        default: dry-run
+        type: choice
+        options:
+          - dry-run
+          - apply
+      repositories:
+        description: Optional comma-separated repositories (owner/name)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cybrense-maintainer-onboarding
+  cancel-in-progress: false
+
+jobs:
+  onboard:
+    if: ${{ vars.CYBRENSE_MAINTAINER_CLIENT_ID != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout bot configuration
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Create short-lived GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.CYBRENSE_MAINTAINER_CLIENT_ID }}
+          private-key: ${{ secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
+          owner: Cybrense-IT-Services
+          permission-contents: write
+          permission-metadata: read
+          permission-pull-requests: write
+
+      - name: Create bot-authored onboarding pull requests
+        run: node scripts/onboard.mjs
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          CYBRENSE_ORG: Cybrense-IT-Services
+          RUN_MODE: ${{ inputs.mode }}
+          ONBOARD_REPOSITORIES: ${{ inputs.repositories }}

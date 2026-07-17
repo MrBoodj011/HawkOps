@@ -53,6 +53,7 @@ configuration excludes forks, `.github`, and `cybrense-maintainer`.
 In the `cybrense-maintainer` repository, create:
 
 - Actions variable `CYBRENSE_MAINTAINER_APP_ID`
+- Actions variable `CYBRENSE_MAINTAINER_BOT_USER_ID`
 - Actions variable `CYBRENSE_MAINTAINER_CLIENT_ID`
 - Actions secret `CYBRENSE_MAINTAINER_PRIVATE_KEY`
 - Optional Actions secret `CYBRENSE_MAINTAINER_SLACK_WEBHOOK`

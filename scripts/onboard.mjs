@@ -1,0 +1,331 @@
+import fs from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+
+const DEFAULT_ORGANIZATION = "Cybrense-IT-Services";
+const DEFAULT_BRANCH = "cybrense-maintainer/onboarding";
+const CONFIG_PATHS = [
+  "renovate.json",
+  "renovate.json5",
+  ".github/renovate.json",
+  ".github/renovate.json5"
+];
+
+export function createConfig(organization) {
+  return `${JSON.stringify(
+    {
+      $schema: "https://docs.renovatebot.com/renovate-schema.json",
+      extends: [`github>${organization}/cybrense-maintainer`]
+    },
+    null,
+    2
+  )}\n`;
+}
+
+export function selectRepositories(repositories, organization) {
+  return repositories.filter(
+    (repository) =>
+      !repository.archived &&
+      !repository.fork &&
+      repository.name !== ".github" &&
+      repository.name !== "cybrense-maintainer" &&
+      repository.owner.login === organization
+  );
+}
+
+export class GitHubClient {
+  constructor(token, fetchImplementation = fetch) {
+    this.token = token;
+    this.fetch = fetchImplementation;
+  }
+
+  async request(path, options = {}) {
+    const response = await this.fetch(`https://api.github.com${path}`, {
+      ...options,
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${this.token}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+        "Content-Type": "application/json",
+        ...options.headers
+      }
+    });
+
+    if (response.status === 404 && options.allowNotFound) {
+      return null;
+    }
+
+    if (!response.ok) {
+      const body = await response.text();
+      throw new Error(`${options.method || "GET"} ${path}: ${response.status} ${body}`);
+    }
+
+    if (response.status === 204) {
+      return null;
+    }
+
+    return response.json();
+  }
+
+  async paginate(path) {
+    const results = [];
+    let page = 1;
+
+    while (true) {
+      const separator = path.includes("?") ? "&" : "?";
+      const values = await this.request(`${path}${separator}per_page=100&page=${page}`);
+      results.push(...values);
+      if (values.length < 100) {
+        return results;
+      }
+      page += 1;
+    }
+  }
+}
+
+async function findExistingConfig(client, organization, repository, ref) {
+  for (const configPath of CONFIG_PATHS) {
+    const encodedPath = configPath
+      .split("/")
+      .map((part) => encodeURIComponent(part))
+      .join("/");
+    const value = await client.request(
+      `/repos/${encodeURIComponent(organization)}/${encodeURIComponent(repository)}/contents/${encodedPath}?ref=${encodeURIComponent(ref)}`,
+      { allowNotFound: true }
+    );
+    if (value) {
+      return configPath;
+    }
+  }
+  return null;
+}
+
+async function findOpenPullRequest(client, organization, repository, branch) {
+  const pulls = await client.request(
+    `/repos/${encodeURIComponent(organization)}/${encodeURIComponent(repository)}/pulls?state=open&head=${encodeURIComponent(`${organization}:${branch}`)}`
+  );
+  return pulls[0] || null;
+}
+
+async function ensureBranch(client, organization, repository, branch, baseSha) {
+  const encodedOwner = encodeURIComponent(organization);
+  const encodedRepository = encodeURIComponent(repository);
+  const encodedBranch = encodeURIComponent(branch);
+  const existing = await client.request(
+    `/repos/${encodedOwner}/${encodedRepository}/git/ref/heads/${encodedBranch}`,
+    { allowNotFound: true }
+  );
+
+  if (existing) {
+    return existing;
+  }
+
+  return client.request(`/repos/${encodedOwner}/${encodedRepository}/git/refs`, {
+    method: "POST",
+    body: JSON.stringify({
+      ref: `refs/heads/${branch}`,
+      sha: baseSha
+    })
+  });
+}
+
+async function onboardRepository(client, options) {
+  const { organization, repository, branch, mode } = options;
+  const existingConfig = await findExistingConfig(
+    client,
+    organization,
+    repository.name,
+    repository.default_branch
+  );
+
+  if (existingConfig) {
+    return {
+      repository: repository.full_name,
+      status: "already-configured",
+      detail: existingConfig
+    };
+  }
+
+  const existingPull = await findOpenPullRequest(
+    client,
+    organization,
+    repository.name,
+    branch
+  );
+  if (existingPull) {
+    return {
+      repository: repository.full_name,
+      status: "pull-request-open",
+      detail: existingPull.html_url
+    };
+  }
+
+  if (mode === "dry-run") {
+    return {
+      repository: repository.full_name,
+      status: "would-create",
+      detail: "renovate.json"
+    };
+  }
+
+  const encodedOwner = encodeURIComponent(organization);
+  const encodedRepository = encodeURIComponent(repository.name);
+  const encodedDefaultBranch = encodeURIComponent(repository.default_branch);
+  const baseReference = await client.request(
+    `/repos/${encodedOwner}/${encodedRepository}/git/ref/heads/${encodedDefaultBranch}`
+  );
+
+  await ensureBranch(
+    client,
+    organization,
+    repository.name,
+    branch,
+    baseReference.object.sha
+  );
+
+  const existingBranchConfig = await findExistingConfig(
+    client,
+    organization,
+    repository.name,
+    branch
+  );
+  if (!existingBranchConfig) {
+    await client.request(
+      `/repos/${encodedOwner}/${encodedRepository}/contents/renovate.json`,
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          message: "chore: onboard Cybrense Maintainer",
+          content: Buffer.from(createConfig(organization)).toString("base64"),
+          branch
+        })
+      }
+    );
+  }
+
+  const pull = await client.request(
+    `/repos/${encodedOwner}/${encodedRepository}/pulls`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        title: "chore: onboard Cybrense Maintainer",
+        head: branch,
+        base: repository.default_branch,
+        body: [
+          "## Cybrense Maintainer onboarding",
+          "",
+          "This repository now explicitly inherits the organization dependency-maintenance policy.",
+          "",
+          "- Uses the shared Cybrense Renovate preset.",
+          "- Keeps dependency updates and security remediation consistent.",
+          "- Commits are authored by the Cybrense Maintainer GitHub App.",
+          "",
+          "No application code is changed."
+        ].join("\n")
+      })
+    }
+  );
+
+  return {
+    repository: repository.full_name,
+    status: "created",
+    detail: pull.html_url
+  };
+}
+
+function formatSummary(results, mode) {
+  const counts = new Map();
+  for (const result of results) {
+    counts.set(result.status, (counts.get(result.status) || 0) + 1);
+  }
+
+  const lines = [
+    "# Cybrense Maintainer onboarding",
+    "",
+    `Mode: **${mode}**`,
+    "",
+    "| Result | Count |",
+    "| --- | ---: |",
+    ...[...counts.entries()].map(([status, count]) => `| ${status} | ${count} |`),
+    "",
+    "| Repository | Status | Detail |",
+    "| --- | --- | --- |",
+    ...results.map(
+      (result) =>
+        `| \`${result.repository}\` | ${result.status} | ${result.detail || ""} |`
+    ),
+    ""
+  ];
+  return lines.join("\n");
+}
+
+export async function run() {
+  const token = process.env.GITHUB_TOKEN;
+  if (!token) {
+    throw new Error("GITHUB_TOKEN is required");
+  }
+
+  const organization = process.env.CYBRENSE_ORG || DEFAULT_ORGANIZATION;
+  const branch = process.env.ONBOARD_BRANCH || DEFAULT_BRANCH;
+  const mode = process.env.RUN_MODE === "apply" ? "apply" : "dry-run";
+  const requested = (process.env.ONBOARD_REPOSITORIES || "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  const client = new GitHubClient(token);
+
+  let repositories;
+  if (requested.length) {
+    repositories = await Promise.all(
+      requested.map(async (fullName) => {
+        const [owner, name] = fullName.includes("/")
+          ? fullName.split("/", 2)
+          : [organization, fullName];
+        return client.request(
+          `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`
+        );
+      })
+    );
+  } else {
+    repositories = await client.paginate(
+      `/orgs/${encodeURIComponent(organization)}/repos?type=all`
+    );
+  }
+
+  const selected = selectRepositories(repositories, organization);
+  const results = [];
+
+  for (const repository of selected) {
+    try {
+      results.push(
+        await onboardRepository(client, {
+          organization,
+          repository,
+          branch,
+          mode
+        })
+      );
+    } catch (error) {
+      results.push({
+        repository: repository.full_name,
+        status: "error",
+        detail: error.message.replaceAll("|", "\\|")
+      });
+    }
+  }
+
+  const summary = formatSummary(results, mode);
+  console.log(summary);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
+  }
+
+  if (results.some((result) => result.status === "error")) {
+    process.exitCode = 1;
+  }
+
+  return results;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await run();
+}

@@ -104,6 +104,36 @@ async function convertManifest(code) {
   return response.json();
 }
 
+async function getBotUserId(slug) {
+  const login = `${slug}[bot]`;
+
+  for (let attempt = 1; attempt <= 5; attempt += 1) {
+    const response = await fetch(
+      `https://api.github.com/users/${encodeURIComponent(login)}`,
+      {
+        headers: {
+          Accept: "application/vnd.github+json",
+          "User-Agent": "cybrense-maintainer-setup",
+          "X-GitHub-Api-Version": "2022-11-28"
+        }
+      }
+    );
+
+    if (response.ok) {
+      const bot = await response.json();
+      return bot.id;
+    }
+
+    if (response.status !== 404 || attempt === 5) {
+      throw new Error(`GitHub App bot identity lookup failed (${response.status})`);
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+  }
+
+  throw new Error("GitHub App bot identity lookup failed");
+}
+
 const server = http.createServer(async (request, response) => {
   const url = new URL(request.url || "/", baseUrl);
 
@@ -141,6 +171,7 @@ const server = http.createServer(async (request, response) => {
 
     try {
       const app = await convertManifest(code);
+      const botUserId = await getBotUserId(app.slug);
       runGh(
         [
           "variable",
@@ -150,6 +181,17 @@ const server = http.createServer(async (request, response) => {
           repository,
           "--body",
           String(app.id)
+        ]
+      );
+      runGh(
+        [
+          "variable",
+          "set",
+          "CYBRENSE_MAINTAINER_BOT_USER_ID",
+          "--repo",
+          repository,
+          "--body",
+          String(botUserId)
         ]
       );
       runGh(
