@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { buildAlertBody, publishAlert } from "./alert.mjs";
+import { buildAlertBody, publishAlert, resolveAlert } from "./alert.mjs";
 
 test("alert body contains a stable source marker", () => {
   const body = buildAlertBody({
@@ -47,4 +47,55 @@ test("publishAlert updates an existing source alert", async () => {
     url: "https://github.com/example/issues/9"
   });
   assert.equal(calls.at(-1).options.method, "PATCH");
+});
+
+test("resolveAlert closes every duplicate alert for a recovered source", async () => {
+  const calls = [];
+  const fetchImplementation = async (url, options = {}) => {
+    calls.push({ options, url });
+    const body = url.includes("/issues?state=open")
+      ? [
+          {
+            body: "<!-- hawk-alert:validate -->",
+            html_url: "https://github.com/example/issues/7",
+            number: 7
+          },
+          {
+            body: "<!-- hawk-alert:validate -->",
+            html_url: "https://github.com/example/issues/8",
+            number: 8
+          }
+        ]
+      : url.endsWith("/issues/7") || url.endsWith("/issues/8")
+        ? { html_url: `https://github.com/example/issues/${url.split("/").at(-1)}` }
+        : { html_url: "https://github.com/example/comment" };
+    return {
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify(body)
+    };
+  };
+
+  const result = await resolveAlert({
+    fetchImplementation,
+    repository: "Cybrense-IT-Services/Hawk",
+    source: "Validate",
+    sourceUrl: "https://github.com/example/actions/runs/10",
+    token: "token"
+  });
+  assert.deepEqual(result, {
+    action: "resolved",
+    urls: [
+      "https://github.com/example/issues/7",
+      "https://github.com/example/issues/8"
+    ]
+  });
+  assert.equal(
+    calls.filter((call) => call.url.endsWith("/comments")).length,
+    2
+  );
+  assert.equal(
+    calls.filter((call) => call.options.method === "PATCH").length,
+    2
+  );
 });

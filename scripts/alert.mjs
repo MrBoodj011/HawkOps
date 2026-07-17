@@ -12,6 +12,10 @@ function encodeRepository(repository) {
   return repository.split("/").map(encodeURIComponent).join("/");
 }
 
+function markerForSource(source) {
+  return `hawk-alert:${source.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-")}`;
+}
+
 export function buildAlertBody({
   details = "",
   detectedAt,
@@ -34,7 +38,7 @@ export function buildAlertBody({
     "- Retry only after the root cause is understood.",
     "- Close this issue after the service is healthy.",
     "",
-    `<!-- hawk-alert:${source.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-")} -->`
+    `<!-- ${markerForSource(source)} -->`
   ]
     .filter((line) => line !== null)
     .join("\n");
@@ -94,7 +98,7 @@ export async function publishAlert({
 }) {
   const client = new GitHubClient(token, fetchImplementation);
   const encodedRepository = encodeRepository(repository);
-  const marker = `hawk-alert:${source.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-")}`;
+  const marker = markerForSource(source);
   const body = buildAlertBody({ details, detectedAt, source, sourceUrl });
   await ensureLabel(client, repository);
   const issues = await client.request(
@@ -131,6 +135,57 @@ export async function publishAlert({
   return { action: "created", url: issue.html_url };
 }
 
+export async function resolveAlert({
+  fetchImplementation = fetch,
+  repository,
+  source,
+  sourceUrl,
+  token
+}) {
+  const client = new GitHubClient(token, fetchImplementation);
+  const encodedRepository = encodeRepository(repository);
+  const marker = markerForSource(source);
+  const issues = await client.request(
+    `/repos/${encodedRepository}/issues?state=open&labels=${alertLabel.name}&per_page=100`
+  );
+  const matchingIssues = issues.filter(
+    (issue) => !issue.pull_request && issue.body?.includes(marker)
+  );
+
+  if (matchingIssues.length === 0) {
+    return { action: "unchanged", urls: [] };
+  }
+
+  const resolution = [
+    "Hawk detected a successful workflow run and resolved this alert automatically.",
+    sourceUrl ? `Successful run: ${sourceUrl}` : null
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  const urls = [];
+  for (const issue of matchingIssues) {
+    await client.request(
+      `/repos/${encodedRepository}/issues/${issue.number}/comments`,
+      {
+        body: JSON.stringify({ body: resolution }),
+        method: "POST"
+      }
+    );
+    const closedIssue = await client.request(
+      `/repos/${encodedRepository}/issues/${issue.number}`,
+      {
+        body: JSON.stringify({
+          state: "closed",
+          state_reason: "completed"
+        }),
+        method: "PATCH"
+      }
+    );
+    urls.push(closedIssue.html_url);
+  }
+  return { action: "resolved", urls };
+}
+
 async function notifySlack(webhookUrl, source, sourceUrl) {
   if (!webhookUrl) {
     return;
@@ -157,26 +212,41 @@ export async function main() {
   if (!token || !source) {
     throw new Error("HAWK_APP_TOKEN/GITHUB_TOKEN and HAWK_ALERT_SOURCE are required.");
   }
+  const conclusion = process.env.HAWK_ALERT_CONCLUSION || "failure";
   const details = process.env.HAWK_ALERT_DETAILS_PATH
     ? await fs.readFile(process.env.HAWK_ALERT_DETAILS_PATH, "utf8")
     : process.env.HAWK_ALERT_DETAILS || "";
-  const result = await publishAlert({
-    details,
-    repository,
-    source,
-    sourceUrl: process.env.HAWK_ALERT_URL,
-    token
-  });
-  try {
-    await notifySlack(
-      process.env.HAWK_SLACK_WEBHOOK,
-      source,
-      process.env.HAWK_ALERT_URL
-    );
-  } catch (error) {
-    console.warn(`Slack alert failed: ${error.message}`);
+  const sourceUrl = process.env.HAWK_ALERT_URL;
+  const result =
+    conclusion === "success"
+      ? await resolveAlert({
+          repository,
+          source,
+          sourceUrl,
+          token
+        })
+      : await publishAlert({
+          details,
+          repository,
+          source,
+          sourceUrl,
+          token
+        });
+  if (conclusion !== "success") {
+    try {
+      await notifySlack(
+        process.env.HAWK_SLACK_WEBHOOK,
+        source,
+        sourceUrl
+      );
+    } catch (error) {
+      console.warn(`Slack alert failed: ${error.message}`);
+    }
   }
-  console.log(`Hawk alert ${result.action}: ${result.url}`);
+  const resultUrls = result.urls || (result.url ? [result.url] : []);
+  console.log(
+    `Hawk alert ${result.action}${resultUrls.length ? `: ${resultUrls.join(", ")}` : ""}`
+  );
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

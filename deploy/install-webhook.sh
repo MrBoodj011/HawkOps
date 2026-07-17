@@ -8,6 +8,7 @@ config_dir="/etc/cybrense-hawk"
 state_dir="/var/lib/cybrense-hawk"
 site_dir="${app_dir}/site"
 service_file="/etc/systemd/system/hawk-webhook.service"
+forced_installer="/usr/local/sbin/hawk-webhook-deploy"
 snippet_file="/etc/nginx/snippets/hawk-webhook.conf"
 site_file="/etc/nginx/sites-available/mail.cybrense.com"
 include_line="    include /etc/nginx/snippets/hawk-webhook.conf;"
@@ -32,6 +33,7 @@ for required_file in \
   "site/assets/hero.png" \
   "deploy/hawk-webhook.service" \
   "deploy/nginx-hawk-webhook.conf" \
+  "deploy/install-webhook.sh" \
   "secrets/private-key.pem" \
   "secrets/webhook.env"
 do
@@ -177,6 +179,10 @@ for attempt in {1..10}; do
     http://127.0.0.1:8790/health >/dev/null &&
     curl --fail --silent --show-error \
       http://127.0.0.1:8790/ >/dev/null; then
+    install -o root -g root -m 0755 \
+      "${temporary_directory}/deploy/install-webhook.sh" \
+      "${forced_installer}.new"
+    mv -f "${forced_installer}.new" "${forced_installer}"
     echo "Hawk webhook deployment completed."
     exit 0
   fi

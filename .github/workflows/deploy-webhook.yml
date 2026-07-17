@@ -47,6 +47,8 @@ jobs:
             "$RUNNER_TEMP/hawk-payload/deploy/hawk-webhook.service"
           install -m 0644 deploy/nginx-hawk-webhook.conf \
             "$RUNNER_TEMP/hawk-payload/deploy/nginx-hawk-webhook.conf"
+          install -m 0755 deploy/install-webhook.sh \
+            "$RUNNER_TEMP/hawk-payload/deploy/install-webhook.sh"
           install -m 0644 site/*.html site/*.css site/*.js \
             "$RUNNER_TEMP/hawk-payload/site/"
           install -m 0644 site/assets/* \

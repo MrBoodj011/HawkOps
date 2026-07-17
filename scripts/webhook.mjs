@@ -504,7 +504,6 @@ function applicationPath(pathname) {
 
 async function serveStatic(response, pathname, siteRoot) {
   const relativeFile = staticFileForPath(pathname);
-  response.setHeader("X-Hawk-Static-File", relativeFile || "none");
   const resolvedRoot = path.resolve(siteRoot);
   const filePath = path.resolve(resolvedRoot, relativeFile);
   if (
@@ -522,7 +521,6 @@ async function serveStatic(response, pathname, siteRoot) {
     response.writeHead(200, securityHeaders(contentType));
     response.end(value);
   } catch (error) {
-    response.setHeader("X-Hawk-Static-Error", error.code || "unknown");
     if (error.code === "ENOENT" || error.code === "EISDIR") {
       sendJson(response, 404, { error: "not_found" });
       return;
@@ -552,7 +550,6 @@ export function createWebhookServer({
   return http.createServer(async (request, response) => {
     const url = new URL(request.url || "/", "http://127.0.0.1");
     const requestPath = applicationPath(url.pathname);
-    response.setHeader("X-Hawk-Request-Path", encodeURIComponent(requestPath));
     try {
       if (request.method === "GET" && requestPath === "/health") {
         let staticSite = "ready";
