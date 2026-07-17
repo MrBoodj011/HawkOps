@@ -1,0 +1,225 @@
+const updateTypes = [
+  ["critical", /\b(?:critical|vulnerab(?:ility|le)|security)\b/i, 95],
+  ["high", /\b(?:major|breaking(?:\s+change)?)\b/i, 85],
+  ["moderate", /\bminor\b/i, 50],
+  ["low", /\b(?:patch|pin|digest|lock[\s-]?file)\b/i, 20]
+];
+
+const packagePattern = /^(?![./])(?!.*\.\.)[A-Za-z0-9@][A-Za-z0-9@._/:+-]{0,213}$/;
+
+export function isPackageName(value = "") {
+  return packagePattern.test(String(value));
+}
+
+export function parseDashboardCommand(body = "") {
+  const tokens = String(body).trim().split(/\s+/);
+  if (tokens[0]?.toLowerCase() !== "/hawk") {
+    return null;
+  }
+
+  const name = tokens[1]?.toLowerCase();
+  if (
+    ["apply", "cancel", "retry", "status"].includes(name) &&
+    tokens.length === 2
+  ) {
+    return { name };
+  }
+  if (name === "explain" && tokens.length === 3 && isPackageName(tokens[2])) {
+    return { name, packageName: tokens[2] };
+  }
+  if (
+    name === "snooze" &&
+    tokens.length === 4 &&
+    isPackageName(tokens[2]) &&
+    /^\d+$/.test(tokens[3])
+  ) {
+    const days = Number(tokens[3]);
+    if (days >= 1 && days <= 90) {
+      return { days, name, packageName: tokens[2] };
+    }
+  }
+  if (
+    name === "unsnooze" &&
+    tokens.length === 3 &&
+    isPackageName(tokens[2])
+  ) {
+    return { name, packageName: tokens[2] };
+  }
+  return null;
+}
+
+function pullText(pull) {
+  return [
+    pull.title,
+    pull.body,
+    ...(pull.labels || []).map((label) =>
+      typeof label === "string" ? label : label?.name
+    )
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+function escapeLinkText(value = "") {
+  return String(value).replaceAll("\\", "\\\\").replaceAll("[", "\\[").replaceAll("]", "\\]");
+}
+
+export function pullMatchesPackage(pull, packageName) {
+  const normalizedPackage = packageName.toLowerCase();
+  return pullText(pull).toLowerCase().includes(normalizedPackage);
+}
+
+export function assessDependencyPull(pull) {
+  const text = pullText(pull);
+  const explicitScores = (pull.labels || [])
+    .map((label) => (typeof label === "string" ? label : label?.name || ""))
+    .map((label) => label.match(/^risk-score:(\d{1,3})$/i)?.[1])
+    .filter(Boolean)
+    .map(Number);
+  if (explicitScores.length) {
+    const score = Math.min(100, Math.max(...explicitScores));
+    return {
+      level:
+        score >= 90
+          ? "critical"
+          : score >= 70
+            ? "high"
+            : score >= 40
+              ? "moderate"
+              : "low",
+      score
+    };
+  }
+
+  for (const [level, pattern, score] of updateTypes) {
+    if (pattern.test(text)) {
+      return { level, score };
+    }
+  }
+  return { level: "moderate", score: 60 };
+}
+
+export function buildDependencyExplanation({
+  dashboardBody = "",
+  packageName,
+  pulls = []
+}) {
+  const matches = pulls.filter((pull) => pullMatchesPackage(pull, packageName));
+  if (!matches.length) {
+    const pending = dashboardBody.toLowerCase().includes(packageName.toLowerCase());
+    return [
+      `## Hawk explanation: \`${packageName}\``,
+      "",
+      pending
+        ? "This package is listed on the Dependency Dashboard, but Hawk has not opened a pull request yet."
+        : "Hawk did not find an open update pull request or pending Dashboard entry for this package.",
+      "",
+      "No breaking-change claim is made until an update pull request and its release notes are available."
+    ].join("\n");
+  }
+
+  const assessments = matches.map((pull) => ({
+    pull,
+    risk: assessDependencyPull(pull)
+  }));
+  const highest = assessments.reduce((current, candidate) =>
+    candidate.risk.score > current.risk.score ? candidate : current
+  );
+  const breakingSignals = assessments.filter(({ pull }) =>
+    /\b(?:major|breaking(?:\s+change)?|migration required)\b/i.test(
+      pullText(pull)
+    )
+  );
+
+  return [
+    `## Hawk explanation: \`${packageName}\``,
+    "",
+    `- Risk: **${highest.risk.level} (${highest.risk.score}/100)**`,
+    `- Matching update pull requests: **${matches.length}**`,
+    `- Breaking-change indicators: **${breakingSignals.length ? "detected" : "not detected in the available PR metadata"}**`,
+    "",
+    ...assessments.map(
+      ({ pull, risk }) =>
+        `- [#${pull.number} ${escapeLinkText(pull.title)}](${pull.html_url}) - ${risk.level} risk (${risk.score}/100)`
+    ),
+    "",
+    "Review the linked pull request checks and release notes before merging. Hawk reports only evidence available in GitHub and does not treat missing metadata as proof of safety."
+  ].join("\n");
+}
+
+export function createSnoozeRecord({
+  active = true,
+  actor,
+  createdAt = new Date().toISOString(),
+  days,
+  packageName
+}) {
+  const created = new Date(createdAt);
+  if (
+    !isPackageName(packageName) ||
+    !actor ||
+    Number.isNaN(created.getTime()) ||
+    (active && (!Number.isInteger(days) || days < 1 || days > 90))
+  ) {
+    throw new Error("Invalid Hawk snooze record.");
+  }
+  return {
+    active,
+    actor: String(actor),
+    createdAt: created.toISOString(),
+    packageName,
+    until: active
+      ? new Date(created.getTime() + days * 86_400_000).toISOString()
+      : null,
+    version: 1
+  };
+}
+
+export function encodeSnoozeMarker(record) {
+  return `<!-- hawk-snooze:${Buffer.from(JSON.stringify(record)).toString("base64url")} -->`;
+}
+
+export function decodeSnoozeMarkers(body = "") {
+  const records = [];
+  const pattern = /<!--\s*hawk-snooze:([A-Za-z0-9_-]+)\s*-->/g;
+  for (const match of String(body).matchAll(pattern)) {
+    try {
+      const value = JSON.parse(Buffer.from(match[1], "base64url").toString());
+      const created = Date.parse(value.createdAt);
+      const until = value.until === null ? null : Date.parse(value.until);
+      if (
+        value.version === 1 &&
+        typeof value.active === "boolean" &&
+        isPackageName(value.packageName) &&
+        typeof value.actor === "string" &&
+        Number.isFinite(created) &&
+        (value.active ? Number.isFinite(until) : value.until === null)
+      ) {
+        records.push(value);
+      }
+    } catch {
+      // Ignore malformed or manually edited markers.
+    }
+  }
+  return records;
+}
+
+export function resolveActiveSnoozes(comments = [], now = Date.now()) {
+  const latest = new Map();
+  for (const comment of comments) {
+    for (const record of decodeSnoozeMarkers(comment.body)) {
+      const current = latest.get(record.packageName);
+      if (!current || Date.parse(record.createdAt) > Date.parse(current.createdAt)) {
+        latest.set(record.packageName, record);
+      }
+    }
+  }
+  return [...latest.values()]
+    .filter(
+      (record) =>
+        record.active &&
+        Number.isFinite(Date.parse(record.until)) &&
+        Date.parse(record.until) > now
+    )
+    .sort((left, right) => left.packageName.localeCompare(right.packageName));
+}

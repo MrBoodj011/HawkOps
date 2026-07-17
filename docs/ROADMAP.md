@@ -23,6 +23,14 @@ workflow verification.
 - Workflow failure alerts and production service monitoring.
 - Permission-checked ChatOps for apply, retry, cancel, repository status,
   health refresh, and onboarding dry runs.
+- Package risk explanations with `/hawk explain <package>`.
+- Auditable package pauses with `/hawk snooze <package> <days>` and
+  `/hawk unsnooze <package>`.
+- Automatic low/moderate/high/critical risk labels, numeric scores, and
+  CODEOWNERS routing.
+- Secret-free dependency canaries before pull request creation.
+- Weekly GitHub digest issues and Ed25519-signed compliance bundles.
+- Guarded low-risk merge queue requiring green checks and approval.
 - GitHub App permission and installation audits.
 - Signed `/hawk apply` end-to-end verification.
 - Dependabot, conditional CodeQL, repository hardening automation, and
@@ -38,22 +46,12 @@ Hawk's least-privileged design.
   package-reputation checks.
 - CodeQL and secret-scanning correlation.
 - CODEOWNERS-based remediation routing and external ticket integrations.
-- A `/hawk explain <package>` command that summarizes the update, changelog,
-  risk, and affected manifests before approval.
-- A `/hawk snooze <package> <days>` command with an auditable expiry date.
-- Automatic labels and reviewer assignment based on ecosystem, ownership, and
-  update risk.
-- Merge-queue support after required checks pass and repository policy allows
-  it.
-- A GitHub issue digest that summarizes weekly risk changes without a separate
-  web dashboard.
-- Signed compliance report artifacts with provenance and retention policies.
 - Extensible policy profiles and third-party scanner plugins.
 - Organization-specific policy profiles and delegated tenant administration.
 - Webhook delivery metrics published as GitHub job summaries and actionable
   alert issues.
-- A sandbox repository used automatically for upgrade canaries before broad
-  organization rollout.
+- Canary promotion waves across dedicated sandbox, staging, and production
+  repositories before broad organization rollout.
 
 ## Delivery rules
 

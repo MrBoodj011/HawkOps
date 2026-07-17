@@ -351,6 +351,17 @@ export function summarize(repositories) {
         summary.trackedPackages += repository.sbom.packageCount ?? 0;
         summary.unknownPackageLicenses += repository.sbom.unknownLicenses ?? 0;
       }
+      if (repository.governance?.codeql === true) {
+        summary.codeqlRepositories += 1;
+      }
+      if (repository.governance?.canary === true) {
+        summary.canaryRepositories += 1;
+      }
+      if (repository.governance?.secretScanning === true) {
+        summary.secretScanningRepositories += 1;
+      } else if (repository.governance?.secretScanning === null) {
+        summary.secretScanningUnknown += 1;
+      }
       if (repository.securityAlerts === null) {
         summary.securityUnknown += 1;
       } else {
@@ -383,6 +394,10 @@ export function summarize(repositories) {
       staleUpdatePulls: 0,
       overdueSecurityAlerts: 0,
       sbomRepositories: 0,
+      codeqlRepositories: 0,
+      canaryRepositories: 0,
+      secretScanningRepositories: 0,
+      secretScanningUnknown: 0,
       trackedPackages: 0,
       unknownPackageLicenses: 0,
       securityAlerts: 0,
@@ -480,6 +495,10 @@ Central dependency-maintenance status for \`${organization}\`.
 | Security alerts outside SLA | ${summary.overdueSecurityAlerts} |
 | Repositories with SPDX SBOM | ${summary.sbomRepositories} |
 | Tracked packages / unknown licenses | ${summary.trackedPackages} / ${summary.unknownPackageLicenses} |
+| Repositories with CodeQL workflow | ${summary.codeqlRepositories} |
+| Repositories with secret scanning enabled | ${summary.secretScanningRepositories} |
+| Repositories with unknown secret-scanning visibility | ${summary.secretScanningUnknown} |
+| Repositories with Hawk dependency canary | ${summary.canaryRepositories} |
 | Repositories without alert visibility | ${summary.securityUnknown} |
 | Repository inspection errors | ${summary.inspectionErrors} |
 | Renovate outcome | ${escapeCell(outcome)} |
@@ -981,7 +1000,16 @@ async function inspectGovernance(client, base, repository) {
       throw error;
     }
   })();
-  const [branchProtection, ci, codeowners, securityPolicy, contributing, dependencyPolicy] =
+  const [
+    branchProtection,
+    ci,
+    codeowners,
+    securityPolicy,
+    contributing,
+    dependencyPolicy,
+    codeql,
+    canary
+  ] =
     await Promise.all([
       protection,
       contentExists(client, base, [".github/workflows"], defaultBranch),
@@ -1007,18 +1035,44 @@ async function inspectGovernance(client, base, repository) {
         ],
         defaultBranch
       ),
-      usesCentralDependencyPolicy(client, base, defaultBranch)
+      usesCentralDependencyPolicy(client, base, defaultBranch),
+      contentExists(
+        client,
+        base,
+        [".github/workflows/codeql.yml", ".github/workflows/codeql.yaml"],
+        defaultBranch
+      ),
+      contentExists(
+        client,
+        base,
+        [".github/workflows/hawk-canary.yml"],
+        defaultBranch
+      )
     ]);
+  const securityAnalysis = repository.security_and_analysis || {};
+  const secretScanningStatus = securityAnalysis.secret_scanning?.status;
+  const secretPushProtectionStatus =
+    securityAnalysis.secret_scanning_push_protection?.status;
 
   return {
     branchProtection,
     ci,
     codeowners,
+    codeql,
     contributing,
+    canary,
     dependencyPolicy,
     license:
       Boolean(repository.license?.spdx_id) &&
       repository.license.spdx_id !== "NOASSERTION",
+    secretPushProtection:
+      secretPushProtectionStatus === undefined
+        ? null
+        : secretPushProtectionStatus === "enabled",
+    secretScanning:
+      secretScanningStatus === undefined
+        ? null
+        : secretScanningStatus === "enabled",
     securityPolicy
   };
 }
@@ -1056,11 +1110,12 @@ async function inspectRepository(client, organization, repository, botLogin) {
     defaultStalePullRequestDays;
 
   try {
+    const metadata = await client.request(base);
     const [hawkIssues, legacyIssues, pulls, governance, sbom] = await Promise.all([
       client.paginate(`${base}/issues?state=all&labels=hawk`),
       client.paginate(`${base}/issues?state=all&labels=cybrense-maintainer`),
       client.paginate(`${base}/pulls?state=open`),
-      inspectGovernance(client, base, repository),
+      inspectGovernance(client, base, metadata),
       inspectSbom(client, base)
     ]);
     const issues = [
@@ -1109,13 +1164,13 @@ async function inspectRepository(client, organization, repository, botLogin) {
     return {
       dashboardState: dashboard?.state || null,
       dashboardUrl: dashboard?.html_url || null,
-      defaultBranch: repository.default_branch,
+      defaultBranch: metadata.default_branch,
       failedUpdatePulls: inspectedPulls.filter(
         (pull) => pull.checkState === "failed"
       ).length,
       governance,
       inspectionError: null,
-      name: repository.name,
+      name: metadata.name,
       openUpdatePulls: inspectedPulls.length,
       pendingUpdatePulls: inspectedPulls.filter(
         (pull) => pull.checkState === "pending"
@@ -1126,7 +1181,7 @@ async function inspectRepository(client, organization, repository, botLogin) {
       sbom,
       staleUpdatePulls: inspectedPulls.filter((pull) => pull.stale).length,
       updatePulls: inspectedPulls,
-      url: repository.html_url
+      url: metadata.html_url
     };
   } catch (error) {
     return {
@@ -1138,9 +1193,13 @@ async function inspectRepository(client, organization, repository, botLogin) {
         branchProtection: null,
         ci: null,
         codeowners: null,
+        codeql: null,
         contributing: null,
+        canary: null,
         dependencyPolicy: null,
         license: null,
+        secretPushProtection: null,
+        secretScanning: null,
         securityPolicy: null
       },
       inspectionError: error.message,
@@ -1183,7 +1242,23 @@ async function ensureLabel(client, repository, label) {
   }
 }
 
-async function publishIssue(client, repository, body) {
+export function weeklyReportTitle(date = new Date()) {
+  const value = new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
+  );
+  const day = value.getUTCDay() || 7;
+  value.setUTCDate(value.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(value.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((value - yearStart) / 86_400_000 + 1) / 7);
+  return `Hawk Weekly Dependency Digest - ${value.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+
+async function publishIssue(
+  client,
+  repository,
+  body,
+  { extraLabels = [], title = reportTitle } = {}
+) {
   const labels = [
     {
       color: "0969da",
@@ -1199,15 +1274,16 @@ async function publishIssue(client, repository, body) {
       color: "1d76db",
       description: "Organization-wide dependency health report",
       name: "maintenance-report"
-    }
+    },
+    ...extraLabels
   ];
 
   await Promise.all(labels.map((label) => ensureLabel(client, repository, label)));
   const issues = await client.paginate(
-    `/repos/${repository}/issues?state=open&labels=maintenance-report`
+    `/repos/${repository}/issues?state=all&labels=maintenance-report`
   );
   const existing = issues.find(
-    (issue) => !issue.pull_request && issue.title === reportTitle
+    (issue) => !issue.pull_request && issue.title === title
   );
 
   if (existing) {
@@ -1217,7 +1293,8 @@ async function publishIssue(client, repository, body) {
         body: JSON.stringify({
           body,
           labels: labels.map((label) => label.name),
-          title: reportTitle
+          state: "open",
+          title
         }),
         method: "PATCH"
       }
@@ -1229,7 +1306,7 @@ async function publishIssue(client, repository, body) {
     body: JSON.stringify({
       body,
       labels: labels.map((label) => label.name),
-      title: reportTitle
+      title
     }),
     method: "POST"
   });
@@ -1350,6 +1427,40 @@ async function main() {
     path.join(reportDirectory, "health.json"),
     `${JSON.stringify({ generatedAt, mode, organization, outcome, repositories: dashboardRepositories, summary }, null, 2)}\n`
   );
+  fs.writeFileSync(
+    path.join(reportDirectory, "compliance.json"),
+    `${JSON.stringify(
+      {
+        generatedAt,
+        organization,
+        repositories: dashboardRepositories.map((repository) => ({
+          codeql: repository.governance?.codeql ?? null,
+          dependencyCanary: repository.governance?.canary ?? null,
+          dependencyPolicy: repository.governance?.dependencyPolicy ?? null,
+          licenseRecognized: repository.governance?.license ?? null,
+          name: repository.name,
+          secretPushProtection:
+            repository.governance?.secretPushProtection ?? null,
+          secretScanning: repository.governance?.secretScanning ?? null,
+          sbom: repository.sbom,
+          securityAlerts: repository.securityAlerts
+        })),
+        summary: {
+          canaryRepositories: summary.canaryRepositories,
+          codeqlRepositories: summary.codeqlRepositories,
+          repositories: summary.repositories,
+          sbomRepositories: summary.sbomRepositories,
+          secretScanningRepositories: summary.secretScanningRepositories,
+          secretScanningUnknown: summary.secretScanningUnknown,
+          trackedPackages: summary.trackedPackages,
+          unknownPackageLicenses: summary.unknownPackageLicenses
+        },
+        version: 1
+      },
+      null,
+      2
+    )}\n`
+  );
 
   if (process.env.GITHUB_STEP_SUMMARY) {
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
@@ -1357,7 +1468,19 @@ async function main() {
 
   let issueUrl = null;
   if (shouldPublish) {
-    issueUrl = await publishIssue(reportClient, reportRepository, markdown);
+    const weekly = process.env.REPORT_ISSUE_MODE === "weekly";
+    issueUrl = await publishIssue(reportClient, reportRepository, markdown, {
+      extraLabels: weekly
+        ? [
+            {
+              color: "8250df",
+              description: "Weekly organization dependency digest",
+              name: "weekly-digest"
+            }
+          ]
+        : [],
+      title: weekly ? weeklyReportTitle(new Date(generatedAt)) : reportTitle
+    });
   }
 
   if (

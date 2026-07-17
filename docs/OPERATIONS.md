@@ -7,11 +7,10 @@ organization policy in `default.json` to every active, non-fork repository it
 can access in `Cybrense-IT-Services`.
 
 Each managed repository has a **Hawk Dependency Dashboard** issue. Use the
-dashboard to review pending updates and approve major versions. Patch, minor,
-pin, and digest updates are grouped to keep pull request volume manageable.
-Global auto-merge is disabled. Only monthly lockfile maintenance and immutable
-GitHub Action digest refreshes may auto-merge, and only after repository checks
-pass.
+dashboard to review pending updates and approve major versions. Updates receive
+an explicit risk label and score. Global auto-merge is disabled. The guarded
+Hawk queue accepts only low-risk updates after branch checks pass, the pull
+request is cleanly mergeable, and a reviewer approves it.
 
 Every apply run also creates or updates **Cybrense Organization Dependency
 Health** in the bot repository. This central report contains:
@@ -27,12 +26,13 @@ Health** in the bot repository. This central report contains:
 - visible Dependabot alerts split by severity;
 - security alert SLA breaches;
 - SPDX SBOM package and unknown-license inventory;
+- CodeQL, secret-scanning, and isolated-canary coverage;
 - repository inspection errors;
 - the source workflow run and generation time.
 
-Each run stores the same report as Markdown, JSON, CSV, and responsive HTML in
-a 30-day Actions artifact and writes the Markdown view to the
-Actions job summary.
+Each run stores Markdown, JSON, CSV, responsive HTML, and machine-readable
+compliance data in a 30-day Actions artifact. Hawk signs every file hash with
+Ed25519 and verifies the bundle before upload.
 
 The separate **Organization health** workflow refreshes this report every day at
 06:17 UTC, even when no dependency update run is scheduled. Pull requests become
@@ -51,6 +51,9 @@ have Renovate configuration. The commit is created with the GitHub App
 installation token, so GitHub attributes it to `cybrense-hawk[bot]`.
 It runs automatically every Monday at 03:47 UTC, before the main dependency
 maintenance workflow, so newly created repositories are discovered as well.
+The onboarding pull request also installs
+`.github/workflows/hawk-canary.yml`. It runs without secrets and without
+persisted checkout credentials on every `renovate/**` branch.
 
 Run onboarding in `dry-run` mode first, then in `apply` mode. Review and merge
 the resulting pull requests. After the bot-authored commit reaches each
@@ -98,6 +101,10 @@ Repository dependency dashboards also accept:
 - `/hawk retry` to start the targeted run again after a failure;
 - `/hawk cancel` to cancel queued or running targeted maintenance; and
 - `/hawk status` to list current dependency pull requests for that repository.
+- `/hawk explain <package>` to summarize matching pull requests, risk score,
+  and breaking-change indicators;
+- `/hawk snooze <package> <days>` to pause one package for 1 to 90 days; and
+- `/hawk unsnooze <package>` to make it eligible on the next run.
 
 The GitHub App webhook accepts that command only on an open
 `Hawk Dependency Dashboard` carrying both `hawk` and `dependencies` labels.
@@ -108,6 +115,9 @@ The commenter must have write, maintain, or admin access to the repository.
 Hawk dispatches an apply run scoped to that repository and replies with the
 workflow link. Repeating the command is safe: Renovate reconciles existing
 branches and pull requests instead of creating duplicate updates.
+Snooze records are App-authored audit comments. Before every run Hawk converts
+active, unexpired records into repository-scoped Renovate rules. Expired or
+unsnoozed records are ignored automatically.
 
 ### Dashboard migration
 
@@ -147,6 +157,7 @@ installation token. The token is revoked automatically after each job.
 - Bot user ID variable: `HAWK_BOT_USER_ID`
 - Client ID variable: `HAWK_CLIENT_ID`
 - Private key secret: `HAWK_PRIVATE_KEY`
+- Compliance signing key secret: `HAWK_REPORT_SIGNING_KEY`
 - Optional Slack webhook secret: `HAWK_SLACK_WEBHOOK`
 
 Never store the private key in a file, issue, pull request, workflow log, or
@@ -168,7 +179,10 @@ maintenance or report generation.
 - Newly published releases wait three days before normal update PRs.
 - Known vulnerability remediation remains prioritized.
 - Major versions require explicit Dependency Dashboard approval.
-- Lockfile maintenance runs monthly and can merge only after checks pass.
+- Pull requests wait for successful dependency-branch checks.
+- Patch, pin, and digest updates receive low-risk queue labels.
+- Minor, major, and vulnerability updates are excluded from guarded merging.
+- The queue additionally requires a clean head SHA and an approving review.
 - GitHub Actions are pinned to immutable commit digests.
 - Pull request volume is capped per hour and per repository.
 
@@ -200,6 +214,32 @@ fixed before an `apply` run.
 
 The central report uses `N/A` when Dependabot alert data is unavailable. This
 does not mean the repository has zero security alerts.
+
+## Weekly digest and compliance verification
+
+**Hawk weekly digest** runs Monday at 07:47 UTC. It opens or updates one weekly
+GitHub issue and retains the signed compliance artifact for 90 days.
+
+To verify an artifact, hash each file listed in
+`compliance-manifest.json`, compare the SHA-256 value, then verify
+`compliance-manifest.sig` with
+`security/hawk-report-signing-public-key.pub`. A missing or invalid signature
+fails the workflow before upload.
+
+## Guarded merge queue
+
+**Hawk guarded merge queue** runs every 15 minutes. A pull request is skipped
+unless all of these are true:
+
+- it is authored by Hawk or uses a `renovate/**` branch;
+- it has `hawk-merge-queue` and `risk:low`;
+- it has no security, moderate, high, or critical risk label;
+- at least one CI signal exists and every signal is green;
+- no reviewer requested changes and one reviewer approved;
+- GitHub reports the exact head SHA as cleanly mergeable.
+
+Skipped reasons are written to the Actions job summary. Manual runs default to
+`dry-run`; scheduled runs use `apply`.
 
 ## Monitoring and recovery
 

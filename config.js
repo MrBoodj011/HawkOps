@@ -5,7 +5,27 @@ const actionPreset = "/github-action/config-source/default.json";
 const presetPath = fs.existsSync(actionPreset)
   ? actionPreset
   : path.join(__dirname, "default.json");
-const { $schema, ...sharedPreset } = require(presetPath);
+const { $schema, packageRules: presetRules = [], ...sharedPreset } = require(presetPath);
+const runtimePolicyPath = path.join(
+  path.dirname(presetPath),
+  ".reports",
+  "runtime-policy.json"
+);
+let runtimeRules = [];
+if (fs.existsSync(runtimePolicyPath)) {
+  const policy = JSON.parse(fs.readFileSync(runtimePolicyPath, "utf8"));
+  if (policy.version !== 1 || !Array.isArray(policy.packageRules)) {
+    throw new Error("Invalid Hawk runtime policy.");
+  }
+  runtimeRules = policy.packageRules.filter(
+    (rule) =>
+      rule?.enabled === false &&
+      Array.isArray(rule.matchRepositories) &&
+      rule.matchRepositories.length === 1 &&
+      Array.isArray(rule.matchPackageNames) &&
+      rule.matchPackageNames.length === 1
+  );
+}
 
 const repositories = (process.env.RENOVATE_REPOSITORIES || "")
   .split(",")
@@ -39,5 +59,6 @@ module.exports = {
   onboardingConfig: {
     extends: ["config:recommended"]
   },
-  ...sharedPreset
+  ...sharedPreset,
+  packageRules: [...presetRules, ...runtimeRules]
 };

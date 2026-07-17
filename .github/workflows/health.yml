@@ -68,6 +68,11 @@ jobs:
           SLACK_WEBHOOK_URL: ${{ secrets.HAWK_SLACK_WEBHOOK || secrets.CYBRENSE_MAINTAINER_SLACK_WEBHOOK }}
           STALE_PR_DAYS: "14"
 
+      - name: Sign and verify compliance bundle
+        run: node scripts/sign-report.mjs
+        env:
+          HAWK_REPORT_SIGNING_KEY: ${{ secrets.HAWK_REPORT_SIGNING_KEY }}
+
       - name: Upload health report
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

@@ -16,7 +16,7 @@
   "dependencyDashboard": true,
   "dependencyDashboardAutoclose": true,
   "dependencyDashboardTitle": "Hawk Dependency Dashboard",
-  "dependencyDashboardHeader": "Managed by [Hawk](https://github.com/apps/cybrense-hawk). Review pending dependency updates below; major versions require explicit dashboard approval.",
+  "dependencyDashboardHeader": "Managed by [Hawk](https://github.com/apps/cybrense-hawk). Review pending updates below. Commands: `/hawk apply`, `/hawk status`, `/hawk explain <package>`, `/hawk snooze <package> <days>`, and `/hawk unsnooze <package>`.",
   "dependencyDashboardLabels": [
     "dependencies",
     "hawk"
@@ -30,12 +30,16 @@
   "branchConcurrentLimit": 5,
   "minimumReleaseAge": "3 days",
   "internalChecksFilter": "strict",
+  "prCreation": "status-success",
   "rebaseWhen": "behind-base-branch",
   "rangeStrategy": "auto",
   "semanticCommits": "enabled",
+  "assigneesFromCodeOwners": true,
+  "assigneesSampleSize": 1,
   "reviewersFromCodeOwners": true,
+  "reviewersSampleSize": 2,
   "prBodyNotes": [
-    "Managed by [Hawk](https://github.com/apps/cybrense-hawk). Low-risk automerge is permitted only after repository checks pass."
+    "Managed by [Hawk](https://github.com/apps/cybrense-hawk). Guarded merging is limited to approved low-risk updates after all repository checks pass."
   ],
   "major": {
     "dependencyDashboardApproval": true
@@ -44,21 +48,33 @@
     "enabled": true,
     "schedule": [
       "before 5am on the first day of the month"
-    ],
-    "automerge": true,
-    "automergeType": "pr",
-    "platformAutomerge": true
+    ]
   },
   "packageRules": [
     {
-      "description": "Group non-major application dependencies",
+      "description": "Classify patch, pin, and digest updates as guarded low risk",
       "matchUpdateTypes": [
-        "minor",
         "patch",
         "pin",
         "digest"
       ],
-      "groupName": "non-major dependencies"
+      "groupName": "low-risk dependencies",
+      "addLabels": [
+        "risk:low",
+        "risk-score:20",
+        "hawk-merge-queue"
+      ]
+    },
+    {
+      "description": "Classify minor updates as moderate risk",
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "groupName": "minor dependencies",
+      "addLabels": [
+        "risk:moderate",
+        "risk-score:50"
+      ]
     },
     {
       "description": "Group Docker image updates",
@@ -84,17 +100,25 @@
       "matchUpdateTypes": [
         "digest"
       ],
-      "groupName": "GitHub Actions digests",
-      "automerge": true,
-      "automergeType": "pr",
-      "platformAutomerge": true
+      "groupName": "GitHub Actions digests"
     },
     {
       "description": "Keep major updates behind explicit dashboard approval",
       "matchUpdateTypes": [
         "major"
       ],
-      "dependencyDashboardApproval": true
+      "dependencyDashboardApproval": true,
+      "addLabels": [
+        "risk:high",
+        "risk-score:80"
+      ]
     }
-  ]
+  ],
+  "vulnerabilityAlerts": {
+    "addLabels": [
+      "security",
+      "risk:critical",
+      "risk-score:95"
+    ]
+  }
 }

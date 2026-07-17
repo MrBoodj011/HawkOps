@@ -41,6 +41,8 @@ jobs:
           install -d -m 0700 "$RUNNER_TEMP/hawk-payload/secrets"
           install -m 0644 scripts/webhook.mjs \
             "$RUNNER_TEMP/hawk-payload/scripts/webhook.mjs"
+          install -m 0644 scripts/dependency-intelligence.mjs \
+            "$RUNNER_TEMP/hawk-payload/scripts/dependency-intelligence.mjs"
           install -m 0644 deploy/hawk-webhook.service \
             "$RUNNER_TEMP/hawk-payload/deploy/hawk-webhook.service"
           install -m 0644 deploy/nginx-hawk-webhook.conf \

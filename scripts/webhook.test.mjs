@@ -40,9 +40,126 @@ test("parseWebhookCommand accepts only exact documented dashboard commands", () 
   assert.deepEqual(parseWebhookCommand("/hawk retry"), { name: "retry" });
   assert.deepEqual(parseWebhookCommand("/hawk cancel"), { name: "cancel" });
   assert.deepEqual(parseWebhookCommand("/hawk status"), { name: "status" });
+  assert.deepEqual(parseWebhookCommand("/hawk explain @scope/package"), {
+    name: "explain",
+    packageName: "@scope/package"
+  });
+  assert.deepEqual(parseWebhookCommand("/hawk snooze react 14"), {
+    days: 14,
+    name: "snooze",
+    packageName: "react"
+  });
+  assert.deepEqual(parseWebhookCommand("/hawk unsnooze react"), {
+    name: "unsnooze",
+    packageName: "react"
+  });
   assert.equal(parseWebhookCommand("/hawk apply now"), null);
+  assert.equal(parseWebhookCommand("/hawk snooze react 365"), null);
   assert.equal(parseWebhookCommand("/cybrense apply"), null);
   assert.equal(parseWebhookCommand("hello"), null);
+});
+
+test("processWebhookApply explains a package from open dependency pull requests", async () => {
+  const { privateKey } = crypto.generateKeyPairSync("rsa", {
+    modulusLength: 2048
+  });
+  const calls = [];
+  const fetchImplementation = async (url, options) => {
+    calls.push({ options, url });
+    const isTargetToken = url.includes("/app/installations/123/access_tokens");
+    const isPermission = url.endsWith(
+      "/repos/Cybrense-IT-Services/example/collaborators/maintainer/permission"
+    );
+    const isPulls = url.includes("/pulls?state=open");
+    const result = isTargetToken
+      ? { token: "target-token" }
+      : isPermission
+        ? { permission: "write" }
+        : isPulls
+          ? [
+              {
+                body: "Major update with breaking changes.",
+                html_url: "https://github.com/Cybrense-IT-Services/example/pull/2",
+                labels: [{ name: "risk-score:80" }],
+                number: 2,
+                title: "chore(deps): update eslint to v10"
+              }
+            ]
+          : { id: 1 };
+    return {
+      ok: true,
+      status: isTargetToken ? 201 : 200,
+      text: async () => JSON.stringify(result)
+    };
+  };
+
+  const result = await processWebhookApply({
+    appId: 4323504,
+    fetchImplementation,
+    payload: payload({
+      comment: {
+        author_association: "MEMBER",
+        body: "/hawk explain eslint",
+        user: { login: "maintainer" }
+      }
+    }),
+    privateKey
+  });
+
+  assert.deepEqual(result, {
+    packageName: "eslint",
+    status: "package-explained",
+    targetRepository: "Cybrense-IT-Services/example"
+  });
+  const comment = calls.find((call) =>
+    call.url.endsWith("/issues/3/comments")
+  );
+  assert.match(JSON.parse(comment.options.body).body, /high \(80\/100\)/);
+});
+
+test("processWebhookApply records an auditable package snooze", async () => {
+  const { privateKey } = crypto.generateKeyPairSync("rsa", {
+    modulusLength: 2048
+  });
+  const calls = [];
+  const fetchImplementation = async (url, options) => {
+    calls.push({ options, url });
+    const isTargetToken = url.includes("/app/installations/123/access_tokens");
+    const isPermission = url.endsWith(
+      "/repos/Cybrense-IT-Services/example/collaborators/maintainer/permission"
+    );
+    const result = isTargetToken
+      ? { token: "target-token" }
+      : isPermission
+        ? { permission: "maintain" }
+        : { id: 1 };
+    return {
+      ok: true,
+      status: isTargetToken ? 201 : 200,
+      text: async () => JSON.stringify(result)
+    };
+  };
+
+  const result = await processWebhookApply({
+    appId: 4323504,
+    fetchImplementation,
+    payload: payload({
+      comment: {
+        author_association: "MEMBER",
+        body: "/hawk snooze react 7",
+        user: { login: "maintainer" }
+      }
+    }),
+    privateKey
+  });
+
+  assert.equal(result.status, "package-snoozed");
+  const comment = calls.find((call) =>
+    call.url.endsWith("/issues/3/comments")
+  );
+  const body = JSON.parse(comment.options.body).body;
+  assert.match(body, /Hawk snoozed `react`/);
+  assert.match(body, /<!-- hawk-snooze:/);
 });
 
 test("verifyWebhookSignature validates the exact request bytes", () => {

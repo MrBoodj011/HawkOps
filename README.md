@@ -109,13 +109,13 @@ The GitHub issue and report artifacts include:
 | Dependency maintenance | npm, Docker, GitHub Actions, lockfiles, and every ecosystem supported by Renovate |
 | Repository discovery | Automatic coverage of active, non-fork organization repositories |
 | Update policy | Grouped patch/minor updates, approval-gated majors, and a three-day release stability window |
-| Guarded automerge | Monthly lockfiles and immutable GitHub Action digests only after checks pass |
+| Guarded merge queue | Low-risk updates only after canary/CI checks pass and a reviewer approves |
 | Security | Vulnerability prioritization, severity counts, remediation SLAs, and explicit unknown visibility |
 | Governance | Branch protection, CI, CODEOWNERS, security policy, license, contribution guide, and central policy checks |
-| Supply chain | Immutable Action digests, SPDX SBOM inventory, and unclassified-license reporting |
-| Reporting | Central GitHub issue, Actions summary, downloadable HTML, Markdown, JSON, CSV, and optional Slack alerts |
-| Onboarding | Bot-authored pull requests that connect repositories to the shared policy |
-| ChatOps | Permission-checked apply, retry, cancel, and status commands from trusted dashboards |
+| Supply chain | Immutable Action digests, isolated canaries, SPDX SBOM inventory, and unclassified-license reporting |
+| Reporting | Daily health issue, weekly digest, signed compliance bundle, HTML, Markdown, JSON, CSV, and optional Slack alerts |
+| Onboarding | Bot-authored pull requests that connect repositories to the policy and install the secret-free canary |
+| ChatOps | Permission-checked apply, retry, cancel, status, explain, snooze, and unsnooze commands |
 | Authentication | Scoped, short-lived GitHub App installation tokens |
 | Operations | Installation audits, production monitoring, failure alerts, and signed end-to-end verification |
 | Releases | Automated version, changelog, tag, and release pull requests |
@@ -173,6 +173,8 @@ flowchart LR
 | `onboard.yml` | Monday 03:47 UTC or manual | Open bot-authored policy onboarding pull requests | Dry run or explicit apply |
 | `renovate.yml` | Monday 04:17 UTC or manual | Discover repositories and maintain dependencies | Dry run or explicit apply |
 | `health.yml` | Daily 06:17 UTC or manual | Refresh organization health and governance intelligence | Central report issue only |
+| `weekly-digest.yml` | Monday 07:47 UTC or manual | Publish the weekly digest and signed compliance bundle | Weekly report issue only |
+| `merge-queue.yml` | Every 15 minutes or manual | Merge approved, green, low-risk updates | Guarded squash merge only |
 | `chatops.yml` | Trusted issue comment | Dispatch approved operational workflows | Exact commands only |
 | `monitor.yml` | Every 15 minutes | Verify the production Hawk service | Alert on failure |
 | `installation-audit.yml` | Daily or manual | Audit App installations and permissions | Report and alert |
@@ -289,6 +291,9 @@ maintainer from an issue comment in this repository.
 | `/hawk retry` | Re-runs approved updates after a failed targeted run |
 | `/hawk cancel` | Cancels queued or running targeted maintenance |
 | `/hawk status` on a repository dashboard | Lists that repository's active update state |
+| `/hawk explain <package>` | Explains available PR evidence, breaking-change signals, and risk score |
+| `/hawk snooze <package> <days>` | Pauses one package for 1 to 90 days with an auditable expiry |
+| `/hawk unsnooze <package>` | Removes the package pause for the next run |
 | `/hawk help` | Lists the accepted commands |
 
 The parser accepts only the documented command grammar. It verifies the exact
@@ -321,6 +326,8 @@ Each health run stores the same audit in several formats:
 | `health.md` | Portable human-readable report |
 | `health.json` | Integrations and programmatic processing |
 | `health.csv` | Spreadsheet analysis and audits |
+| `compliance.json` | Dependencies, licences, SBOM, CodeQL, secret-scanning, and canary coverage |
+| `compliance-manifest.json` + `.sig` | Ed25519-signed hashes for every file in the bundle |
 
 Add `HAWK_SLACK_WEBHOOK` as an optional Actions secret to enable
 Slack. Healthy runs remain quiet. Notifications are sent only for high-risk
@@ -339,7 +346,9 @@ alerts, and pull requests.
 | Major updates | Dependency Dashboard approval required |
 | Normal update grouping | Patch, minor, pin, and digest |
 | Global automerge | Disabled |
-| Guarded automerge | Monthly lockfiles and pinned Action digests after passing checks |
+| Pull request creation | Only after dependency branch checks succeed |
+| Guarded merge queue | `risk:low` + passing checks + clean merge + approved review |
+| Security / elevated-risk updates | Never entered into the automatic merge queue |
 | Pull request stale threshold | 14 days |
 | Critical security SLA | 24 hours |
 | High security SLA | 72 hours |
@@ -432,10 +441,15 @@ private keys.
 - Write workflows support dry-run or explicit apply modes.
 - Major dependency updates require human approval.
 - Global automerge is disabled.
+- Dependency branches run in an isolated, secret-free canary before PR creation.
+- Guarded merging requires low-risk labels, green checks, a clean head SHA, and
+  an approving review; security and elevated-risk updates are refused.
 - ChatOps uses exact commands and trusted author associations.
 - The public webhook exposes only signed commands and a minimal health route.
 - Target inspection and central report publication use different tokens.
 - Unavailable security visibility is reported as `N/A`, never as zero.
+- Every health and weekly compliance artifact is signed with Ed25519 and
+  verified before upload.
 - Credential and permission changes require maintainer review.
 
 Report vulnerabilities through the repository's private
@@ -446,10 +460,10 @@ Read [SECURITY.md](SECURITY.md) before reporting.
 ## Roadmap
 
 The current platform includes GitHub-only operations, multi-organization
-isolation, a signed command webhook, monitoring, and installation auditing.
-Planned work focuses on repository-side SBOM generation, policy profiles,
-external ticket routing, deployment canaries, telemetry, and signed compliance
-exports.
+isolation, signed commands, package explain/snooze controls, isolated
+dependency canaries, weekly digests, signed compliance bundles, guarded merges,
+monitoring, and installation auditing. Planned work focuses on deeper package
+reputation, richer policy profiles, and external ticket routing.
 
 Only tested and live-verified capabilities are documented as available. See
 [docs/ROADMAP.md](docs/ROADMAP.md) for delivery rules and the complete roadmap.

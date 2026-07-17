@@ -15,7 +15,8 @@ import {
   parseNextLink,
   scoreGovernance,
   shouldNotifySlack,
-  summarize
+  summarize,
+  weeklyReportTitle
 } from "./report.mjs";
 
 const repositories = [
@@ -27,9 +28,12 @@ const repositories = [
       branchProtection: true,
       ci: true,
       codeowners: true,
+      codeql: true,
       contributing: false,
+      canary: true,
       dependencyPolicy: true,
       license: true,
+      secretScanning: true,
       securityPolicy: false
     },
     inspectionError: null,
@@ -61,9 +65,12 @@ const repositories = [
       branchProtection: true,
       ci: true,
       codeowners: true,
+      codeql: false,
       contributing: true,
+      canary: false,
       dependencyPolicy: true,
       license: true,
+      secretScanning: null,
       securityPolicy: true
     },
     name: "beta",
@@ -96,6 +103,8 @@ test("summarize counts repository health data", () => {
     failedUpdatePulls: 1,
     governanceAttention: 0,
     governanceScore: 90,
+    canaryRepositories: 1,
+    codeqlRepositories: 1,
     highRiskRepositories: 1,
     highSecurityAlerts: 1,
     inspectionErrors: 0,
@@ -107,12 +116,21 @@ test("summarize counts repository health data", () => {
     criticalSecurityAlerts: 0,
     overdueSecurityAlerts: 0,
     securityAlerts: 1,
+    secretScanningRepositories: 1,
+    secretScanningUnknown: 1,
     securityUnknown: 1,
     sbomRepositories: 1,
     staleUpdatePulls: 1,
     trackedPackages: 20,
     unknownPackageLicenses: 2
   });
+});
+
+test("weeklyReportTitle uses an ISO week identifier", () => {
+  assert.equal(
+    weeklyReportTitle(new Date("2026-07-17T12:00:00.000Z")),
+    "Hawk Weekly Dependency Digest - 2026-W29"
+  );
 });
 
 test("buildMarkdown creates the central GitHub health report", () => {

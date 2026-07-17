@@ -23,6 +23,7 @@ tar -xzf - -C "${temporary_directory}"
 
 for required_file in \
   "scripts/webhook.mjs" \
+  "scripts/dependency-intelligence.mjs" \
   "deploy/hawk-webhook.service" \
   "deploy/nginx-hawk-webhook.conf" \
   "deploy/install-webhook.sh" \
@@ -87,6 +88,9 @@ rmdir "${app_dir}/site/assets" "${app_dir}/site" \
 install -o root -g root -m 0644 \
   "${temporary_directory}/scripts/webhook.mjs" \
   "${app_dir}/scripts/webhook.mjs"
+install -o root -g root -m 0644 \
+  "${temporary_directory}/scripts/dependency-intelligence.mjs" \
+  "${app_dir}/scripts/dependency-intelligence.mjs"
 install -o hawk-webhook -g hawk-webhook -m 0400 \
   "${temporary_directory}/secrets/private-key.pem" \
   "${config_dir}/private-key.pem"

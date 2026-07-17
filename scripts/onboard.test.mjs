@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   GitHubClient,
+  createCanaryWorkflow,
   createConfig,
   selectRepositories
 } from "./onboard.mjs";
@@ -13,6 +14,15 @@ test("createConfig uses the Cybrense preset for the primary organization", () =>
     description: ["Managed by Hawk dependency automation"],
     extends: ["github>Cybrense-IT-Services/Hawk"]
   });
+});
+
+test("createCanaryWorkflow is isolated, secret-free, and branch-scoped", () => {
+  const workflow = createCanaryWorkflow();
+  assert.match(workflow, /branches:\n\s+- "renovate\/\*\*"/);
+  assert.match(workflow, /permissions:\n\s+contents: read/);
+  assert.match(workflow, /persist-credentials: false/);
+  assert.match(workflow, /--ignore-scripts/);
+  assert.doesNotMatch(workflow, /\$\{\{\s*secrets\./);
 });
 
 test("createConfig is self-contained for external organizations", () => {

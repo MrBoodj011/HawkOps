@@ -2,7 +2,8 @@ import fs from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
 const DEFAULT_ORGANIZATION = "Cybrense-IT-Services";
-const DEFAULT_BRANCH = "hawk/onboarding";
+const DEFAULT_BRANCH = "hawk/onboarding-v2";
+const CANARY_PATH = ".github/workflows/hawk-canary.yml";
 const CONFIG_PATHS = [
   "renovate.json",
   "renovate.json5",
@@ -23,6 +24,76 @@ export function createConfig(organization, presetRepository = "") {
     extends: preset ? [`github>${preset}`] : ["config:recommended"]
   };
   return `${JSON.stringify(config, null, 2)}\n`;
+}
+
+export function createCanaryWorkflow() {
+  return `name: Hawk dependency canary
+
+on:
+  push:
+    branches:
+      - "renovate/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hawk-canary-\${{ github.repository }}-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-canary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout dependency branch without credentials
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "20"
+
+      - name: Validate dependency resolution in the isolated runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          checked=0
+
+          if [[ -f package-lock.json || -f npm-shrinkwrap.json ]]; then
+            npm ci --ignore-scripts --no-audit --no-fund
+            checked=1
+          elif [[ -f pnpm-lock.yaml ]]; then
+            corepack enable
+            pnpm install --frozen-lockfile --ignore-scripts
+            checked=1
+          elif [[ -f yarn.lock ]]; then
+            corepack enable
+            if [[ -f .yarnrc.yml ]]; then
+              yarn install --immutable --mode=skip-builds
+            else
+              yarn install --frozen-lockfile --ignore-scripts
+            fi
+            checked=1
+          fi
+
+          if [[ -f requirements.txt ]]; then
+            python -m pip install --dry-run --disable-pip-version-check -r requirements.txt
+            checked=1
+          fi
+
+          if [[ -f composer.lock ]] && command -v composer >/dev/null 2>&1; then
+            composer install --dry-run --no-interaction --no-plugins --no-scripts
+            checked=1
+          fi
+
+          if [[ "\${checked}" -eq 0 ]]; then
+            echo "No supported lockfile was found; repository CI remains authoritative."
+          fi
+`;
 }
 
 export function selectRepositories(repositories, organization) {
@@ -103,6 +174,17 @@ async function findExistingConfig(client, organization, repository, ref) {
   return null;
 }
 
+async function findFile(client, organization, repository, filePath, ref) {
+  const encodedPath = filePath
+    .split("/")
+    .map((part) => encodeURIComponent(part))
+    .join("/");
+  return client.request(
+    `/repos/${encodeURIComponent(organization)}/${encodeURIComponent(repository)}/contents/${encodedPath}?ref=${encodeURIComponent(ref)}`,
+    { allowNotFound: true }
+  );
+}
+
 async function findOpenPullRequest(client, organization, repository, branch) {
   const pulls = await client.request(
     `/repos/${encodeURIComponent(organization)}/${encodeURIComponent(repository)}/pulls?state=open&head=${encodeURIComponent(`${organization}:${branch}`)}`
@@ -140,12 +222,24 @@ async function onboardRepository(client, options) {
     repository.name,
     repository.default_branch
   );
+  const existingCanary = await findFile(
+    client,
+    organization,
+    repository.name,
+    CANARY_PATH,
+    repository.default_branch
+  );
+  const expectedCanary = createCanaryWorkflow();
+  const canaryCurrent =
+    existingCanary &&
+    Buffer.from(existingCanary.content || "", "base64").toString() ===
+      expectedCanary;
 
-  if (existingConfig) {
+  if (existingConfig && canaryCurrent) {
     return {
       repository: repository.full_name,
       status: "already-configured",
-      detail: existingConfig
+      detail: `${existingConfig}, ${CANARY_PATH}`
     };
   }
 
@@ -155,19 +249,15 @@ async function onboardRepository(client, options) {
     repository.name,
     branch
   );
-  if (existingPull) {
-    return {
-      repository: repository.full_name,
-      status: "pull-request-open",
-      detail: existingPull.html_url
-    };
-  }
-
   if (mode === "dry-run") {
+    const missing = [
+      ...(!existingConfig ? ["renovate.json"] : []),
+      ...(!canaryCurrent ? [CANARY_PATH] : [])
+    ];
     return {
       repository: repository.full_name,
-      status: "would-create",
-      detail: "renovate.json"
+      status: existingPull ? "would-update-pull-request" : "would-create",
+      detail: missing.join(", ")
     };
   }
 
@@ -208,6 +298,43 @@ async function onboardRepository(client, options) {
     );
   }
 
+  const branchCanary = await findFile(
+    client,
+    organization,
+    repository.name,
+    CANARY_PATH,
+    branch
+  );
+  const branchCanaryCurrent =
+    branchCanary &&
+    Buffer.from(branchCanary.content || "", "base64").toString() ===
+      expectedCanary;
+  if (!branchCanaryCurrent) {
+    const encodedCanaryPath = CANARY_PATH.split("/")
+      .map((part) => encodeURIComponent(part))
+      .join("/");
+    await client.request(
+      `/repos/${encodedOwner}/${encodedRepository}/contents/${encodedCanaryPath}`,
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          message: "ci: add Hawk dependency canary",
+          content: Buffer.from(expectedCanary).toString("base64"),
+          branch,
+          ...(branchCanary?.sha ? { sha: branchCanary.sha } : {})
+        })
+      }
+    );
+  }
+
+  if (existingPull) {
+    return {
+      repository: repository.full_name,
+      status: "pull-request-updated",
+      detail: existingPull.html_url
+    };
+  }
+
   const pull = await client.request(
     `/repos/${encodedOwner}/${encodedRepository}/pulls`,
     {
@@ -225,6 +352,7 @@ async function onboardRepository(client, options) {
             ? "- Uses the configured organization Renovate preset."
             : "- Uses a self-contained recommended Renovate policy.",
           "- Keeps dependency updates and security remediation consistent.",
+          "- Tests dependency branches in an isolated, secret-free canary before a pull request is opened.",
           "- Commits are authored by the Hawk GitHub App.",
           "",
           "No application code is changed."

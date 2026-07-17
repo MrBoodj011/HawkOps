@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  assessDependencyPull,
+  buildDependencyExplanation,
+  createSnoozeRecord,
+  decodeSnoozeMarkers,
+  encodeSnoozeMarker,
+  parseDashboardCommand,
+  resolveActiveSnoozes
+} from "./dependency-intelligence.mjs";
+
+test("parseDashboardCommand accepts strict explain and snooze commands", () => {
+  assert.deepEqual(parseDashboardCommand("/hawk explain @scope/package"), {
+    name: "explain",
+    packageName: "@scope/package"
+  });
+  assert.deepEqual(parseDashboardCommand("/hawk snooze react 14"), {
+    days: 14,
+    name: "snooze",
+    packageName: "react"
+  });
+  assert.deepEqual(parseDashboardCommand("/hawk unsnooze ghcr.io/org/app"), {
+    name: "unsnooze",
+    packageName: "ghcr.io/org/app"
+  });
+  assert.equal(parseDashboardCommand("/hawk snooze react 0"), null);
+  assert.equal(parseDashboardCommand("/hawk snooze react 91"), null);
+  assert.equal(parseDashboardCommand("/hawk explain ../../secret"), null);
+  assert.equal(parseDashboardCommand("/hawk explain react extra"), null);
+});
+
+test("assessDependencyPull honors labels and detects major risk", () => {
+  assert.deepEqual(
+    assessDependencyPull({
+      labels: [{ name: "risk-score:20" }, { name: "risk-score:95" }],
+      title: "fix(deps): patch vulnerable package"
+    }),
+    { level: "critical", score: 95 }
+  );
+  assert.deepEqual(
+    assessDependencyPull({
+      labels: [{ name: "risk-score:20" }],
+      title: "chore(deps): update react"
+    }),
+    { level: "low", score: 20 }
+  );
+  assert.deepEqual(
+    assessDependencyPull({
+      labels: [],
+      title: "chore(deps): update dependency eslint to v10 (major)"
+    }),
+    { level: "high", score: 85 }
+  );
+});
+
+test("buildDependencyExplanation reports evidence without inventing safety", () => {
+  const body = buildDependencyExplanation({
+    packageName: "eslint",
+    pulls: [
+      {
+        body: "This is a major update with migration required.",
+        html_url: "https://github.com/example/repo/pull/4",
+        labels: [{ name: "risk-score:80" }],
+        number: 4,
+        title: "chore(deps): update dependency eslint to v10"
+      }
+    ]
+  });
+  assert.match(body, /high \(80\/100\)/);
+  assert.match(body, /Breaking-change indicators: \*\*detected\*\*/);
+  assert.match(body, /pull\/4/);
+
+  const missing = buildDependencyExplanation({
+    dashboardBody: "- [ ] update react",
+    packageName: "react"
+  });
+  assert.match(missing, /listed on the Dependency Dashboard/);
+  assert.match(missing, /No breaking-change claim/);
+});
+
+test("snooze markers are auditable, reversible, and expiry-aware", () => {
+  const first = createSnoozeRecord({
+    actor: "maintainer",
+    createdAt: "2026-07-01T00:00:00.000Z",
+    days: 14,
+    packageName: "react"
+  });
+  const marker = encodeSnoozeMarker(first);
+  assert.deepEqual(decodeSnoozeMarkers(marker), [first]);
+  assert.deepEqual(
+    resolveActiveSnoozes([{ body: marker }], Date.parse("2026-07-05T00:00:00Z")),
+    [first]
+  );
+  assert.deepEqual(
+    resolveActiveSnoozes([{ body: marker }], Date.parse("2026-07-16T00:00:00Z")),
+    []
+  );
+
+  const undo = createSnoozeRecord({
+    active: false,
+    actor: "maintainer",
+    createdAt: "2026-07-02T00:00:00.000Z",
+    packageName: "react"
+  });
+  assert.deepEqual(
+    resolveActiveSnoozes(
+      [{ body: marker }, { body: encodeSnoozeMarker(undo) }],
+      Date.parse("2026-07-05T00:00:00Z")
+    ),
+    []
+  );
+});

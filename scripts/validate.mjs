@@ -39,7 +39,9 @@ for (const file of [
   ".github/workflows/validate.yml",
   ".github/workflows/installation-audit.yml",
   ".github/workflows/monitor.yml",
+  ".github/workflows/merge-queue.yml",
   ".github/workflows/release.yml",
+  ".github/workflows/weekly-digest.yml",
   ".github/repository-settings.json",
   ".release-please-manifest.json",
   "assets/hawk.png",
@@ -66,18 +68,27 @@ for (const file of [
   "scripts/chatops.test.mjs",
   "scripts/configure-webhook.mjs",
   "scripts/configure-webhook.test.mjs",
+  "scripts/dependency-intelligence.mjs",
+  "scripts/dependency-intelligence.test.mjs",
   "scripts/e2e-apply.mjs",
   "scripts/e2e-apply.test.mjs",
   "scripts/migrate-dashboards.mjs",
   "scripts/migrate-dashboards.test.mjs",
+  "scripts/merge-queue.mjs",
+  "scripts/merge-queue.test.mjs",
   "scripts/onboard.mjs",
   "scripts/onboard.test.mjs",
   "scripts/report.mjs",
   "scripts/report.test.mjs",
   "scripts/repository-settings.mjs",
   "scripts/repository-settings.test.mjs",
+  "scripts/runtime-policy.mjs",
+  "scripts/runtime-policy.test.mjs",
+  "scripts/sign-report.mjs",
+  "scripts/sign-report.test.mjs",
   "scripts/webhook.mjs",
   "scripts/webhook.test.mjs",
+  "security/hawk-report-signing-public-key.pub",
   "release-please-config.json"
 ]) {
   requireFile(file);
@@ -126,6 +137,17 @@ if (preset.minimumReleaseAge !== "3 days") {
 if (preset.internalChecksFilter !== "strict") {
   failures.push("default.json: release-age checks must remain strict");
 }
+if (preset.prCreation !== "status-success") {
+  failures.push(
+    "default.json: dependency pull requests must wait for successful branch checks"
+  );
+}
+if (
+  preset.assigneesFromCodeOwners !== true ||
+  preset.reviewersFromCodeOwners !== true
+) {
+  failures.push("default.json: dependency ownership must follow CODEOWNERS");
+}
 if (preset.dependencyDashboardAutoclose !== true) {
   failures.push("default.json: resolved dependency dashboards must close automatically");
 }
@@ -144,11 +166,10 @@ if (
     "default.json: package automerge must remain limited to GitHub Action digest updates"
   );
 }
-if (
-  preset.lockFileMaintenance?.automerge !== true ||
-  preset.lockFileMaintenance?.automergeType !== "pr"
-) {
-  failures.push("default.json: lockfile automerge must use reviewed pull requests");
+if (preset.lockFileMaintenance?.automerge === true) {
+  failures.push(
+    "default.json: lockfile maintenance must not bypass the guarded merge queue"
+  );
 }
 if (
   !preset.dependencyDashboardLabels?.includes("dependencies") ||
@@ -158,6 +179,30 @@ if (
 }
 if (!preset.extends?.some((entry) => entry.includes("enableVulnerabilityAlerts"))) {
   failures.push("default.json: vulnerability alert remediation must be enabled");
+}
+const lowRiskRule = preset.packageRules?.find((rule) =>
+  rule.addLabels?.includes("hawk-merge-queue")
+);
+if (
+  !lowRiskRule?.addLabels?.includes("risk:low") ||
+  !lowRiskRule?.addLabels?.includes("risk-score:20") ||
+  lowRiskRule.matchUpdateTypes?.includes("major")
+) {
+  failures.push(
+    "default.json: only explicitly classified low-risk updates may enter the guarded merge queue"
+  );
+}
+const majorRule = preset.packageRules?.find((rule) =>
+  rule.matchUpdateTypes?.includes("major")
+);
+if (
+  !majorRule?.addLabels?.includes("risk:high") ||
+  majorRule.dependencyDashboardApproval !== true
+) {
+  failures.push("default.json: major updates must be high risk and approval-gated");
+}
+if (!preset.vulnerabilityAlerts?.addLabels?.includes("risk:critical")) {
+  failures.push("default.json: vulnerability remediation must be critical risk");
 }
 
 requireText(
@@ -226,9 +271,19 @@ requireText(
   "webhook deployments must update the signed GitHub App delivery configuration"
 );
 requireText(
+  ".github/workflows/deploy-webhook.yml",
+  "scripts/dependency-intelligence.mjs",
+  "webhook deployments must bundle the dependency command engine"
+);
+requireText(
   "deploy/install-webhook.sh",
   "nginx -t",
   "webhook deployment must validate Nginx before reload"
+);
+requireText(
+  "deploy/install-webhook.sh",
+  "scripts/dependency-intelligence.mjs",
+  "webhook installation must deploy the dependency command engine"
 );
 requireText(
   ".github/workflows/chatops.yml",
@@ -246,9 +301,79 @@ requireText(
   "repository onboarding must create pull requests"
 );
 requireText(
+  ".github/workflows/onboard.yml",
+  "permission-workflows: write",
+  "repository onboarding must be able to install the canary workflow"
+);
+requireText(
+  "scripts/onboard.mjs",
+  ".github/workflows/hawk-canary.yml",
+  "repository onboarding must install the isolated dependency canary"
+);
+requireText(
+  "scripts/onboard.mjs",
+  "persist-credentials: false",
+  "the dependency canary must not persist repository credentials"
+);
+requireText(
   ".github/workflows/renovate.yml",
   "node scripts/migrate-dashboards.mjs",
   "legacy dashboard approvals must be migrated before Renovate runs"
+);
+requireText(
+  ".github/workflows/renovate.yml",
+  "node scripts/runtime-policy.mjs",
+  "Hawk must apply auditable snoozes before each Renovate run"
+);
+requireText(
+  ".github/workflows/renovate.yml",
+  "node scripts/sign-report.mjs",
+  "dependency runs must sign and verify their compliance bundle"
+);
+requireText(
+  ".github/workflows/health.yml",
+  "node scripts/sign-report.mjs",
+  "health runs must sign and verify their compliance bundle"
+);
+requireText(
+  ".github/workflows/weekly-digest.yml",
+  "REPORT_ISSUE_MODE: weekly",
+  "the weekly digest must publish a dedicated GitHub issue"
+);
+requireText(
+  ".github/workflows/weekly-digest.yml",
+  "retention-days: 90",
+  "signed weekly compliance bundles must have an explicit retention period"
+);
+requireText(
+  ".github/workflows/merge-queue.yml",
+  'HAWK_MERGE_REQUIRE_APPROVAL: "true"',
+  "the guarded merge queue must require an approving review"
+);
+requireText(
+  "scripts/merge-queue.mjs",
+  "no CI status signal exists",
+  "the guarded merge queue must refuse pull requests without CI evidence"
+);
+requireText(
+  "scripts/merge-queue.mjs",
+  'labels.has("security")',
+  "the guarded merge queue must exclude security updates"
+);
+requireText(
+  "scripts/webhook.mjs",
+  "createSnoozeRecord",
+  "dashboard snoozes must be written as auditable Hawk records"
+);
+requireText(
+  "scripts/webhook.mjs",
+  "buildDependencyExplanation",
+  "dashboard explain commands must use the tested risk engine"
+);
+requireText(
+  "scripts/report.mjs",
+  '"compliance.json"',
+  "organization reports must include machine-readable compliance coverage"
 );
 requireText(
   ".github/workflows/renovate.yml",

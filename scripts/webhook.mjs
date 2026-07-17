@@ -2,6 +2,13 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import http from "node:http";
 import { pathToFileURL } from "node:url";
+import {
+  buildDependencyExplanation,
+  createSnoozeRecord,
+  encodeSnoozeMarker,
+  parseDashboardCommand,
+  resolveActiveSnoozes
+} from "./dependency-intelligence.mjs";
 
 const apiVersion = "2022-11-28";
 const defaultOrganization = "Cybrense-IT-Services";
@@ -54,10 +61,7 @@ export function verifyWebhookSignature(secret, body, signature = "") {
 }
 
 export function parseWebhookCommand(body = "") {
-  const match = String(body)
-    .trim()
-    .match(/^\/hawk\s+(apply|cancel|retry|status)\s*$/i);
-  return match ? { name: match[1].toLowerCase() } : null;
+  return parseDashboardCommand(body);
 }
 
 function dashboardLabels(issue) {
@@ -148,6 +152,20 @@ class GitHubClient {
     }
     return typeof response.json === "function" ? response.json() : null;
   }
+
+  async paginate(endpoint) {
+    const values = [];
+    for (let page = 1; ; page += 1) {
+      const separator = endpoint.includes("?") ? "&" : "?";
+      const current = await this.request(
+        `${endpoint}${separator}per_page=100&page=${page}`
+      );
+      values.push(...current);
+      if (current.length < 100) {
+        return values;
+      }
+    }
+  }
 }
 
 async function createScopedInstallationToken({
@@ -222,11 +240,14 @@ async function addIssueComment(client, repository, issueNumber, body) {
   );
 }
 
-async function statusMessage(client, repository) {
+async function statusMessage(client, repository, issueNumber) {
   const encoded = encodeRepository(repository);
-  const [metadata, pulls] = await Promise.all([
+  const [metadata, pulls, comments] = await Promise.all([
     client.request(`/repos/${encoded}`),
-    client.request(`/repos/${encoded}/pulls?state=open&per_page=100`)
+    client.paginate(`/repos/${encoded}/pulls?state=open`),
+    client.paginate(
+      `/repos/${encoded}/issues/${encodeURIComponent(issueNumber)}/comments`
+    )
   ]);
   const updatePulls = pulls.filter(
     (pull) =>
@@ -239,6 +260,11 @@ async function statusMessage(client, repository) {
     `- Repository: [${repository}](${metadata.html_url})`,
     `- Default branch: \`${metadata.default_branch}\``,
     `- Open dependency update PRs: **${updatePulls.length}**`,
+    `- Active package snoozes: **${resolveActiveSnoozes(
+      comments.filter(
+        (comment) => comment.user?.login === "cybrense-hawk[bot]"
+      )
+    ).length}**`,
     "",
     updatePulls.length
       ? updatePulls
@@ -246,6 +272,41 @@ async function statusMessage(client, repository) {
           .map((pull) => `- [#${pull.number} ${pull.title}](${pull.html_url})`)
           .join("\n")
       : "No dependency update pull request is currently open."
+  ].join("\n");
+}
+
+async function explainPackage(client, repository, issue, packageName) {
+  const pulls = await client.paginate(
+    `/repos/${encodeRepository(repository)}/pulls?state=open`
+  );
+  return buildDependencyExplanation({
+    dashboardBody: issue.body || "",
+    packageName,
+    pulls
+  });
+}
+
+function snoozeMessage(command, actor, now = new Date()) {
+  const active = command.name === "snooze";
+  const record = createSnoozeRecord({
+    active,
+    actor,
+    createdAt: now.toISOString(),
+    days: command.days,
+    packageName: command.packageName
+  });
+  return [
+    active
+      ? `## Hawk snoozed \`${command.packageName}\``
+      : `## Hawk resumed \`${command.packageName}\``,
+    "",
+    active
+      ? `Updates for this package are paused until **${record.until.slice(0, 10)} UTC**.`
+      : "The package is no longer snoozed and will be eligible on the next Hawk run.",
+    "",
+    `Requested by @${actor}.`,
+    "",
+    encodeSnoozeMarker(record)
   ].join("\n");
 }
 
@@ -289,7 +350,11 @@ export async function processWebhookCommand({
   }
 
   if (command.name === "status") {
-    const body = await statusMessage(targetClient, targetRepository);
+    const body = await statusMessage(
+      targetClient,
+      targetRepository,
+      payload.issue.number
+    );
     await addIssueComment(
       targetClient,
       targetRepository,
@@ -297,6 +362,40 @@ export async function processWebhookCommand({
       body
     );
     return { status: "repository-status", targetRepository };
+  }
+
+  if (command.name === "explain") {
+    const body = await explainPackage(
+      targetClient,
+      targetRepository,
+      payload.issue,
+      command.packageName
+    );
+    await addIssueComment(
+      targetClient,
+      targetRepository,
+      payload.issue.number,
+      body
+    );
+    return {
+      packageName: command.packageName,
+      status: "package-explained",
+      targetRepository
+    };
+  }
+
+  if (command.name === "snooze" || command.name === "unsnooze") {
+    await addIssueComment(
+      targetClient,
+      targetRepository,
+      payload.issue.number,
+      snoozeMessage(command, payload.comment.user.login)
+    );
+    return {
+      packageName: command.packageName,
+      status: command.name === "snooze" ? "package-snoozed" : "package-resumed",
+      targetRepository
+    };
   }
 
   const maintainerClient = await createMaintainerClient({

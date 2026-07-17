@@ -73,6 +73,9 @@ function helpMessage() {
     "- `/hawk retry` - rerun checked updates after a failed targeted run.",
     "- `/hawk cancel` - cancel queued or running targeted maintenance.",
     "- `/hawk status` - show the current repository maintenance state.",
+    "- `/hawk explain <package>` - explain update risk from a repository Dependency Dashboard.",
+    "- `/hawk snooze <package> <days>` - pause one package for 1 to 90 days from a repository Dashboard.",
+    "- `/hawk unsnooze <package>` - resume a snoozed package from a repository Dashboard.",
     "- `/hawk help` - show this command list.",
     "",
     "Commands are restricted to organization members and repository collaborators."

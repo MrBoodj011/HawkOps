@@ -1,0 +1,64 @@
+name: Hawk guarded merge queue
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      organization:
+        description: GitHub organization owning the repositories
+        required: true
+        default: Cybrense-IT-Services
+        type: string
+      mode:
+        description: Merge queue mode
+        required: true
+        default: dry-run
+        type: choice
+        options:
+          - dry-run
+          - apply
+      repositories:
+        description: Optional comma-separated repositories (owner/name)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hawk-guarded-merge-queue-${{ inputs.organization || 'Cybrense-IT-Services' }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: ${{ vars.HAWK_CLIENT_ID != '' || vars.CYBRENSE_MAINTAINER_CLIENT_ID != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Hawk
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Create short-lived GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.HAWK_CLIENT_ID || vars.CYBRENSE_MAINTAINER_CLIENT_ID }}
+          private-key: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
+          owner: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          permission-checks: read
+          permission-contents: write
+          permission-metadata: read
+          permission-pull-requests: write
+          permission-statuses: read
+
+      - name: Process guarded merge queue
+        run: node scripts/merge-queue.mjs
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          HAWK_BOT_LOGIN: cybrense-hawk[bot]
+          HAWK_MERGE_REQUIRE_APPROVAL: "true"
+          HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          HAWK_REPOSITORIES: ${{ inputs.repositories || '' }}
+          RUN_MODE: ${{ github.event_name == 'schedule' && 'apply' || inputs.mode }}

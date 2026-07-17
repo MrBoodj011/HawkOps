@@ -89,6 +89,14 @@ jobs:
           HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
           HAWK_REPOSITORIES: ${{ inputs.repositories || '' }}
 
+      - name: Build auditable runtime policy
+        run: node scripts/runtime-policy.mjs
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          HAWK_BOT_LOGIN: cybrense-hawk[bot]
+          HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          HAWK_REPOSITORIES: ${{ inputs.repositories || '' }}
+
       - name: Run Hawk
         id: renovate
         uses: renovatebot/github-action@22e0a16091fc706b04affe6ae53d5e3358ac4023 # v46.1.19
@@ -119,6 +127,12 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           REPORT_PUBLISH_ISSUE: ${{ github.event_name == 'schedule' || inputs.mode == 'apply' }}
           SLACK_WEBHOOK_URL: ${{ secrets.HAWK_SLACK_WEBHOOK || secrets.CYBRENSE_MAINTAINER_SLACK_WEBHOOK }}
+
+      - name: Sign and verify compliance bundle
+        if: ${{ always() && hashFiles('reports/health.json') != '' }}
+        run: node scripts/sign-report.mjs
+        env:
+          HAWK_REPORT_SIGNING_KEY: ${{ secrets.HAWK_REPORT_SIGNING_KEY }}
 
       - name: Upload health report
         if: ${{ always() && hashFiles('reports/health.json') != '' }}
