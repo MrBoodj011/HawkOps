@@ -83,6 +83,16 @@ requireText(
 );
 requireText(
   ".github/workflows/renovate.yml",
+  "CYBRENSE_MAINTAINER_CLIENT_ID",
+  "Client ID must come from GitHub Actions variables"
+);
+requireText(
+  ".github/workflows/renovate.yml",
+  "${{ github.workspace }}:/github-action/config-source:ro",
+  "the shared preset must be mounted read-only for Renovate"
+);
+requireText(
+  ".github/workflows/renovate.yml",
   "permission-pull-requests: write",
   "the short-lived token must be able to manage dependency pull requests"
 );

@@ -155,6 +155,17 @@ const server = http.createServer(async (request, response) => {
       );
       runGh(
         [
+          "variable",
+          "set",
+          "CYBRENSE_MAINTAINER_CLIENT_ID",
+          "--repo",
+          repository,
+          "--body",
+          app.client_id
+        ]
+      );
+      runGh(
+        [
           "secret",
           "set",
           "CYBRENSE_MAINTAINER_PRIVATE_KEY",

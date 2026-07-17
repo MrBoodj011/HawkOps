@@ -1,4 +1,11 @@
-const { $schema, ...sharedPreset } = require("./default.json");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const actionPreset = "/github-action/config-source/default.json";
+const presetPath = fs.existsSync(actionPreset)
+  ? actionPreset
+  : path.join(__dirname, "default.json");
+const { $schema, ...sharedPreset } = require(presetPath);
 
 const repositories = (process.env.RENOVATE_REPOSITORIES || "")
   .split(",")
