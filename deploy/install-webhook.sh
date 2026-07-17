@@ -72,6 +72,10 @@ if ! id hawk-webhook >/dev/null 2>&1; then
     hawk-webhook
 fi
 
+if [[ -L "${app_dir}/site" ]]; then
+  unlink "${app_dir}/site"
+fi
+
 install -d -o root -g root -m 0755 "${app_dir}"
 install -d -o root -g root -m 0755 "${app_dir}/scripts"
 install -d -o root -g root -m 0755 "${app_dir}/site"

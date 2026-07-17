@@ -561,10 +561,10 @@ export function createWebhookServer({
         } catch {
           staticSite = "missing";
         }
-        sendJson(response, 200, {
+        sendJson(response, staticSite === "ready" ? 200 : 503, {
           service: "hawk-platform",
           staticSite,
-          status: "ok"
+          status: staticSite === "ready" ? "ok" : "degraded"
         });
         return;
       }
