@@ -60,7 +60,7 @@ jobs:
             printf 'HAWK_DASHBOARD_TOKEN=%s\n' "$DASHBOARD_TOKEN"
             printf 'HAWK_ALLOWED_ORGANIZATIONS=Cybrense-IT-Services\n'
             printf 'HAWK_DASHBOARD_HISTORY_PATH=/var/lib/cybrense-hawk/dashboard-history.json\n'
-            printf 'HAWK_SITE_ROOT=/opt/cybrense-hawk/site\n'
+            printf 'HAWK_SITE_ROOT=/var/lib/cybrense-hawk/site\n'
             printf 'HAWK_WEBHOOK_HOST=127.0.0.1\n'
             printf 'HAWK_WEBHOOK_PORT=8790\n'
           } > "$RUNNER_TEMP/hawk-payload/secrets/webhook.env"

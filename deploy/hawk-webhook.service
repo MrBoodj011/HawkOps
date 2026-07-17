@@ -18,7 +18,7 @@ PrivateTmp=true
 ProtectHome=true
 ProtectSystem=strict
 StateDirectory=cybrense-hawk
-StateDirectoryMode=0700
+StateDirectoryMode=0750
 
 [Install]
 WantedBy=multi-user.target

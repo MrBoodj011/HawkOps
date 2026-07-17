@@ -5,6 +5,8 @@ umask 077
 
 app_dir="/opt/cybrense-hawk"
 config_dir="/etc/cybrense-hawk"
+state_dir="/var/lib/cybrense-hawk"
+site_dir="${state_dir}/site"
 service_file="/etc/systemd/system/hawk-webhook.service"
 snippet_file="/etc/nginx/snippets/hawk-webhook.conf"
 site_file="/etc/nginx/sites-available/mail.cybrense.com"
@@ -58,7 +60,7 @@ if ! grep -Eq '^HAWK_DASHBOARD_TOKEN=.+$' \
   echo "The dashboard snapshot token is missing." >&2
   exit 1
 fi
-if ! grep -Fq 'HAWK_SITE_ROOT=/opt/cybrense-hawk/site' \
+if ! grep -Fq 'HAWK_SITE_ROOT=/var/lib/cybrense-hawk/site' \
   "${temporary_directory}/secrets/webhook.env"; then
   echo "The Hawk static site root is missing." >&2
   exit 1
@@ -76,14 +78,15 @@ if [[ -L "${app_dir}" ]]; then
   systemctl stop hawk-webhook.service >/dev/null 2>&1 || true
   unlink "${app_dir}"
 fi
-if [[ -L "${app_dir}/site" ]]; then
-  unlink "${app_dir}/site"
+if [[ -L "${site_dir}" ]]; then
+  unlink "${site_dir}"
 fi
 
 install -d -o root -g root -m 0755 "${app_dir}"
 install -d -o root -g root -m 0755 "${app_dir}/scripts"
-install -d -o root -g root -m 0755 "${app_dir}/site"
-install -d -o root -g root -m 0755 "${app_dir}/site/assets"
+install -d -o hawk-webhook -g hawk-webhook -m 0750 "${state_dir}"
+install -d -o hawk-webhook -g hawk-webhook -m 0750 "${site_dir}"
+install -d -o hawk-webhook -g hawk-webhook -m 0750 "${site_dir}/assets"
 install -d -o root -g root -m 0755 "${config_dir}"
 install -o root -g root -m 0644 \
   "${temporary_directory}/scripts/webhook.mjs" \
@@ -91,9 +94,11 @@ install -o root -g root -m 0644 \
 find "${temporary_directory}/site" -type f -print0 |
   while IFS= read -r -d '' source_file; do
     relative_path="${source_file#"${temporary_directory}/site/"}"
-    destination="${app_dir}/site/${relative_path}"
-    install -d -o root -g root -m 0755 "$(dirname "${destination}")"
-    install -o root -g root -m 0644 "${source_file}" "${destination}"
+    destination="${site_dir}/${relative_path}"
+    install -d -o hawk-webhook -g hawk-webhook -m 0750 \
+      "$(dirname "${destination}")"
+    install -o hawk-webhook -g hawk-webhook -m 0644 \
+      "${source_file}" "${destination}"
   done
 
 for static_file in \
@@ -106,7 +111,7 @@ for static_file in \
   "assets/hawk.png" \
   "assets/hero.png"
 do
-  if [[ ! -r "${app_dir}/site/${static_file}" ]]; then
+  if [[ ! -r "${site_dir}/${static_file}" ]]; then
     echo "Deployed static file is not readable: ${static_file}" >&2
     exit 1
   fi
