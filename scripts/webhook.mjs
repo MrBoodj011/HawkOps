@@ -717,6 +717,9 @@ export async function main() {
       process.env.HAWK_DASHBOARD_HISTORY_PATH ||
       "/var/lib/cybrense-hawk/dashboard-history.json",
     privateKey,
+    siteRoot:
+      process.env.HAWK_SITE_ROOT ||
+      path.resolve(import.meta.dirname, "..", "site"),
     webhookSecret
   });
   server.listen(port, host, () => {

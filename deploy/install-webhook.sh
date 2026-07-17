@@ -58,6 +58,11 @@ if ! grep -Eq '^HAWK_DASHBOARD_TOKEN=.+$' \
   echo "The dashboard snapshot token is missing." >&2
   exit 1
 fi
+if ! grep -Fq 'HAWK_SITE_ROOT=/opt/cybrense-hawk/site' \
+  "${temporary_directory}/secrets/webhook.env"; then
+  echo "The Hawk static site root is missing." >&2
+  exit 1
+fi
 
 if ! id hawk-webhook >/dev/null 2>&1; then
   useradd \

@@ -7,6 +7,7 @@ import test from "node:test";
 
 import {
   createAppJwt,
+  createWebhookServer,
   dashboardPayload,
   isTrustedApplyEvent,
   parseWebhookCommand,
@@ -335,4 +336,38 @@ test("dashboard history is isolated by organization", () => {
   assert.equal(result.current.repositories[0].name, "private-app");
   assert.equal(result.history.length, 1);
   assert.equal(result.history[0].organization, "Example");
+});
+
+test("platform server serves the landing page, dashboard, and assets", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "hawk-static-"));
+  const server = createWebhookServer({
+    allowedOrganizations: ["Cybrense-IT-Services"],
+    appId: "4323504",
+    dashboardToken: "dashboard-token",
+    historyPath: path.join(directory, "history.json"),
+    privateKey: "unused",
+    siteRoot: path.resolve("site"),
+    webhookSecret: "webhook-secret"
+  });
+
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  try {
+    const landing = await fetch(`http://127.0.0.1:${port}/`);
+    const dashboard = await fetch(`http://127.0.0.1:${port}/dashboard`);
+    const stylesheet = await fetch(`http://127.0.0.1:${port}/styles.css`);
+
+    assert.equal(landing.status, 200);
+    assert.match(await landing.text(), /Hawk by Cybrense/);
+    assert.equal(dashboard.status, 200);
+    assert.match(await dashboard.text(), /Organization health/);
+    assert.match(
+      stylesheet.headers.get("content-type"),
+      /^text\/css/
+    );
+  } finally {
+    await new Promise((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve()))
+    );
+  }
 });
