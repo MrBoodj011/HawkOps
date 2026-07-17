@@ -91,6 +91,29 @@ association and repository, dispatches workflows with the repository token,
 and publishes replies through the short-lived Hawk App token. The legacy
 `/cybrense` prefix remains available during migration.
 
+Repository dependency dashboards also accept:
+
+- `/hawk apply` to process the updates currently approved with dashboard
+  checkboxes.
+
+The GitHub App webhook accepts that command only on an open
+`Hawk Dependency Dashboard` carrying both `hawk` and `dependencies` labels.
+The commenter must have write, maintain, or admin access to the repository.
+Hawk dispatches an apply run scoped to that repository and replies with the
+workflow link. Repeating the command is safe: Renovate reconciles existing
+branches and pull requests instead of creating duplicate updates.
+
+### Webhook operations
+
+- Health endpoint: `https://mail.cybrense.com/hawk/health`
+- Webhook endpoint: `https://mail.cybrense.com/hawk/webhooks/github`
+- Service status: `systemctl status hawk-webhook`
+- Service logs: `journalctl -u hawk-webhook`
+
+Rotate the webhook secret independently from the GitHub App private key.
+GitHub signs every delivery with HMAC SHA-256; unsigned or invalid payloads
+receive HTTP 401 and are never processed.
+
 ## Credentials
 
 The workflow exchanges the GitHub App private key for a short-lived

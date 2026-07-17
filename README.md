@@ -284,12 +284,18 @@ maintainer from an issue comment in this repository.
 | `/hawk status` | Returns the central dashboard and workflow links |
 | `/hawk health` | Dispatches a fresh organization health audit |
 | `/hawk onboard dry-run` | Inspects onboarding coverage without repository writes |
+| `/hawk apply` | Runs approved updates from a repository dependency dashboard |
 | `/hawk help` | Lists the accepted commands |
 
 The parser accepts only the documented command grammar. It verifies the exact
 repository and the comment author's GitHub association before dispatching a
 workflow. Workflow dispatch and App-authored replies use separate scoped
 tokens.
+
+`/hawk apply` is handled by the signed GitHub App webhook. It works only on an
+official open Hawk dependency dashboard, requires repository write access, and
+targets the repository containing that dashboard. Check the updates you want,
+post `/hawk apply`, and follow the workflow link in Hawk's reply.
 
 ## Reports and notifications
 

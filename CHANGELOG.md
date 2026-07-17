@@ -4,6 +4,25 @@ All notable Hawk changes are documented here.
 
 ## Unreleased
 
+## 1.4.0 - 2026-07-17
+
+### Added
+
+- Added `/hawk apply` directly on repository dependency dashboards.
+- Added a signed GitHub App webhook service that dispatches a targeted Hawk
+  apply run and confirms the request in the dashboard.
+- Added hardened systemd and Nginx deployment templates for the webhook.
+
+### Security
+
+- Verify every webhook with its HMAC SHA-256 signature.
+- Accept apply commands only on the official open Hawk dashboard with the
+  expected labels.
+- Require the commenter to have write, maintain, or admin access to the target
+  repository.
+- Scope the short-lived installation token to the target repository and the
+  private Hawk repository.
+
 ## 1.3.1 - 2026-07-17
 
 ### Fixed

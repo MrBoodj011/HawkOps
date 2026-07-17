@@ -7,6 +7,9 @@ const port = Number(process.env.CYBRENSE_APP_SETUP_PORT || 8765);
 const repository = "Cybrense-IT-Services/Hawk";
 const state = crypto.randomBytes(32).toString("hex");
 const baseUrl = `http://${host}:${port}`;
+const webhookUrl =
+  process.env.HAWK_WEBHOOK_URL ||
+  "https://mail.cybrense.com/hawk/webhooks/github";
 
 const manifest = {
   name: "Cybrense Hawk",
@@ -14,12 +17,13 @@ const manifest = {
   description:
     "Hawk: security-conscious dependency maintenance for Cybrense repositories.",
   hook_attributes: {
-    url: `https://github.com/${repository}`,
-    active: false
+    url: webhookUrl,
+    active: true
   },
   redirect_url: `${baseUrl}/callback`,
   public: false,
   default_permissions: {
+    actions: "write",
     administration: "read",
     checks: "write",
     contents: "write",
@@ -31,7 +35,7 @@ const manifest = {
     vulnerability_alerts: "read",
     workflows: "write"
   },
-  default_events: []
+  default_events: ["issue_comment"]
 };
 
 function escapeHtml(value) {

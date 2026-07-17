@@ -32,6 +32,8 @@ for (const file of [
   "CHANGELOG.md",
   "config.js",
   "default.json",
+  "deploy/hawk-webhook.service",
+  "deploy/nginx-hawk-webhook.conf",
   "docs/MIGRATION.md",
   "docs/OPERATIONS.md",
   "docs/ROADMAP.md",
@@ -47,7 +49,9 @@ for (const file of [
   "scripts/onboard.mjs",
   "scripts/onboard.test.mjs",
   "scripts/report.mjs",
-  "scripts/report.test.mjs"
+  "scripts/report.test.mjs",
+  "scripts/webhook.mjs",
+  "scripts/webhook.test.mjs"
 ]) {
   requireFile(file);
 }
@@ -209,6 +213,31 @@ requireText(
   "scripts/register-github-app.mjs",
   'administration: "read"',
   "new GitHub Apps must receive read-only branch protection visibility"
+);
+requireText(
+  "scripts/register-github-app.mjs",
+  'actions: "write"',
+  "new GitHub Apps must be able to dispatch approved dependency updates"
+);
+requireText(
+  "scripts/register-github-app.mjs",
+  'default_events: ["issue_comment"]',
+  "new GitHub Apps must subscribe to dashboard commands"
+);
+requireText(
+  "scripts/webhook.mjs",
+  "verifyWebhookSignature",
+  "dashboard commands must verify the GitHub webhook signature"
+);
+requireText(
+  "scripts/webhook.mjs",
+  'actions: "write"',
+  "dashboard commands must use an installation token scoped to workflow dispatch"
+);
+requireText(
+  "scripts/webhook.mjs",
+  '["admin", "maintain", "write"]',
+  "dashboard apply commands must require repository write access"
 );
 requireText(
   "scripts/report.mjs",
