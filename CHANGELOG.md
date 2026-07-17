@@ -4,6 +4,15 @@ All notable Hawk changes are documented here.
 
 ## Unreleased
 
+## 1.5.0 - 2026-07-17
+
+### Added
+
+- Added a migration-only GitHub Actions workflow that upgrades legacy
+  dashboards across the organization without running dependency updates.
+- Added an optional repository filter and an Actions job summary for targeted
+  or organization-wide migration audits.
+
 ## 1.4.1 - 2026-07-17
 
 ### Fixed

@@ -301,6 +301,10 @@ Exact legacy `Cybrense Maintainer Dashboard` issues remain supported during
 migration. The targeted run renames and relabels them as Hawk dashboards before
 processing the selected updates.
 
+Administrators can also run **Migrate Hawk dashboards** to upgrade every legacy
+dashboard without launching dependency updates. Checked approvals are preserved
+and duplicate legacy dashboards are merged safely.
+
 ## Reports and notifications
 
 Each health run stores the same audit in several formats:

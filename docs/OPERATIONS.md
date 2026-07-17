@@ -106,6 +106,22 @@ Hawk dispatches an apply run scoped to that repository and replies with the
 workflow link. Repeating the command is safe: Renovate reconciles existing
 branches and pull requests instead of creating duplicate updates.
 
+### Dashboard migration
+
+Run the **Migrate Hawk dashboards** workflow to update legacy dashboards
+without launching Renovate or creating dependency pull requests. With an empty
+repository input, Hawk scans every active non-fork repository in the
+organization. A comma-separated repository list limits the migration to those
+targets.
+
+The migration:
+
+- renames the exact legacy dashboard and replaces its legacy label;
+- preserves checked dependency approvals;
+- merges approvals into an existing Hawk dashboard when both versions exist;
+- closes only the redundant legacy dashboard; and
+- publishes a migration audit in the Actions job summary.
+
 ### Webhook operations
 
 - Health endpoint: `https://mail.cybrense.com/hawk/health`
