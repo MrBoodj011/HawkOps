@@ -392,7 +392,7 @@ async function main() {
     runUrl
   });
   const summary = summarize(inspected);
-  const reportDirectory = path.resolve(process.cwd(), ".reports");
+  const reportDirectory = path.resolve(process.cwd(), "reports");
 
   fs.mkdirSync(reportDirectory, { recursive: true });
   fs.writeFileSync(path.join(reportDirectory, "health.md"), markdown);
