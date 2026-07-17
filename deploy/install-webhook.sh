@@ -115,6 +115,10 @@ do
     echo "Deployed static file is not readable: ${static_file}" >&2
     exit 1
   fi
+  if ! runuser -u hawk-webhook -- test -r "${site_dir}/${static_file}"; then
+    echo "Service user cannot read deployed static file: ${static_file}" >&2
+    exit 1
+  fi
 done
 install -o hawk-webhook -g hawk-webhook -m 0400 \
   "${temporary_directory}/secrets/private-key.pem" \

@@ -563,6 +563,9 @@ export function createWebhookServer({
         }
         sendJson(response, staticSite === "ready" ? 200 : 503, {
           service: "hawk-platform",
+          staticSiteConfigured:
+            path.resolve(siteRoot) ===
+            path.resolve("/var/lib/cybrense-hawk/site"),
           staticSite,
           status: staticSite === "ready" ? "ok" : "degraded"
         });
