@@ -10,3 +10,4 @@ logs/
 *.pfx
 coverage/
 
+.reports/

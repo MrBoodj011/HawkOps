@@ -24,6 +24,11 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Install locked dependencies
+        run: npm ci
+
       - name: Validate bot configuration
         run: npm run check
 
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=high

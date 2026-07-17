@@ -30,7 +30,9 @@ for (const file of [
   "LICENSE",
   "README.md",
   "SECURITY.md",
-  "scripts/register-github-app.mjs"
+  "scripts/register-github-app.mjs",
+  "scripts/report.mjs",
+  "scripts/report.test.mjs"
 ]) {
   requireFile(file);
 }
@@ -67,6 +69,36 @@ if (config.automerge === true || preset.automerge === true) {
 }
 if (preset.major?.dependencyDashboardApproval !== true) {
   failures.push("default.json: major updates must require dashboard approval");
+}
+if (preset.minimumReleaseAge !== "3 days") {
+  failures.push("default.json: new releases must pass the three-day stability window");
+}
+if (preset.internalChecksFilter !== "strict") {
+  failures.push("default.json: release-age checks must remain strict");
+}
+if (preset.dependencyDashboardAutoclose !== true) {
+  failures.push("default.json: resolved dependency dashboards must close automatically");
+}
+if (!preset.extends?.includes("helpers:pinGitHubActionDigests")) {
+  failures.push("default.json: GitHub Actions must be pinned to immutable digests");
+}
+const automergeRules = preset.packageRules?.filter((rule) => rule.automerge === true) || [];
+if (
+  automergeRules.some(
+    (rule) =>
+      !rule.matchManagers?.includes("github-actions") ||
+      !rule.matchUpdateTypes?.every((type) => type === "digest")
+  )
+) {
+  failures.push(
+    "default.json: package automerge must remain limited to GitHub Action digest updates"
+  );
+}
+if (
+  preset.lockFileMaintenance?.automerge !== true ||
+  preset.lockFileMaintenance?.automergeType !== "pr"
+) {
+  failures.push("default.json: lockfile automerge must use reviewed pull requests");
 }
 if (
   !preset.dependencyDashboardLabels?.includes("dependencies") ||
@@ -113,12 +145,31 @@ requireText(
   "cybrense-maintainer[bot]@users.noreply.github.com",
   "bot commits must use the GitHub App identity"
 );
+requireText(
+  ".github/workflows/renovate.yml",
+  "node scripts/report.mjs",
+  "every run must generate the organization health report"
+);
+requireText(
+  ".github/workflows/renovate.yml",
+  "CYBRENSE_MAINTAINER_SLACK_WEBHOOK",
+  "Slack reporting must remain available through an optional secret"
+);
+requireText(
+  ".github/workflows/renovate.yml",
+  "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+  "health report artifacts must use the pinned upload action"
+);
 
 const workflow = fs.readFileSync(
   path.join(root, ".github/workflows/renovate.yml"),
   "utf8"
 );
-if (/^\s+repositories:\s*$/m.test(workflow)) {
+const tokenStep =
+  workflow.match(
+    /- name: Create short-lived GitHub App token[\s\S]*?(?=\n\s{6}- name:|\s*$)/
+  )?.[0] || "";
+if (/^\s+repositories:\s*$/m.test(tokenStep)) {
   failures.push(
     ".github/workflows/renovate.yml: token must cover every repository in the app installation"
   );

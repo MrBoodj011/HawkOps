@@ -6,6 +6,7 @@
   ],
   "extends": [
     "config:recommended",
+    "helpers:pinGitHubActionDigests",
     ":enableVulnerabilityAlertsWithAdditionalLabel(security)"
   ],
   "timezone": "Africa/Casablanca",
@@ -13,6 +14,7 @@
     "before 6am on Monday"
   ],
   "dependencyDashboard": true,
+  "dependencyDashboardAutoclose": true,
   "dependencyDashboardTitle": "Cybrense Maintainer Dashboard",
   "dependencyDashboardHeader": "Managed by [Cybrense Maintainer](https://github.com/apps/cybrense-maintainer). Review pending dependency updates below; major versions require explicit dashboard approval.",
   "dependencyDashboardLabels": [
@@ -26,8 +28,15 @@
   "prHourlyLimit": 2,
   "prConcurrentLimit": 5,
   "branchConcurrentLimit": 5,
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
   "rebaseWhen": "behind-base-branch",
   "rangeStrategy": "auto",
+  "semanticCommits": "enabled",
+  "reviewersFromCodeOwners": true,
+  "prBodyNotes": [
+    "Managed by [Cybrense Maintainer](https://github.com/apps/cybrense-maintainer). Low-risk automerge is permitted only after repository checks pass."
+  ],
   "major": {
     "dependencyDashboardApproval": true
   },
@@ -35,16 +44,21 @@
     "enabled": true,
     "schedule": [
       "before 5am on the first day of the month"
-    ]
+    ],
+    "automerge": true,
+    "automergeType": "pr",
+    "platformAutomerge": true
   },
   "packageRules": [
     {
-      "description": "Group GitHub Actions updates",
-      "matchManagers": [
-        "github-actions"
+      "description": "Group non-major application dependencies",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "digest"
       ],
-      "groupName": "GitHub Actions",
-      "semanticCommitType": "ci"
+      "groupName": "non-major dependencies"
     },
     {
       "description": "Group Docker image updates",
@@ -55,14 +69,32 @@
       "semanticCommitType": "build"
     },
     {
-      "description": "Group non-major application dependencies",
+      "description": "Group GitHub Actions updates",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "groupName": "GitHub Actions",
+      "semanticCommitType": "ci"
+    },
+    {
+      "description": "Automerge pinned GitHub Action digest refreshes after checks pass",
+      "matchManagers": [
+        "github-actions"
+      ],
       "matchUpdateTypes": [
-        "minor",
-        "patch",
-        "pin",
         "digest"
       ],
-      "groupName": "non-major dependencies"
+      "groupName": "GitHub Actions digests",
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": true
+    },
+    {
+      "description": "Keep major updates behind explicit dashboard approval",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true
     }
   ]
 }

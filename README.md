@@ -8,6 +8,28 @@
   Branded, security-conscious dependency automation for Cybrense repositories.
 </p>
 
+<p align="center">
+  <a href="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/validate.yml">
+    <img src="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/validate.yml/badge.svg" alt="Validate">
+  </a>
+  <a href="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/renovate.yml">
+    <img src="https://github.com/Cybrense-IT-Services/cybrense-maintainer/actions/workflows/renovate.yml/badge.svg" alt="Maintainer">
+  </a>
+</p>
+
+## At a glance
+
+| Capability | Policy |
+| --- | --- |
+| Repository coverage | All active, non-fork Cybrense repositories |
+| Normal schedule | Monday at 04:17 UTC |
+| Major updates | Explicit Dependency Dashboard approval |
+| Low-risk automerge | Lockfiles and pinned Action digests, only after checks pass |
+| Release stability | Three-day minimum release age |
+| Security remediation | Vulnerability alerts prioritized |
+| Authentication | Short-lived GitHub App installation token |
+| Reporting | Central health issue, Actions summary, JSON artifact, optional Slack |
+
 ## What it does
 
 Cybrense Maintainer is a private, organization-owned GitHub App powered by the
@@ -20,9 +42,36 @@ requests under the `cybrense-maintainer[bot]` identity.
 - Opens grouped pull requests for patch, minor, pin, and digest updates.
 - Requires Dependency Dashboard approval before opening major-update PRs.
 - Prioritizes known vulnerability remediation.
-- Never auto-merges globally.
+- Pins GitHub Actions to immutable commit digests.
+- Auto-merges only guarded low-risk updates after repository checks pass.
+- Waits three days before accepting newly published package releases.
+- Produces one central organization health report after every apply run.
 - Uses short-lived GitHub App installation tokens.
 - Runs on a controlled schedule or through a manual dry run.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["Schedule or manual run"] --> B["Short-lived GitHub App token"]
+    B --> C["Renovate scans Cybrense repositories"]
+    C --> D["Dashboard approvals and dependency PRs"]
+    D --> E["Repository CI and human review"]
+    C --> F["Central organization health report"]
+    F --> G["GitHub Issue, Actions summary, JSON artifact"]
+    F --> H["Optional Slack notification"]
+```
+
+## Central health dashboard
+
+Apply runs create or update a single **Cybrense Organization Dependency
+Health** issue in this repository. It lists every managed repository, its
+Dependency Dashboard, open maintainer pull requests, visible Dependabot alerts,
+and any inspection errors.
+
+Open the [organization health reports](https://github.com/Cybrense-IT-Services/cybrense-maintainer/issues?q=is%3Aissue+label%3Amaintenance-report)
+or download the JSON/Markdown report artifact from the corresponding Actions
+run.
 
 ## Safety model
 
@@ -33,12 +82,17 @@ Actions secret and is exchanged for a short-lived installation token at runtime.
 No credentials belong in this repository. The validation workflow rejects
 tracked private-key file formats and guards the critical safety policy.
 
+Automerge is not globally enabled. It is restricted to monthly lockfile
+maintenance and immutable GitHub Action digest refreshes. Renovate still
+requires repository checks to pass.
+
 ## Configuration
 
 - `config.js` contains self-hosted Renovate settings and the organization boundary.
 - `default.json` contains the reusable Cybrense dependency policy.
 - `.github/workflows/renovate.yml` authenticates and runs the bot.
 - `.github/workflows/validate.yml` checks every configuration change.
+- `scripts/report.mjs` generates the central organization health report.
 
 See [the setup guide](docs/SETUP.md) for GitHub App registration, installation,
 and secret configuration. See the [operations runbook](docs/OPERATIONS.md) for
@@ -49,6 +103,9 @@ scheduled runs, manual verification, credential rotation, and emergency stops.
 ```bash
 npm run check
 ```
+
+The check validates the safety policy, required workflow controls, and report
+rendering tests.
 
 For a read-only Renovate simulation:
 
@@ -76,6 +133,9 @@ repositories.
 
 Set `RENOVATE_REPOSITORIES` to a comma-separated list only for a scoped manual
 test. Start major policy changes with a manual dry run.
+
+The manual workflow also exposes a `repositories` input for scoped GitHub-hosted
+tests and a `log_level` input for troubleshooting.
 
 ## License
 

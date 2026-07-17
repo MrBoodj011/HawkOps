@@ -9,7 +9,21 @@ can access in `Cybrense-IT-Services`.
 Each managed repository has a **Cybrense Maintainer Dashboard** issue. Use the
 dashboard to review pending updates and approve major versions. Patch, minor,
 pin, and digest updates are grouped to keep pull request volume manageable.
-Global auto-merge is disabled.
+Global auto-merge is disabled. Only monthly lockfile maintenance and immutable
+GitHub Action digest refreshes may auto-merge, and only after repository checks
+pass.
+
+Every apply run also creates or updates **Cybrense Organization Dependency
+Health** in the bot repository. This central report contains:
+
+- every managed repository and its dashboard link;
+- open pull requests created by Cybrense Maintainer;
+- visible open Dependabot alert counts;
+- repository inspection errors;
+- the source workflow run and generation time.
+
+Each run stores the same report as Markdown and JSON in a 30-day Actions
+artifact and writes it to the Actions job summary.
 
 New organization repositories are discovered automatically because the GitHub
 App installation has access to all current and future repositories. The
@@ -24,7 +38,11 @@ Open the **Cybrense Maintainer** workflow in this repository and select
   coverage. It reads every repository but creates no issues, branches, or pull
   requests.
 - Use `apply` only after a successful dry run. It may create or update dependency
-  dashboards, branches, and pull requests.
+  dashboards, branches, pull requests, and the central health report.
+
+Use the optional `repositories` input to target a comma-separated repository
+list such as `Cybrense-IT-Services/CBS_Mail`. Leave it blank for organization
+coverage. Set `log_level` to `debug` only while troubleshooting.
 
 The workflow must finish with the same number of repositories started and
 finished, and no `ERROR` or `FATAL` log entries.
@@ -37,9 +55,28 @@ installation token. The token is revoked automatically after each job.
 - App ID variable: `CYBRENSE_MAINTAINER_APP_ID`
 - Client ID variable: `CYBRENSE_MAINTAINER_CLIENT_ID`
 - Private key secret: `CYBRENSE_MAINTAINER_PRIVATE_KEY`
+- Optional Slack webhook secret: `CYBRENSE_MAINTAINER_SLACK_WEBHOOK`
 
 Never store the private key in a file, issue, pull request, workflow log, or
 chat.
+
+## Slack reporting
+
+Create the Actions secret `CYBRENSE_MAINTAINER_SLACK_WEBHOOK` to send one
+compact notification after scheduled and manual apply runs. Dry runs never
+publish the central issue or send Slack notifications.
+
+The webhook is optional. A missing webhook does not affect dependency
+maintenance or report generation.
+
+## Update policy
+
+- Newly published releases wait three days before normal update PRs.
+- Known vulnerability remediation remains prioritized.
+- Major versions require explicit Dependency Dashboard approval.
+- Lockfile maintenance runs monthly and can merge only after checks pass.
+- GitHub Actions are pinned to immutable commit digests.
+- Pull request volume is capped per hour and per repository.
 
 ## Private key rotation
 
@@ -66,3 +103,6 @@ such as an unavailable upstream release or multiple lockfiles. Investigate them
 in the named repository, but do not treat them as bot authentication failures.
 Authentication, config parsing, repository cloning, and write failures must be
 fixed before an `apply` run.
+
+The central report uses `N/A` when Dependabot alert data is unavailable. This
+does not mean the repository has zero security alerts.

@@ -13,6 +13,18 @@ on:
         options:
           - dry-run
           - apply
+      repositories:
+        description: Optional comma-separated repositories (owner/name)
+        required: false
+        type: string
+      log_level:
+        description: Log level
+        required: true
+        default: info
+        type: choice
+        options:
+          - info
+          - debug
 
 permissions:
   contents: read
@@ -49,6 +61,7 @@ jobs:
           permission-workflows: write
 
       - name: Run Cybrense Maintainer
+        id: renovate
         uses: renovatebot/github-action@22e0a16091fc706b04affe6ae53d5e3358ac4023 # v46.1.19
         with:
           configurationFile: config.js
@@ -58,6 +71,29 @@ jobs:
           renovate-version: 43.265.5
           token: ${{ steps.app-token.outputs.token }}
         env:
-          LOG_LEVEL: info
+          LOG_LEVEL: ${{ inputs.log_level || 'info' }}
           RENOVATE_GIT_AUTHOR: Cybrense Maintainer <${{ vars.CYBRENSE_MAINTAINER_APP_ID }}+cybrense-maintainer[bot]@users.noreply.github.com>
           RENOVATE_DRY_RUN: ${{ inputs.mode == 'dry-run' && 'full' || '' }}
+          RENOVATE_REPOSITORIES: ${{ inputs.repositories || '' }}
+
+      - name: Generate organization health report
+        if: ${{ always() && steps.app-token.outcome == 'success' }}
+        run: node scripts/report.mjs
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          CYBRENSE_ORG: Cybrense-IT-Services
+          CYBRENSE_BOT_LOGIN: cybrense-maintainer[bot]
+          RUN_MODE: ${{ github.event_name == 'schedule' && 'apply' || inputs.mode || 'apply' }}
+          RUN_OUTCOME: ${{ steps.renovate.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REPORT_PUBLISH_ISSUE: ${{ github.event_name == 'schedule' || inputs.mode == 'apply' }}
+          SLACK_WEBHOOK_URL: ${{ secrets.CYBRENSE_MAINTAINER_SLACK_WEBHOOK }}
+
+      - name: Upload health report
+        if: ${{ always() && hashFiles('.reports/health.json') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cybrense-maintainer-health-${{ github.run_id }}
+          path: .reports/
+          if-no-files-found: error
+          retention-days: 30
