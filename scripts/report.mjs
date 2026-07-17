@@ -38,6 +38,9 @@ function repositoryStatus(repository) {
   if (repository.openUpdatePulls > 0) {
     return "Updates pending";
   }
+  if (repository.dashboardState === "closed") {
+    return "Up to date";
+  }
   if (repository.securityAlerts === null) {
     return "Security visibility limited";
   }
@@ -49,6 +52,8 @@ export function summarize(repositories) {
     (summary, repository) => {
       summary.repositories += 1;
       summary.dashboards += repository.dashboardUrl ? 1 : 0;
+      summary.openDashboards += repository.dashboardState === "open" ? 1 : 0;
+      summary.closedDashboards += repository.dashboardState === "closed" ? 1 : 0;
       summary.openUpdatePulls += repository.openUpdatePulls;
       if (repository.securityAlerts === null) {
         summary.securityUnknown += 1;
@@ -63,6 +68,8 @@ export function summarize(repositories) {
     {
       repositories: 0,
       dashboards: 0,
+      openDashboards: 0,
+      closedDashboards: 0,
       openUpdatePulls: 0,
       securityAlerts: 0,
       securityUnknown: 0,
@@ -84,7 +91,9 @@ export function buildMarkdown({
     .sort((left, right) => left.name.localeCompare(right.name))
     .map((repository) => {
       const dashboard = repository.dashboardUrl
-        ? `[Open](${repository.dashboardUrl})`
+        ? repository.dashboardState === "closed"
+          ? `[Closed / up to date](${repository.dashboardUrl})`
+          : `[Open](${repository.dashboardUrl})`
         : "Missing";
       const security =
         repository.securityAlerts === null ? "N/A" : repository.securityAlerts;
@@ -106,7 +115,9 @@ Central dependency-maintenance status for \`${organization}\`.
 | Metric | Value |
 | --- | ---: |
 | Managed repositories | ${summary.repositories} |
-| Active dependency dashboards | ${summary.dashboards} |
+| Dependency dashboards | ${summary.dashboards} |
+| Open dashboards | ${summary.openDashboards} |
+| Closed / up-to-date dashboards | ${summary.closedDashboards} |
 | Open maintainer pull requests | ${summary.openUpdatePulls} |
 | Open Dependabot alerts | ${summary.securityAlerts} |
 | Repositories without alert visibility | ${summary.securityUnknown} |
@@ -219,7 +230,7 @@ async function inspectRepository(client, organization, repository, botLogin) {
 
   try {
     const [issues, pulls] = await Promise.all([
-      client.paginate(`${base}/issues?state=open&labels=cybrense-maintainer`),
+      client.paginate(`${base}/issues?state=all&labels=cybrense-maintainer`),
       client.paginate(`${base}/pulls?state=open`)
     ]);
 
@@ -244,6 +255,7 @@ async function inspectRepository(client, organization, repository, botLogin) {
     ).length;
 
     return {
+      dashboardState: dashboard?.state || null,
       dashboardUrl: dashboard?.html_url || null,
       inspectionError: null,
       name: repository.name,
@@ -253,6 +265,7 @@ async function inspectRepository(client, organization, repository, botLogin) {
     };
   } catch (error) {
     return {
+      dashboardState: null,
       dashboardUrl: null,
       inspectionError: error.message,
       name: repository.name,

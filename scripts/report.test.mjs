@@ -5,6 +5,7 @@ import { buildMarkdown, parseNextLink, summarize } from "./report.mjs";
 
 const repositories = [
   {
+    dashboardState: "open",
     dashboardUrl: "https://github.com/Cybrense-IT-Services/alpha/issues/1",
     inspectionError: null,
     name: "alpha",
@@ -13,7 +14,8 @@ const repositories = [
     url: "https://github.com/Cybrense-IT-Services/alpha"
   },
   {
-    dashboardUrl: null,
+    dashboardState: "closed",
+    dashboardUrl: "https://github.com/Cybrense-IT-Services/beta/issues/1",
     inspectionError: null,
     name: "beta",
     openUpdatePulls: 0,
@@ -24,8 +26,10 @@ const repositories = [
 
 test("summarize counts repository health data", () => {
   assert.deepEqual(summarize(repositories), {
-    dashboards: 1,
+    closedDashboards: 1,
+    dashboards: 2,
     inspectionErrors: 0,
+    openDashboards: 1,
     openUpdatePulls: 2,
     repositories: 2,
     securityAlerts: 1,
@@ -45,7 +49,8 @@ test("buildMarkdown creates the central dashboard", () => {
 
   assert.match(markdown, /Cybrense Organization Dependency Health/);
   assert.match(markdown, /Security attention/);
-  assert.match(markdown, /Dashboard missing/);
+  assert.match(markdown, /Up to date/);
+  assert.match(markdown, /Closed \/ up to date/);
   assert.match(markdown, /New package releases must pass a three-day stability window/);
   assert.match(markdown, /Open workflow run/);
 });
