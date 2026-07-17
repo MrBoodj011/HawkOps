@@ -28,7 +28,6 @@ Use these repository permissions:
 
 | Permission | Access |
 | --- | --- |
-| Actions | Read and write |
 | Administration | Read |
 | Checks | Read and write |
 | Commit statuses | Read and write |
@@ -82,7 +81,7 @@ HAWK_APP_ID=4323504
 HAWK_PRIVATE_KEY_PATH=/etc/cybrense-hawk/private-key.pem
 HAWK_WEBHOOK_SECRET=replace-with-a-long-random-secret
 HAWK_WEBHOOK_HOST=127.0.0.1
-HAWK_WEBHOOK_PORT=8787
+HAWK_WEBHOOK_PORT=8790
 ```
 
 Store the GitHub App private key at

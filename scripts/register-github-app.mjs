@@ -23,7 +23,6 @@ const manifest = {
   redirect_url: `${baseUrl}/callback`,
   public: false,
   default_permissions: {
-    actions: "write",
     administration: "read",
     checks: "write",
     contents: "write",

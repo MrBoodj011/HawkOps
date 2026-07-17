@@ -5,6 +5,11 @@ const apiVersion = "2022-11-28";
 const allowedAssociations = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 const maintainerRepository = "Cybrense-IT-Services/Hawk";
 const commandPrefixes = new Set(["/hawk", "/cybrense"]);
+const hawkBotLogin = "cybrense-hawk[bot]";
+
+function isOrganizationRepository(value = "") {
+  return /^Cybrense-IT-Services\/[A-Za-z0-9_.-]+$/.test(value);
+}
 
 export function parseCommand(body = "") {
   const tokens = String(body).trim().split(/\s+/);
@@ -29,14 +34,24 @@ export function parseCommand(body = "") {
   ) {
     return { name: "onboard" };
   }
+  if (
+    command === "apply" &&
+    tokens.length === 3 &&
+    isOrganizationRepository(tokens[2])
+  ) {
+    return { name: "apply", repository: tokens[2] };
+  }
   return { name: "unknown" };
 }
 
-export function isAuthorizedEvent(event) {
-  return (
-    event.repository?.full_name === maintainerRepository &&
-    allowedAssociations.has(event.comment?.author_association)
-  );
+export function isAuthorizedEvent(event, command = parseCommand(event.comment?.body)) {
+  if (event.repository?.full_name !== maintainerRepository) {
+    return false;
+  }
+  if (command?.name === "apply") {
+    return event.comment?.user?.login === hawkBotLogin;
+  }
+  return allowedAssociations.has(event.comment?.author_association);
 }
 
 function helpMessage() {
@@ -46,6 +61,7 @@ function helpMessage() {
     "- `/hawk status` - open the central health dashboard and workflows.",
     "- `/hawk health` - refresh organization health now.",
     "- `/hawk onboard dry-run` - inspect repositories missing onboarding without writing changes.",
+    "- `/hawk apply` - run checked updates when posted on a repository Hawk Dependency Dashboard.",
     "- `/hawk help` - show this command list.",
     "",
     "Commands are restricted to organization members and repository collaborators."
@@ -122,7 +138,7 @@ export async function runChatOps({
     throw new Error("The issue comment event does not include an issue number.");
   }
 
-  if (!isAuthorizedEvent(event)) {
+  if (!isAuthorizedEvent(event, command)) {
     await addComment(
       commentClient,
       issueNumber,
@@ -161,6 +177,23 @@ export async function runChatOps({
       "Organization health refresh requested. The central dashboard will update after the workflow completes."
     );
     return { status: "health-dispatched" };
+  }
+
+  if (command.name === "apply") {
+    await dispatch(dispatchClient, "renovate.yml", ref, {
+      log_level: "info",
+      mode: "apply",
+      repositories: command.repository
+    });
+    await addComment(
+      commentClient,
+      issueNumber,
+      `Targeted dependency apply requested for \`${command.repository}\`.`
+    );
+    return {
+      repository: command.repository,
+      status: "apply-dispatched"
+    };
   }
 
   await dispatch(dispatchClient, "onboard.yml", ref, { mode: "dry-run" });

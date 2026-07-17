@@ -165,18 +165,16 @@ test("processWebhookApply dispatches one targeted apply and confirms it", async 
   assert.equal(calls.length, 4);
   assert.match(calls[0].url, /app\/installations\/123\/access_tokens$/);
   assert.deepEqual(JSON.parse(calls[0].options.body).permissions, {
-    actions: "write",
     administration: "read",
     issues: "write",
     metadata: "read"
   });
   assert.match(calls[1].url, /collaborators\/maintainer\/permission$/);
-  assert.match(calls[2].url, /actions\/workflows\/renovate\.yml\/dispatches$/);
-  assert.deepEqual(JSON.parse(calls[2].options.body).inputs, {
-    log_level: "info",
-    mode: "apply",
-    repositories: "Cybrense-IT-Services/example"
-  });
+  assert.match(calls[2].url, /repos\/Cybrense-IT-Services\/Hawk\/issues\/1\/comments$/);
+  assert.match(
+    JSON.parse(calls[2].options.body).body,
+    /^\/hawk apply Cybrense-IT-Services\/example/
+  );
   assert.match(calls[3].url, /repos\/Cybrense-IT-Services\/example\/issues\/3\/comments$/);
   assert.match(JSON.parse(calls[3].options.body).body, /Hawk apply requested/);
 });

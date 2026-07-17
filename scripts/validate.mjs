@@ -216,11 +216,6 @@ requireText(
 );
 requireText(
   "scripts/register-github-app.mjs",
-  'actions: "write"',
-  "new GitHub Apps must be able to dispatch approved dependency updates"
-);
-requireText(
-  "scripts/register-github-app.mjs",
   'default_events: ["issue_comment"]',
   "new GitHub Apps must subscribe to dashboard commands"
 );
@@ -231,8 +226,8 @@ requireText(
 );
 requireText(
   "scripts/webhook.mjs",
-  'actions: "write"',
-  "dashboard commands must use an installation token scoped to workflow dispatch"
+  "/issues/1/comments",
+  "dashboard commands must relay through the trusted Hawk ChatOps workflow"
 );
 requireText(
   "scripts/webhook.mjs",

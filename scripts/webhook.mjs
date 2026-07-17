@@ -128,7 +128,6 @@ async function createInstallationToken({
     {
       body: JSON.stringify({
         permissions: {
-          actions: "write",
           administration: "read",
           issues: "write",
           metadata: "read"
@@ -140,10 +139,6 @@ async function createInstallationToken({
   );
 
   return result.token;
-}
-
-function runLink(repository) {
-  return `https://github.com/${repository}/actions/workflows/renovate.yml`;
 }
 
 function canApply(permission) {
@@ -197,15 +192,10 @@ export async function processWebhookApply({
   }
 
   await client.request(
-    `/repos/${maintainerOwner}/${maintainerName}/actions/workflows/renovate.yml/dispatches`,
+    `/repos/${maintainerOwner}/${maintainerName}/issues/1/comments`,
     {
       body: JSON.stringify({
-        inputs: {
-          log_level: "info",
-          mode: "apply",
-          repositories: targetRepository
-        },
-        ref: "main"
+        body: `/hawk apply ${targetRepository}`
       }),
       method: "POST"
     }
@@ -216,7 +206,7 @@ export async function processWebhookApply({
     "",
     `Hawk is processing the checked dependency updates for \`${targetRepository}\`.`,
     "",
-    `[Follow the workflow run](${runLink(maintainerRepository)}). Pull requests will appear in this repository after the run completes.`,
+    `[Follow the workflow run](https://github.com/${maintainerRepository}/actions/workflows/renovate.yml). Pull requests will appear in this repository after the run completes.`,
     "",
     `<!-- hawk-delivery:${deliveryId || "unknown"} -->`
   ].join("\n");
@@ -381,7 +371,7 @@ export async function main() {
   }
 
   const host = process.env.HAWK_WEBHOOK_HOST || "127.0.0.1";
-  const port = Number(process.env.HAWK_WEBHOOK_PORT || 8787);
+  const port = Number(process.env.HAWK_WEBHOOK_PORT || 8790);
   const server = createWebhookServer({
     appId,
     privateKey,
