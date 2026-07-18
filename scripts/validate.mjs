@@ -43,6 +43,7 @@ function requirePinnedAction(relativePath, action, message) {
 
 for (const file of [
   ".gitattributes",
+  "action.yml",
   ".github/workflows/renovate.yml",
   ".github/workflows/benchmark.yml",
   ".github/workflows/onboard.yml",
@@ -83,6 +84,7 @@ for (const file of [
   "README.md",
   "SECURITY.md",
   "scripts/register-github-app.mjs",
+  "scripts/action-entry.mjs",
   "scripts/alert.mjs",
   "scripts/alert.test.mjs",
   "scripts/advanced-intelligence.mjs",
@@ -324,6 +326,16 @@ if (!preset.vulnerabilityAlerts?.addLabels?.includes("risk:critical")) {
   failures.push("default.json: vulnerability remediation must be critical risk");
 }
 
+requireText(
+  "action.yml",
+  "main: scripts/action-entry.mjs",
+  "the reusable Hawk Action must run the reviewed GitHub event entrypoint"
+);
+requireText(
+  "action.yml",
+  "private-key:",
+  "the reusable Hawk Action must require the caller's protected App key"
+);
 requireText(
   ".github/workflows/renovate.yml",
   "HAWK_PRIVATE_KEY",

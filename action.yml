@@ -1,0 +1,35 @@
+name: Hawk real-time dependency governance
+description: Process trusted Hawk commands and dependency pull requests inside GitHub Actions.
+author: Cybrense IT Services
+
+branding:
+  color: blue
+  icon: shield
+
+inputs:
+  app-id:
+    description: GitHub App ID for the organization-owned Hawk installation.
+    required: true
+  private-key:
+    description: PEM private key for the Hawk GitHub App.
+    required: true
+  allowed-organizations:
+    description: Comma-separated organization allowlist.
+    required: false
+    default: Cybrense-IT-Services
+  maintainer-repository:
+    description: Repository that owns the central Hawk workflows.
+    required: false
+    default: Cybrense-IT-Services/Hawk
+  kill-switch:
+    description: Set to true to block write-oriented maintenance commands.
+    required: false
+    default: "false"
+
+outputs:
+  status:
+    description: Result returned by the Hawk event processor.
+
+runs:
+  using: node20
+  main: scripts/action-entry.mjs

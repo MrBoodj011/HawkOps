@@ -86,6 +86,37 @@ export function createAppJwt(appId, privateKey, now = Date.now()) {
   return `${unsigned}.${signature}`;
 }
 
+export async function resolveInstallationId({
+  appId,
+  fetchImplementation = fetch,
+  payload,
+  privateKey
+}) {
+  const payloadInstallationId = Number(payload?.installation?.id);
+  if (Number.isInteger(payloadInstallationId)) {
+    return payloadInstallationId;
+  }
+  const repository = payload?.repository?.full_name;
+  if (!repository) {
+    throw new Error(
+      "The GitHub event does not include a repository or installation."
+    );
+  }
+  const appClient = new GitHubClient(
+    createAppJwt(appId, privateKey),
+    fetchImplementation
+  );
+  const installation = await appClient.request(
+    `/repos/${encodeRepository(repository)}/installation`
+  );
+  if (!Number.isInteger(installation?.id)) {
+    throw new Error(
+      `Hawk is not installed on ${repository} or GitHub did not return an installation identifier.`
+    );
+  }
+  return installation.id;
+}
+
 export function parseGitHubCommand(body = "") {
   return parseDashboardCommand(body);
 }
@@ -1157,26 +1188,43 @@ export function processGitHubApply(options) {
 }
 
 export async function processGitHubActionsEvent({
+  allowedOrganizations,
   appId,
   eventName,
+  fetchImplementation = fetch,
+  globalKillSwitch,
   installationId,
+  maintainerRepository = defaultMaintainerRepository,
   payload,
   privateKey
 }) {
-  const normalizedInstallationId = Number(installationId);
-  if (!Number.isInteger(normalizedInstallationId)) {
+  const suppliedInstallationId =
+    installationId === undefined || installationId === null
+      ? ""
+      : String(installationId).trim();
+  if (
+    suppliedInstallationId &&
+    !Number.isInteger(Number(suppliedInstallationId))
+  ) {
     throw new Error("HAWK_INSTALLATION_ID must be a valid GitHub App installation.");
   }
+  const normalizedInstallationId = suppliedInstallationId
+    ? Number(suppliedInstallationId)
+    : await resolveInstallationId({
+        appId,
+        fetchImplementation,
+        payload,
+        privateKey
+      });
   const eventPayload = {
     ...payload,
     installation: payload.installation || { id: normalizedInstallationId }
   };
-  const allowedOrganizations = (
-    process.env.HAWK_ALLOWED_ORGANIZATIONS || defaultOrganization
-  )
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean);
+  const normalizedOrganizations = normalizeOrganizations(
+    allowedOrganizations ||
+      process.env.HAWK_ALLOWED_ORGANIZATIONS ||
+      defaultOrganization
+  );
   const deliveryId = [
     "actions",
     process.env.GITHUB_RUN_ID || "local",
@@ -1184,21 +1232,24 @@ export async function processGitHubActionsEvent({
   ].join(":");
   if (eventName === "issue_comment") {
     return processGitHubCommand({
-      allowedOrganizations,
+      allowedOrganizations: normalizedOrganizations,
       appId,
       deliveryId,
+      fetchImplementation,
       globalKillSwitch:
-        String(process.env.HAWK_KILL_SWITCH || "").toLowerCase() ===
-        "true",
+        globalKillSwitch ??
+        String(process.env.HAWK_KILL_SWITCH || "").toLowerCase() === "true",
+      maintainerRepository,
       payload: eventPayload,
       privateKey
     });
   }
-  if (eventName === "pull_request") {
+  if (["pull_request", "pull_request_target"].includes(eventName)) {
     return processPullRequestEvent({
-      allowedOrganizations,
+      allowedOrganizations: normalizedOrganizations,
       appId,
       deliveryId,
+      fetchImplementation,
       payload: eventPayload,
       privateKey
     });
@@ -1228,6 +1279,8 @@ export async function main() {
     appId,
     eventName: process.env.GITHUB_EVENT_NAME,
     installationId: process.env.HAWK_INSTALLATION_ID,
+    maintainerRepository:
+      process.env.HAWK_MAINTAINER_REPOSITORY || defaultMaintainerRepository,
     payload,
     privateKey
   });

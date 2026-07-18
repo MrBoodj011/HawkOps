@@ -9,7 +9,8 @@ import {
   parseGitHubCommand,
   processGitHubActionsEvent,
   processPullRequestEvent,
-  processGitHubApply
+  processGitHubApply,
+  resolveInstallationId
 } from "./github-events.mjs";
 
 function payload(overrides = {}) {
@@ -318,6 +319,32 @@ test("processGitHubActionsEvent rejects an invalid installation identifier", asy
       privateKey: "unused"
     }),
     /valid GitHub App installation/
+  );
+});
+
+test("resolveInstallationId obtains the repository installation without trusting event input", async () => {
+  const { privateKey } = crypto.generateKeyPairSync("rsa", {
+    modulusLength: 2048
+  });
+  const calls = [];
+  const installationId = await resolveInstallationId({
+    appId: 4323504,
+    fetchImplementation: async (url) => {
+      calls.push(url);
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({ id: 987 })
+      };
+    },
+    payload: payload({ installation: undefined }),
+    privateKey
+  });
+
+  assert.equal(installationId, 987);
+  assert.match(
+    calls[0],
+    /repos\/Cybrense-IT-Services\/example\/installation$/
   );
 });
 
