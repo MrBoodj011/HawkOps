@@ -33,6 +33,8 @@
   |
   <a href="docs/MIGRATION.md"><strong>Migration</strong></a>
   |
+  <a href="docs/DISTRIBUTION.md"><strong>Distribution</strong></a>
+  |
   <a href="docs/OPERATIONS.md"><strong>Operations</strong></a>
   |
   <a href="docs/ROADMAP.md"><strong>Roadmap</strong></a>
@@ -78,7 +80,7 @@ It is designed around four rules:
 | Event reliability | App-authored idempotency markers, bounded retries, rate limiting, circuit breaking, and workflow failure alerts |
 | Release evidence | SPDX, OpenVEX, SLSA provenance, and verified Ed25519 DSSE envelope |
 | Installation audit | Permission and repository-scope validation |
-| GitHub event worker | Every 5 minutes and on manual dispatch |
+| GitHub event worker | Immediate repository events with a five-minute idempotent recovery poller |
 | Report exports | HTML, Markdown, JSON, and CSV |
 | Operator interface | GitHub issues, Actions, checks, and pull requests |
 
@@ -118,7 +120,7 @@ The GitHub issue and report artifacts include:
 | Governance | Branch protection, CI, CODEOWNERS, security policy, license, contribution guide, and central policy checks |
 | Supply chain | Direct/transitive SPDX graph, SLSA provenance, signed SBOM/VEX coverage, immutable Action digests, multi-ecosystem canaries, and package research |
 | Reporting | Daily health issue, weekly digest, signed compliance bundle, HTML, Markdown, JSON, CSV, and optional Slack alerts |
-| Onboarding | Bot-authored pull requests that connect repositories to the policy and install the secret-free canary |
+| Onboarding | Bot-authored pull requests that connect repositories to policy, a secret-free canary, and commit-pinned real-time events |
 | ChatOps | Permission-checked apply, retry, cancel, status, explain, preview, doctor, snooze, freeze, remediation, and guarded rollback |
 | Pull request checks | Professional App-authored summary with risk, licences, vulnerabilities, tests, rollback plan, and signed audit evidence |
 | Authentication | Scoped, short-lived GitHub App installation tokens |
@@ -190,6 +192,7 @@ flowchart LR
 | `rollback.yml` | Trusted ChatOps dispatch | Open a reviewed revert PR for a merged dependency update | Never auto-merges |
 | `chatops.yml` | Trusted issue comment | Dispatch approved operational workflows | Exact commands only |
 | `github-events.yml` | Every 5 minutes or manual | Process trusted dashboard commands and dependency pull requests | App-scoped writes only |
+| `secret-scan.yml` | Push, pull request, schedule, or manual | Scan verified committed secrets with an immutable scanner image | None |
 | `installation-audit.yml` | Daily or manual | Audit App installations and permissions | Report and alert |
 | `e2e-apply.yml` | Manual or scheduled | Verify the complete GitHub-native apply path | Test target only |
 | `release.yml` | Push to `main` | Maintain the release pull request and publish releases | Release PR or release |

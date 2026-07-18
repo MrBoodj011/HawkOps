@@ -3,7 +3,10 @@ import { pathToFileURL } from "node:url";
 
 const DEFAULT_ORGANIZATION = "Cybrense-IT-Services";
 const DEFAULT_BRANCH = "hawk/onboarding-v2";
+const DEFAULT_ACTION_REPOSITORY = "Cybrense-IT-Services/Hawk";
+const DEFAULT_ACTION_REF = "b83c06daaa27e4ac4dd41a806d9201e012cf42c6";
 const CANARY_PATH = ".github/workflows/hawk-canary.yml";
+const REALTIME_PATH = ".github/workflows/hawk-realtime.yml";
 const POLICY_PATH = ".github/hawk-policy.json";
 const CONFIG_PATHS = [
   "renovate.json",
@@ -38,6 +41,65 @@ export function createRepositoryPolicy() {
     null,
     2
   )}\n`;
+}
+
+export function createRealtimeWorkflow({
+  actionRef = DEFAULT_ACTION_REF,
+  actionRepository = DEFAULT_ACTION_REPOSITORY,
+  allowedOrganizations = DEFAULT_ORGANIZATION,
+  maintainerRepository = DEFAULT_ACTION_REPOSITORY
+} = {}) {
+  if (!/^[0-9a-f]{40}$/i.test(actionRef)) {
+    throw new Error("HAWK_ACTION_REF must be an immutable 40-character commit SHA.");
+  }
+  for (const repository of [actionRepository, maintainerRepository]) {
+    if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) {
+      throw new Error("Hawk repositories must use the owner/name format.");
+    }
+  }
+  return `name: Hawk real-time governance
+
+on:
+  issue_comment:
+    types:
+      - created
+  pull_request_target:
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - ready_for_review
+      - labeled
+      - unlabeled
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hawk-realtime-\${{ github.event_name }}-\${{ github.event.comment.id || github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  process:
+    if: >-
+      vars.HAWK_APP_ID != '' &&
+      ((github.event_name == 'issue_comment' &&
+        startsWith(github.event.comment.body, '/hawk')) ||
+       github.event_name == 'pull_request_target')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      # The pinned Action never checks out or executes pull-request code.
+      - name: Process trusted Hawk event
+        uses: ${actionRepository}@${actionRef}
+        with:
+          allowed-organizations: ${allowedOrganizations}
+          app-id: \${{ vars.HAWK_APP_ID }}
+          kill-switch: \${{ vars.HAWK_KILL_SWITCH || 'false' }}
+          maintainer-repository: ${maintainerRepository}
+          private-key: \${{ secrets.HAWK_PRIVATE_KEY }}
+`;
 }
 
 export function createCanaryWorkflow() {
@@ -425,7 +487,16 @@ async function ensureBranch(client, organization, repository, branch, baseSha) {
 }
 
 async function onboardRepository(client, options) {
-  const { organization, repository, branch, mode, presetRepository } = options;
+  const {
+    actionRef,
+    actionRepository,
+    organization,
+    repository,
+    branch,
+    maintainerRepository,
+    mode,
+    presetRepository
+  } = options;
   const existingConfig = await findExistingConfig(
     client,
     organization,
@@ -446,17 +517,34 @@ async function onboardRepository(client, options) {
     POLICY_PATH,
     repository.default_branch
   );
+  const existingRealtime = await findFile(
+    client,
+    organization,
+    repository.name,
+    REALTIME_PATH,
+    repository.default_branch
+  );
   const expectedCanary = createCanaryWorkflow();
+  const expectedRealtime = createRealtimeWorkflow({
+    actionRef,
+    actionRepository,
+    allowedOrganizations: organization,
+    maintainerRepository
+  });
   const canaryCurrent =
     existingCanary &&
     Buffer.from(existingCanary.content || "", "base64").toString() ===
       expectedCanary;
+  const realtimeCurrent =
+    existingRealtime &&
+    Buffer.from(existingRealtime.content || "", "base64").toString() ===
+      expectedRealtime;
 
-  if (existingConfig && canaryCurrent && existingPolicy) {
+  if (existingConfig && canaryCurrent && existingPolicy && realtimeCurrent) {
     return {
       repository: repository.full_name,
       status: "already-configured",
-      detail: `${existingConfig}, ${CANARY_PATH}, ${POLICY_PATH}`
+      detail: `${existingConfig}, ${CANARY_PATH}, ${POLICY_PATH}, ${REALTIME_PATH}`
     };
   }
 
@@ -470,7 +558,8 @@ async function onboardRepository(client, options) {
     const missing = [
       ...(!existingConfig ? ["renovate.json"] : []),
       ...(!canaryCurrent ? [CANARY_PATH] : []),
-      ...(!existingPolicy ? [POLICY_PATH] : [])
+      ...(!existingPolicy ? [POLICY_PATH] : []),
+      ...(!realtimeCurrent ? [REALTIME_PATH] : [])
     ];
     return {
       repository: repository.full_name,
@@ -569,6 +658,35 @@ async function onboardRepository(client, options) {
     );
   }
 
+  const branchRealtime = await findFile(
+    client,
+    organization,
+    repository.name,
+    REALTIME_PATH,
+    branch
+  );
+  const branchRealtimeCurrent =
+    branchRealtime &&
+    Buffer.from(branchRealtime.content || "", "base64").toString() ===
+      expectedRealtime;
+  if (!branchRealtimeCurrent) {
+    const encodedRealtimePath = REALTIME_PATH.split("/")
+      .map((part) => encodeURIComponent(part))
+      .join("/");
+    await client.request(
+      `/repos/${encodedOwner}/${encodedRepository}/contents/${encodedRealtimePath}`,
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          message: "ci: add Hawk real-time governance",
+          content: Buffer.from(expectedRealtime).toString("base64"),
+          branch,
+          ...(branchRealtime?.sha ? { sha: branchRealtime.sha } : {})
+        })
+      }
+    );
+  }
+
   if (existingPull) {
     return {
       repository: repository.full_name,
@@ -595,7 +713,7 @@ async function onboardRepository(client, options) {
             : "- Uses a self-contained recommended Renovate policy.",
           "- Keeps dependency updates and security remediation consistent.",
           "- Tests dependency branches in an isolated, secret-free canary before a pull request is opened.",
-          "- Processes commands and dependency pull-request checks from Hawk's GitHub-only event workflow.",
+          "- Processes commands and dependency pull-request checks immediately through a commit-pinned Hawk Action.",
           "- Generates an SPDX SBOM and enforces the selected repository license profile.",
           "- Adds a repository-owned `balanced` Hawk policy that can be reviewed and changed by pull request.",
           "- Commits are authored by the Hawk GitHub App.",
@@ -651,6 +769,14 @@ export async function run() {
     DEFAULT_ORGANIZATION;
   const branch = process.env.ONBOARD_BRANCH || DEFAULT_BRANCH;
   const presetRepository = (process.env.HAWK_PRESET_REPOSITORY || "").trim();
+  const actionRepository =
+    (process.env.HAWK_ACTION_REPOSITORY || "").trim() ||
+    `${organization}/Hawk`;
+  const maintainerRepository =
+    (process.env.HAWK_MAINTAINER_REPOSITORY || "").trim() ||
+    actionRepository;
+  const actionRef =
+    (process.env.HAWK_ACTION_REF || "").trim() || DEFAULT_ACTION_REF;
   const mode = process.env.RUN_MODE === "apply" ? "apply" : "dry-run";
   const requested = (process.env.ONBOARD_REPOSITORIES || "")
     .split(",")
@@ -686,6 +812,9 @@ export async function run() {
           organization,
           repository,
           branch,
+          actionRef,
+          actionRepository,
+          maintainerRepository,
           mode,
           presetRepository
         })

@@ -6,6 +6,12 @@ All notable Hawk changes are documented here.
 
 ### Added
 
+- Added a reusable, commit-pinned Hawk Action and repository onboarding
+  workflow for immediate GitHub-only command and pull-request processing.
+- Added a verified-secret scanner backed by an immutable TruffleHog container
+  digest for private repositories without GitHub Advanced Security.
+- Added GitHub-native distribution guidance and a release-ready package
+  archive for organization-owned Hawk installations.
 - Added the App-authored Hawk PR Check with risk score, licence policy,
   vulnerability evidence, breaking-change signals, dependency graph, required
   tests, and Safe, Review, or Blocked verdicts.
@@ -38,6 +44,10 @@ All notable Hawk changes are documented here.
 
 ### Changed
 
+- Standardized every workflow on canonical `HAWK_*` variables and secrets and
+  retired the legacy Actions credential aliases.
+- Kept the five-minute GitHub event worker as an idempotent recovery path
+  behind immediate repository-owned event workflows.
 - Moved command and pull-request event processing entirely into GitHub Actions
   and short-lived GitHub App tokens.
 - Disabled GitHub App webhook delivery and retired the external receiver,

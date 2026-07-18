@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   report:
-    if: ${{ vars.HAWK_CLIENT_ID != '' || vars.CYBRENSE_MAINTAINER_CLIENT_ID != '' }}
+    if: ${{ vars.HAWK_CLIENT_ID != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -32,8 +32,8 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ vars.HAWK_CLIENT_ID || vars.CYBRENSE_MAINTAINER_CLIENT_ID }}
-          private-key: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
+          client-id: ${{ vars.HAWK_CLIENT_ID }}
+          private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
           owner: ${{ inputs.organization || 'Cybrense-IT-Services' }}
           permission-administration: read
           permission-checks: read
@@ -47,8 +47,8 @@ jobs:
         id: report-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ vars.HAWK_CLIENT_ID || vars.CYBRENSE_MAINTAINER_CLIENT_ID }}
-          private-key: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
+          client-id: ${{ vars.HAWK_CLIENT_ID }}
+          private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
           owner: Cybrense-IT-Services
           repositories: Hawk
           permission-issues: write
@@ -65,7 +65,7 @@ jobs:
           RUN_OUTCOME: success
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           REPORT_PUBLISH_ISSUE: true
-          SLACK_WEBHOOK_URL: ${{ secrets.HAWK_SLACK_WEBHOOK || secrets.CYBRENSE_MAINTAINER_SLACK_WEBHOOK }}
+          SLACK_WEBHOOK_URL: ${{ secrets.HAWK_SLACK_WEBHOOK }}
           STALE_PR_DAYS: "14"
 
       - name: Sign and verify compliance bundle
