@@ -1,52 +1,38 @@
-import crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
 
 const apiVersion = "2022-11-28";
 
-export function signWebhookPayload(secret, body) {
-  return `sha256=${crypto.createHmac("sha256", secret).update(body).digest("hex")}`;
+export function buildApplyComment() {
+  return { body: "/hawk apply" };
 }
 
-export function buildApplyEvent({
-  actor,
-  installationId,
-  issue,
-  repository
-}) {
-  const [owner] = repository.split("/");
+export function buildPollDispatch(repository) {
   return {
-    action: "created",
-    comment: {
-      author_association: "MEMBER",
-      body: "/hawk apply",
-      user: { login: actor }
+    inputs: {
+      mode: "commands",
+      repositories: repository
     },
-    installation: { id: Number(installationId) },
-    issue: {
-      labels: issue.labels,
-      number: issue.number,
-      state: issue.state,
-      title: issue.title
-    },
-    repository: {
-      full_name: repository,
-      owner: { login: owner }
-    }
+    ref: "main"
   };
 }
 
-async function githubRequest(token, endpoint) {
+async function githubRequest(token, endpoint, options = {}) {
   const response = await fetch(`https://api.github.com${endpoint}`, {
+    ...options,
     headers: {
       Accept: "application/vnd.github+json",
       Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
       "User-Agent": "hawk-e2e",
-      "X-GitHub-Api-Version": apiVersion
+      "X-GitHub-Api-Version": apiVersion,
+      ...options.headers
     }
   });
   const text = await response.text();
   if (!response.ok) {
-    throw new Error(`GET ${endpoint}: ${response.status} ${text.slice(0, 300)}`);
+    throw new Error(
+      `${options.method || "GET"} ${endpoint}: ${response.status} ${text.slice(0, 300)}`
+    );
   }
   return text ? JSON.parse(text) : null;
 }
@@ -64,22 +50,14 @@ async function waitFor(check, description, timeoutMs = 600_000) {
 }
 
 export async function main() {
-  const actor = process.env.HAWK_E2E_ACTOR || "MrBoodj011";
   const issueNumber = Number(process.env.HAWK_E2E_ISSUE || 3);
-  const installationId = process.env.HAWK_INSTALLATION_ID;
   const repository =
     process.env.HAWK_E2E_REPOSITORY ||
     "Cybrense-IT-Services/CBS_WorkSpace";
   const token = process.env.HAWK_APP_TOKEN;
   const workflowToken = process.env.HAWK_WORKFLOW_TOKEN;
-  const webhookSecret = process.env.HAWK_WEBHOOK_SECRET;
-  const webhookUrl =
-    process.env.HAWK_WEBHOOK_URL ||
-    "https://mail.cybrense.com/hawk/webhooks/github";
-  if (!installationId || !token || !webhookSecret || !workflowToken) {
-    throw new Error(
-      "HAWK_INSTALLATION_ID, HAWK_APP_TOKEN, HAWK_WEBHOOK_SECRET, and HAWK_WORKFLOW_TOKEN are required."
-    );
+  if (!token || !workflowToken) {
+    throw new Error("HAWK_APP_TOKEN and HAWK_WORKFLOW_TOKEN are required.");
   }
 
   const encodedRepository = repository
@@ -90,40 +68,46 @@ export async function main() {
     token,
     `/repos/${encodedRepository}/issues/${issueNumber}`
   );
-  const deliveryId = crypto.randomUUID();
-  const payload = buildApplyEvent({
-    actor,
-    installationId,
-    issue,
-    repository
-  });
-  const body = Buffer.from(JSON.stringify(payload));
-  const startedAt = new Date().toISOString();
-  const response = await fetch(webhookUrl, {
-    body,
-    headers: {
-      "Content-Type": "application/json",
-      "X-GitHub-Delivery": deliveryId,
-      "X-GitHub-Event": "issue_comment",
-      "X-Hub-Signature-256": signWebhookPayload(webhookSecret, body)
-    },
-    method: "POST"
-  });
-  if (response.status !== 202) {
-    throw new Error(
-      `Webhook returned HTTP ${response.status}: ${(await response.text()).slice(0, 300)}`
-    );
+  if (
+    issue.state !== "open" ||
+    issue.title !== "Hawk Dependency Dashboard"
+  ) {
+    throw new Error("The E2E target is not an open Hawk Dependency Dashboard.");
   }
+  const startedAt = new Date().toISOString();
+  const commandComment = await githubRequest(
+    token,
+    `/repos/${encodedRepository}/issues/${issueNumber}/comments`,
+    {
+      body: JSON.stringify(buildApplyComment()),
+      method: "POST"
+    }
+  );
+  if (!commandComment?.id) {
+    throw new Error("GitHub did not return the created command comment.");
+  }
+
+  await githubRequest(
+    workflowToken,
+    "/repos/Cybrense-IT-Services/Hawk/actions/workflows/github-events.yml/dispatches",
+    {
+      body: JSON.stringify(buildPollDispatch(repository)),
+      method: "POST"
+    }
+  );
 
   await waitFor(async () => {
     const comments = await githubRequest(
       token,
       `/repos/${encodedRepository}/issues/${issueNumber}/comments?per_page=100`
     );
-    return comments.find((comment) =>
-      comment.body?.includes(`hawk-delivery:${deliveryId}`)
+    return comments.find(
+      (comment) =>
+        comment.id !== commandComment.id &&
+        comment.body?.includes("Hawk apply requested") &&
+        comment.body?.includes(repository)
     );
-  }, "the target dashboard confirmation");
+  }, "the GitHub-native dashboard confirmation");
 
   const run = await waitFor(async () => {
     const result = await githubRequest(
@@ -150,7 +134,7 @@ export async function main() {
       `Targeted Hawk run concluded with ${completed.conclusion}: ${completed.html_url}`
     );
   }
-  console.log(`End-to-end apply passed: ${completed.html_url}`);
+  console.log(`GitHub-native end-to-end apply passed: ${completed.html_url}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

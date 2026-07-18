@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  isDependencyPullRequest,
+  isHawkCommandComment,
+  wasClaimedByHawk
+} from "./poll-github.mjs";
+
+test("GitHub poller recognizes exact Hawk commands", () => {
+  assert.equal(
+    isHawkCommandComment({ body: "/hawk apply", id: 42 }),
+    true
+  );
+  assert.equal(
+    isHawkCommandComment({ body: "please /hawk apply", id: 42 }),
+    false
+  );
+  assert.equal(isHawkCommandComment({ body: "/hawk apply" }), false);
+});
+
+test("GitHub poller uses bot reactions as an idempotency claim", () => {
+  assert.equal(
+    wasClaimedByHawk([
+      { content: "eyes", user: { login: "cybrense-hawk[bot]" } }
+    ]),
+    true
+  );
+  assert.equal(
+    wasClaimedByHawk([
+      { content: "eyes", user: { login: "another-bot[bot]" } }
+    ]),
+    false
+  );
+});
+
+test("GitHub poller limits PR intelligence to dependency pull requests", () => {
+  assert.equal(
+    isDependencyPullRequest({
+      head: { ref: "renovate/react-19", sha: "abc" },
+      number: 8,
+      user: { login: "cybrense-hawk[bot]" }
+    }),
+    true
+  );
+  assert.equal(
+    isDependencyPullRequest({
+      head: { ref: "feature/home", sha: "def" },
+      labels: [],
+      number: 9,
+      user: { login: "developer" }
+    }),
+    false
+  );
+});

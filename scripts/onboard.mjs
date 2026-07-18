@@ -595,6 +595,7 @@ async function onboardRepository(client, options) {
             : "- Uses a self-contained recommended Renovate policy.",
           "- Keeps dependency updates and security remediation consistent.",
           "- Tests dependency branches in an isolated, secret-free canary before a pull request is opened.",
+          "- Processes commands and dependency pull-request checks from Hawk's GitHub-only event workflow.",
           "- Generates an SPDX SBOM and enforces the selected repository license profile.",
           "- Adds a repository-owned `balanced` Hawk policy that can be reviewed and changed by pull request.",
           "- Commits are authored by the Hawk GitHub App.",
