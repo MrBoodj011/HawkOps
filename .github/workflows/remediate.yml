@@ -196,6 +196,7 @@ jobs:
           name: hawk-remediation-${{ inputs.repository_name }}-${{ inputs.pull_number }}
           path: .reports/
           if-no-files-found: error
+          include-hidden-files: true
           retention-days: 30
 
       - name: Fail when guarded execution failed
