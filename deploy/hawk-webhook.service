@@ -21,7 +21,8 @@ ProtectKernelLogs=true
 ProtectKernelModules=true
 ProtectKernelTunables=true
 ProtectSystem=strict
-ReadWritePaths=/var/lib/cybrense-hawk
+StateDirectory=cybrense-hawk
+StateDirectoryMode=0700
 RestrictSUIDSGID=true
 LockPersonality=true
 

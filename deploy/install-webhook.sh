@@ -66,6 +66,11 @@ if [[ -L "${app_dir}" ]]; then
   unlink "${app_dir}"
 fi
 
+if [[ -L "${state_dir}" ]]; then
+  systemctl stop hawk-webhook.service >/dev/null 2>&1 || true
+  unlink "${state_dir}"
+fi
+
 install -d -o root -g root -m 0755 "${app_dir}"
 install -d -o root -g root -m 0755 "${app_dir}/scripts"
 install -d -o root -g root -m 0755 "${config_dir}"
