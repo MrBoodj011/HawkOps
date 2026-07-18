@@ -61,6 +61,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          HAWK_ACTION_REF: ${{ github.sha }}
           RUN_MODE: ${{ github.event_name == 'schedule' && 'apply' || inputs.mode }}
           ONBOARD_REPOSITORIES: ${{ inputs.repositories }}
           HAWK_PRESET_REPOSITORY: ${{ inputs.preset_repository }}

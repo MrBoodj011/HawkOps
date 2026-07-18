@@ -379,7 +379,7 @@ requireText(
 );
 requireText(
   "scripts/onboard.mjs",
-  "b286310af031577c31f5d3e4fd662439b3ed9566",
+  "3ee473f6f396cdd651868f9523a377904167a182",
   "the real-time Hawk Action must use the reviewed immutable commit"
 );
 requireText(
@@ -421,6 +421,11 @@ requireText(
   ".github/workflows/onboard.yml",
   "node scripts/onboard.mjs",
   "repository onboarding must use the reviewed onboarding script"
+);
+requireText(
+  ".github/workflows/onboard.yml",
+  "HAWK_ACTION_REF: ${{ github.sha }}",
+  "repository onboarding must pin the installed Hawk Action to the reviewed workflow commit"
 );
 requireText(
   ".github/workflows/health.yml",
