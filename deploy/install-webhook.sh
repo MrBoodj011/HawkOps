@@ -52,6 +52,15 @@ if ! grep -Eq '^HAWK_WEBHOOK_SECRET=.+$' \
   echo "The webhook signing secret is missing." >&2
   exit 1
 fi
+bootstrap_journal_key="$(
+  sed -n 's/^HAWK_JOURNAL_KEY=//p' \
+    "${temporary_directory}/secrets/webhook.env" |
+    tail -n 1
+)"
+if [[ ! "${bootstrap_journal_key}" =~ ^[A-Fa-f0-9]{64}$ ]]; then
+  echo "The durable journal key is missing or invalid." >&2
+  exit 1
+fi
 
 if ! id hawk-webhook >/dev/null 2>&1; then
   useradd \
@@ -76,7 +85,11 @@ install -d -o root -g root -m 0755 "${app_dir}/scripts"
 install -d -o root -g root -m 0755 "${config_dir}"
 install -d -o hawk-webhook -g hawk-webhook -m 0700 "${state_dir}"
 if [[ ! -s "${journal_key}" ]]; then
-  openssl rand -hex 32 > "${journal_key}"
+  printf '%s\n' "${bootstrap_journal_key}" \
+    > "${temporary_directory}/journal.key"
+  install -o hawk-webhook -g hawk-webhook -m 0400 \
+    "${temporary_directory}/journal.key" \
+    "${journal_key}"
 fi
 chown hawk-webhook:hawk-webhook "${journal_key}"
 chmod 0400 "${journal_key}"
@@ -106,8 +119,11 @@ install -o root -g root -m 0644 \
 install -o hawk-webhook -g hawk-webhook -m 0400 \
   "${temporary_directory}/secrets/private-key.pem" \
   "${config_dir}/private-key.pem"
-install -o root -g root -m 0600 \
+grep -v '^HAWK_JOURNAL_KEY=' \
   "${temporary_directory}/secrets/webhook.env" \
+  > "${temporary_directory}/webhook.env"
+install -o root -g root -m 0600 \
+  "${temporary_directory}/webhook.env" \
   "${config_dir}/webhook.env"
 install -o root -g root -m 0644 \
   "${temporary_directory}/deploy/hawk-webhook.service" \

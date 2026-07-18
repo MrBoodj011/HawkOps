@@ -386,6 +386,16 @@ requireText(
   "webhook installation must replace a legacy state-directory symlink"
 );
 requireText(
+  ".github/workflows/deploy-webhook.yml",
+  "secrets.HAWK_JOURNAL_KEY",
+  "webhook deployment must use a stable repository journal key"
+);
+requireText(
+  "deploy/install-webhook.sh",
+  "bootstrap_journal_key",
+  "webhook installation must migrate the bootstrap journal key into a protected file"
+);
+requireText(
   ".github/workflows/chatops.yml",
   "node scripts/chatops.mjs",
   "ChatOps must use the tested command processor"

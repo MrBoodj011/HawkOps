@@ -1515,9 +1515,18 @@ export async function main() {
   const port = Number(process.env.HAWK_WEBHOOK_PORT || 8790);
   let deliveryJournal = null;
   if (process.env.HAWK_STATE_DIRECTORY) {
-    const journalKey = process.env.HAWK_JOURNAL_KEY_PATH
-      ? (await fs.readFile(process.env.HAWK_JOURNAL_KEY_PATH, "utf8")).trim()
-      : process.env.HAWK_JOURNAL_KEY;
+    let journalKey = process.env.HAWK_JOURNAL_KEY;
+    if (process.env.HAWK_JOURNAL_KEY_PATH) {
+      try {
+        journalKey = (
+          await fs.readFile(process.env.HAWK_JOURNAL_KEY_PATH, "utf8")
+        ).trim();
+      } catch (error) {
+        if (error.code !== "ENOENT" || !journalKey) {
+          throw error;
+        }
+      }
+    }
     deliveryJournal = new EncryptedDeliveryJournal({
       completedRetentionMs:
         Number(process.env.HAWK_COMPLETED_RETENTION_DAYS || 30) *

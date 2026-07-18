@@ -34,8 +34,13 @@ jobs:
         env:
           APP_ID: ${{ vars.HAWK_APP_ID }}
           APP_PRIVATE_KEY: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
+          JOURNAL_KEY: ${{ secrets.HAWK_JOURNAL_KEY }}
           WEBHOOK_SECRET: ${{ secrets.HAWK_WEBHOOK_SECRET }}
         run: |
+          if ! [[ "$JOURNAL_KEY" =~ ^[A-Fa-f0-9]{64}$ ]]; then
+            echo "HAWK_JOURNAL_KEY must be a 32-byte hexadecimal repository secret." >&2
+            exit 1
+          fi
           install -d -m 0700 "$RUNNER_TEMP/hawk-payload/scripts"
           install -d -m 0700 "$RUNNER_TEMP/hawk-payload/deploy"
           install -d -m 0700 "$RUNNER_TEMP/hawk-payload/secrets"
@@ -61,6 +66,7 @@ jobs:
             printf 'HAWK_WEBHOOK_PORT=8790\n'
             printf 'HAWK_STATE_DIRECTORY=/var/lib/cybrense-hawk\n'
             printf 'HAWK_JOURNAL_KEY_PATH=/etc/cybrense-hawk/journal.key\n'
+            printf 'HAWK_JOURNAL_KEY=%s\n' "$JOURNAL_KEY"
             printf 'HAWK_COMPLETED_RETENTION_DAYS=30\n'
             printf 'HAWK_DEAD_LETTER_RETENTION_DAYS=90\n'
             printf 'HAWK_GLOBAL_KILL_SWITCH=%s\n' \
