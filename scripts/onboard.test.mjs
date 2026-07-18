@@ -52,7 +52,7 @@ test("createRealtimeWorkflow is instant, secret-scoped, and commit-pinned", () =
   assert.match(workflow, /pull_request_target:/);
   assert.match(
     workflow,
-    /uses: Cybrense-IT-Services\/Hawk@b83c06daaa27e4ac4dd41a806d9201e012cf42c6/
+    /uses: Cybrense-IT-Services\/Hawk@56950c47a7180a9fcf1bf37aa1613d5f4d78fa81/
   );
   assert.match(workflow, /private-key: \$\{\{ secrets\.HAWK_PRIVATE_KEY \}\}/);
   assert.match(workflow, /permissions:\n  contents: read/);
