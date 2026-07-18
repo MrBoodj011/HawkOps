@@ -100,7 +100,9 @@ shell or forward ports. Configure:
 - Actions variable `HAWK_WEBHOOK_HOST`;
 - Actions secret `HAWK_WEBHOOK_DEPLOY_KEY`;
 - Actions secret `HAWK_WEBHOOK_KNOWN_HOSTS`;
-- Actions secret `HAWK_WEBHOOK_SECRET`.
+- Actions secret `HAWK_WEBHOOK_SECRET`;
+- Actions secret `HAWK_JOURNAL_KEY`, containing exactly 64 hexadecimal
+  characters (32 random bytes).
 
 The deployment workflow updates the GitHub App webhook URL, JSON content type,
 TLS verification, and signing secret through the authenticated GitHub API.
@@ -113,6 +115,7 @@ Create `/etc/cybrense-hawk/webhook.env` with mode `0600`:
 HAWK_APP_ID=4323504
 HAWK_PRIVATE_KEY_PATH=/etc/cybrense-hawk/private-key.pem
 HAWK_WEBHOOK_SECRET=replace-with-a-long-random-secret
+HAWK_JOURNAL_KEY_PATH=/etc/cybrense-hawk/journal.key
 HAWK_ALLOWED_ORGANIZATIONS=Cybrense-IT-Services
 HAWK_WEBHOOK_HOST=127.0.0.1
 HAWK_WEBHOOK_PORT=8790
@@ -120,8 +123,11 @@ HAWK_GLOBAL_KILL_SWITCH=false
 ```
 
 Store the GitHub App private key at
-`/etc/cybrense-hawk/private-key.pem` with mode `0600`. Never commit either
-secret file. After starting the service, verify
+`/etc/cybrense-hawk/private-key.pem` and the durable journal key at
+`/etc/cybrense-hawk/journal.key`, both readable only by the service account.
+Never commit either secret file. Back up the journal key with the journal
+state; rotating it without migrating the state makes existing records
+unreadable. After starting the service, verify
 `https://mail.cybrense.com/hawk/health`, then use GitHub's webhook **Test
 delivery** control.
 

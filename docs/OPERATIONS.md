@@ -187,11 +187,13 @@ installation token. The token is revoked automatically after each job.
 - Bot user ID variable: `HAWK_BOT_USER_ID`
 - Client ID variable: `HAWK_CLIENT_ID`
 - Private key secret: `HAWK_PRIVATE_KEY`
+- Durable journal bootstrap secret: `HAWK_JOURNAL_KEY`
 - Compliance signing key secret: `HAWK_REPORT_SIGNING_KEY`
 - Optional Slack webhook secret: `HAWK_SLACK_WEBHOOK`
 
-Never store the private key in a file, issue, pull request, workflow log, or
-chat.
+Never store a secret value in an issue, pull request, workflow log, or chat.
+The deployment migrates `HAWK_JOURNAL_KEY` into the service-only journal key
+file and removes the bootstrap value from the installed environment.
 
 ## Slack reporting
 

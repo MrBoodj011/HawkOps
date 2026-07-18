@@ -48,6 +48,7 @@ Use the following repository variables:
 Use the following repository secrets:
 
 - `HAWK_PRIVATE_KEY`
+- `HAWK_JOURNAL_KEY` when durable webhook delivery is deployed
 - `HAWK_SLACK_WEBHOOK` when Slack alerts are enabled
 
 The workflows fall back to the previous names while migration is in progress.
