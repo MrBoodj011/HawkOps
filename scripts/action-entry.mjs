@@ -1,15 +1,10 @@
 import fs from "node:fs/promises";
 
+import { readActionInput } from "./action-input.mjs";
 import { processGitHubActionsEvent } from "./github-events.mjs";
 
 function input(name, required = false) {
-  const value = String(
-    process.env[`INPUT_${name.toUpperCase().replaceAll("-", "_")}`] || ""
-  ).trim();
-  if (required && !value) {
-    throw new Error(`Hawk Action input "${name}" is required.`);
-  }
-  return value;
+  return readActionInput(name, { required });
 }
 
 async function writeOutput(name, value) {

@@ -339,6 +339,16 @@ requireText(
   "the reusable Hawk Action must require the caller's protected App key"
 );
 requireText(
+  "action.yml",
+  "using: node24",
+  "the reusable Hawk Action must use the supported Node 24 runtime"
+);
+requireText(
+  "scripts/action-input.mjs",
+  'const exactKey = `INPUT_${name.replaceAll(" ", "_").toUpperCase()}`',
+  "the reusable Hawk Action must follow GitHub's exact input environment naming"
+);
+requireText(
   ".github/workflows/secret-scan.yml",
   "ghcr.io/trufflesecurity/trufflehog@sha256:977f8eb3c0172ece02bd41875656ed67b955ed595c472a42f819cc8ce9eec3ff",
   "secret scanning must use the reviewed immutable scanner image"
