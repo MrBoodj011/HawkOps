@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 const DEFAULT_ORGANIZATION = "Cybrense-IT-Services";
 const DEFAULT_BRANCH = "hawk/onboarding-v2";
 const DEFAULT_ACTION_REPOSITORY = "Cybrense-IT-Services/Hawk";
-const DEFAULT_ACTION_REF = "56950c47a7180a9fcf1bf37aa1613d5f4d78fa81";
+const DEFAULT_ACTION_REF = "69a3e07ac62a3933cdcc0174f6021252dcb606dd";
 const CANARY_PATH = ".github/workflows/hawk-canary.yml";
 const REALTIME_PATH = ".github/workflows/hawk-realtime.yml";
 const POLICY_PATH = ".github/hawk-policy.json";
@@ -57,6 +57,7 @@ export function createRealtimeWorkflow({
       throw new Error("Hawk repositories must use the owner/name format.");
     }
   }
+  const [actionOwner, actionName] = actionRepository.split("/");
   return `name: Hawk real-time governance
 
 on:
@@ -90,9 +91,29 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      # The pinned Action never checks out or executes pull-request code.
+      - name: Create short-lived Hawk source token
+        id: hawk-source-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          app-id: \${{ vars.HAWK_APP_ID }}
+          private-key: \${{ secrets.HAWK_PRIVATE_KEY }}
+          owner: ${actionOwner}
+          repositories: ${actionName}
+          permission-contents: read
+
+      # Public repositories cannot reference a private organization Action
+      # directly. Check out only the immutable Hawk source, never PR code.
+      - name: Checkout reviewed Hawk Action
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          repository: ${actionRepository}
+          ref: ${actionRef}
+          token: \${{ steps.hawk-source-token.outputs.token }}
+          path: .hawk-action
+          persist-credentials: false
+
       - name: Process trusted Hawk event
-        uses: ${actionRepository}@${actionRef}
+        uses: ./.hawk-action
         with:
           allowed-organizations: ${allowedOrganizations}
           app-id: \${{ vars.HAWK_APP_ID }}

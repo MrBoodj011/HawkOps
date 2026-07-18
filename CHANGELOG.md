@@ -4,6 +4,11 @@ All notable Hawk changes are documented here.
 
 ## Unreleased
 
+### Fixed
+
+- Bootstrap the private Hawk Action with a short-lived installation token so
+  real-time commands work in both public and private target repositories.
+
 ## [1.6.1](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.6.0...v1.6.1) (2026-07-18)
 
 

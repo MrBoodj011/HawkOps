@@ -365,8 +365,18 @@ requireText(
 );
 requireText(
   "scripts/onboard.mjs",
-  "56950c47a7180a9fcf1bf37aa1613d5f4d78fa81",
+  "69a3e07ac62a3933cdcc0174f6021252dcb606dd",
   "the real-time Hawk Action must use the reviewed immutable commit"
+);
+requireText(
+  "scripts/onboard.mjs",
+  "Create short-lived Hawk source token",
+  "public repositories must obtain short-lived access to the private Hawk source"
+);
+requireText(
+  "scripts/onboard.mjs",
+  "uses: ./.hawk-action",
+  "the real-time workflow must run the reviewed locally checked-out Hawk Action"
 );
 requireText(
   ".github/workflows/renovate.yml",
