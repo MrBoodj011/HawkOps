@@ -1,14 +1,30 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { isSafeRuntimeRule } = require("./scripts/runtime-policy-schema.cjs");
 
-const actionPreset = "/github-action/config-source/default.json";
-const presetPath = fs.existsSync(actionPreset)
-  ? actionPreset
-  : path.join(__dirname, "default.json");
+const sourceCandidates = [
+  process.env.HAWK_CONFIG_SOURCE,
+  "/github-action/config-source",
+  __dirname
+].filter(Boolean);
+const sourceRoot = sourceCandidates.find(
+  (candidate) =>
+    path.isAbsolute(candidate) &&
+    fs.existsSync(path.join(candidate, "default.json")) &&
+    fs.existsSync(
+      path.join(candidate, "scripts", "runtime-policy-schema.cjs")
+    )
+);
+if (!sourceRoot) {
+  throw new Error("Unable to locate the Hawk configuration source.");
+}
+
+const { isSafeRuntimeRule } = require(
+  path.join(sourceRoot, "scripts", "runtime-policy-schema.cjs")
+);
+const presetPath = path.join(sourceRoot, "default.json");
 const { $schema, packageRules: presetRules = [], ...sharedPreset } = require(presetPath);
 const runtimePolicyPath = path.join(
-  path.dirname(presetPath),
+  sourceRoot,
   ".reports",
   "runtime-policy.json"
 );
