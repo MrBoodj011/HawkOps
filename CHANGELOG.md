@@ -77,6 +77,46 @@ All notable Hawk changes are documented here.
 - Removed the public dashboard, snapshot API, persistent report history, and
   dashboard bearer secret.
 
+## [1.6.0](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.5.0...v1.6.0) (2026-07-18)
+
+
+### Features
+
+* add advanced Hawk governance and recovery ([#19](https://github.com/Cybrense-IT-Services/Hawk/issues/19)) ([12fd025](https://github.com/Cybrense-IT-Services/Hawk/commit/12fd025078feb2d9f6882cfc4896f48138431075))
+* add Hawk PR intelligence and emergency controls ([#21](https://github.com/Cybrense-IT-Services/Hawk/issues/21)) ([364e06f](https://github.com/Cybrense-IT-Services/Hawk/commit/364e06f204a4e8f44202ef3ce07f9cc58bf88b07))
+* add reusable real-time Hawk action ([b83c06d](https://github.com/Cybrense-IT-Services/Hawk/commit/b83c06daaa27e4ac4dd41a806d9201e012cf42c6))
+* add risk-aware dependency governance ([dd993e7](https://github.com/Cybrense-IT-Services/Hawk/commit/dd993e7253f8b0a7769bb098a02a0d59a20ff467))
+* add supply-chain intelligence and resilience ([#24](https://github.com/Cybrense-IT-Services/Hawk/issues/24)) ([0626855](https://github.com/Cybrense-IT-Services/Hawk/commit/06268558adf56ffec6f9443a694aed9ef46f2dcc))
+* harden Hawk operations and add web dashboard ([3008d10](https://github.com/Cybrense-IT-Services/Hawk/commit/3008d10c6fd7c8e2a310ec8ad9747c983514afeb))
+* move Hawk event processing into GitHub Actions ([#29](https://github.com/Cybrense-IT-Services/Hawk/issues/29)) ([07461c0](https://github.com/Cybrense-IT-Services/Hawk/commit/07461c08a451aca98fc639542b12f30d4834456a))
+* ship GitHub-native Hawk distribution ([15d9eb9](https://github.com/Cybrense-IT-Services/Hawk/commit/15d9eb92ee3359f457f89ca6ea7fd6536c22a758))
+* ship GitHub-native Hawk distribution ([3a4725a](https://github.com/Cybrense-IT-Services/Hawk/commit/3a4725a4659563e7789e78951110d70bd89676ab))
+
+
+### Bug Fixes
+
+* allow Hawk service to read persistent site state ([9165882](https://github.com/Cybrense-IT-Services/Hawk/commit/91658822e0ca34e8b60e8c0c76a02977ae3b5235))
+* bootstrap durable webhook journal upgrades ([#28](https://github.com/Cybrense-IT-Services/Hawk/issues/28)) ([ffa431f](https://github.com/Cybrense-IT-Services/Hawk/commit/ffa431fd5a1b58dfb37ce9bd806d5651ce8f6dc3))
+* enforce readable Hawk site deployment ([aec5670](https://github.com/Cybrense-IT-Services/Hawk/commit/aec5670e6fc64c3f46415965b2b28986594d7600))
+* harden Hawk verification and recovery ([fec3c8e](https://github.com/Cybrense-IT-Services/Hawk/commit/fec3c8e0614e9cb4c8e7a53372efc4d58c7f5399))
+* harden PR webhook and private CodeQL scans ([#23](https://github.com/Cybrense-IT-Services/Hawk/issues/23)) ([1a24e9b](https://github.com/Cybrense-IT-Services/Hawk/commit/1a24e9b078db94f8760162b9b4f4086af3c9a451))
+* harden webhook upgrades and onboarding retries ([f964ec4](https://github.com/Cybrense-IT-Services/Hawk/commit/f964ec48cfccd7bdd165fa27c46e4e75e369580e))
+* keep Hawk site beside deployed service code ([406a949](https://github.com/Cybrense-IT-Services/Hawk/commit/406a949ded533c91d3f1f73412adce6cc74907aa))
+* load Renovate config from mounted source ([9fd5a10](https://github.com/Cybrense-IT-Services/Hawk/commit/9fd5a107a02893973d2eebad9a02b79b40da942e))
+* load Renovate config from mounted source ([4289863](https://github.com/Cybrense-IT-Services/Hawk/commit/42898630081db694e3b3f57e56becb55c0f99a10))
+* normalize Hawk proxy prefixes ([1c4de1f](https://github.com/Cybrense-IT-Services/Hawk/commit/1c4de1f24681e200e0693d040c371c09c4b86e29))
+* preserve runtime imports in webhook bundle ([2a764b3](https://github.com/Cybrense-IT-Services/Hawk/commit/2a764b3130c2c0d76c2c7b2b753845c1eaf6603f))
+* preserve Scorecard evidence on private repositories ([#25](https://github.com/Cybrense-IT-Services/Hawk/issues/25)) ([9017924](https://github.com/Cybrense-IT-Services/Hawk/commit/90179245c9c2fa5fc02912fa1b928b1e6d10594d))
+* provision webhook state before systemd sandboxing ([#27](https://github.com/Cybrense-IT-Services/Hawk/issues/27)) ([105c3d2](https://github.com/Cybrense-IT-Services/Hawk/commit/105c3d2ef7654ff26af10e63c2992eedaa86a8e7))
+* proxy Hawk site after enforcing readable deployment ([2769d7f](https://github.com/Cybrense-IT-Services/Hawk/commit/2769d7f79e4699193d7a2f2827df1cbe40d3cf9b))
+* replace transient Hawk application symlink ([f46843b](https://github.com/Cybrense-IT-Services/Hawk/commit/f46843b858b7c8ad94f96d7afb77a457455f0861))
+* replace transient Hawk site symlink ([93b0eb4](https://github.com/Cybrense-IT-Services/Hawk/commit/93b0eb467c432d5b9f33ef4c8c45896cb54b208d))
+* self-heal Hawk alerts and deployments ([a093248](https://github.com/Cybrense-IT-Services/Hawk/commit/a093248e84d54a6c21a145204da60f0c1e03195c))
+* serve Hawk site from explicit production root ([8bbbe05](https://github.com/Cybrense-IT-Services/Hawk/commit/8bbbe055b98c417b1292e98799b662707206e1f2))
+* serve Hawk site from persistent state directory ([a745ff8](https://github.com/Cybrense-IT-Services/Hawk/commit/a745ff85ca7f830faa83d11f2d58cfd147da8468))
+* serve Hawk static site directly through nginx ([d5a6614](https://github.com/Cybrense-IT-Services/Hawk/commit/d5a66146e8fdba9eee1e91e0904938deda88e045))
+* use service user filesystem permissions for Hawk site ([5868ba0](https://github.com/Cybrense-IT-Services/Hawk/commit/5868ba0735f23fb380a08c3a6bef2c93e397b370))
+
 ## 1.5.0 - 2026-07-17
 
 ### Added
