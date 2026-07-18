@@ -101,8 +101,37 @@ jobs:
             checked=1
           fi
 
-          if [[ -f composer.lock ]] && command -v composer >/dev/null 2>&1; then
+          if [[ -f composer.json ]] && command -v composer >/dev/null 2>&1; then
+            composer validate --strict --no-check-publish
             composer install --dry-run --no-interaction --no-plugins --no-scripts
+            checked=1
+          fi
+
+          if [[ -f pom.xml ]] && command -v mvn >/dev/null 2>&1; then
+            mvn --batch-mode --no-transfer-progress -DskipTests dependency:go-offline
+            checked=1
+          fi
+
+          if find . -maxdepth 3 -type f \( -name '*.sln' -o -name '*.csproj' -o -name '*.fsproj' \) -print -quit | grep -q .; then
+            dotnet restore --locked-mode
+            checked=1
+          fi
+
+          if [[ -f compose.yml || -f compose.yaml || -f docker-compose.yml || -f docker-compose.yaml ]]; then
+            docker compose config --quiet
+            checked=1
+          fi
+
+          if [[ -f Dockerfile ]]; then
+            docker build --check .
+            checked=1
+          fi
+
+          if find .github/workflows -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) -print -quit 2>/dev/null | grep -q .; then
+            if grep -RHE '^[[:space:]]*uses:[[:space:]]*[^#[:space:]]+@(main|master|v[0-9]+([.][0-9]+)*)[[:space:]]*(#.*)?$' .github/workflows; then
+              echo "GitHub Actions must be pinned to immutable commit SHAs." >&2
+              exit 1
+            fi
             checked=1
           fi
 
@@ -215,6 +244,28 @@ jobs:
             python -m compileall -q .
           fi
 
+          if [[ -f composer.json ]] && command -v composer >/dev/null 2>&1; then
+            composer install --no-interaction --no-plugins --no-scripts
+            composer check-platform-reqs
+          fi
+
+          if [[ -f pom.xml ]] && command -v mvn >/dev/null 2>&1; then
+            mvn --batch-mode --no-transfer-progress verify
+          fi
+
+          if find . -maxdepth 3 -type f \( -name '*.sln' -o -name '*.csproj' -o -name '*.fsproj' \) -print -quit | grep -q .; then
+            dotnet restore --locked-mode
+            dotnet test --no-restore
+          fi
+
+          if [[ -f compose.yml || -f compose.yaml || -f docker-compose.yml || -f docker-compose.yaml ]]; then
+            docker compose config --quiet
+          fi
+
+          if [[ -f Dockerfile ]]; then
+            docker build --check .
+          fi
+
   production-gate:
     name: Production promotion gate
     needs: staging
@@ -230,6 +281,7 @@ jobs:
             echo
             echo "- Sandbox dependency resolution: passed"
             echo "- Staging quality gate: passed"
+            echo "- Multi-ecosystem validation: passed"
             echo "- Production gate: ready for repository review"
           } >> "$GITHUB_STEP_SUMMARY"
 `;

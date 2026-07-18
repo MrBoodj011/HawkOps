@@ -49,6 +49,10 @@ function isSafeRuntimeRule(rule) {
     rule.enabled === false &&
     rule.description ===
       "Hawk repository policy validation failed; dependency updates are frozen";
+  const operatorFreezeValid =
+    hasExactKeys(rule, ["description", "enabled", "matchRepositories"]) &&
+    rule.enabled === false &&
+    /^Hawk operator freeze for /.test(rule.description);
   const stabilityValid =
     hasExactKeys(rule, [
       "description",
@@ -91,13 +95,34 @@ function isSafeRuntimeRule(rule) {
     hasValidReviewers(rule) &&
     JSON.stringify(rule.addLabels) === '["security-review-required"]' &&
     JSON.stringify(rule.matchUpdateTypes) === '["major"]';
+  const remediationValid =
+    hasExactKeys(rule, [
+      "allowedVersions",
+      "description",
+      "matchDatasources",
+      "matchPackageNames",
+      "matchRepositories"
+    ]) &&
+    /^Hawk remediation fallback for /.test(rule.description) &&
+    typeof rule.allowedVersions === "string" &&
+    /^\d+(?:\.\d+){1,3}(?:[-+][A-Za-z0-9.-]+)?$/.test(
+      rule.allowedVersions
+    ) &&
+    Array.isArray(rule.matchDatasources) &&
+    rule.matchDatasources.length === 1 &&
+    /^[A-Za-z0-9@._:+\/-]+$/.test(rule.matchDatasources[0]) &&
+    Array.isArray(rule.matchPackageNames) &&
+    rule.matchPackageNames.length === 1 &&
+    /^[A-Za-z0-9@._:+\/-]+$/.test(rule.matchPackageNames[0]);
   return (
     snoozeValid ||
     policyFreezeValid ||
+    operatorFreezeValid ||
     stabilityValid ||
     majorGateValid ||
     reviewerRouteValid ||
-    securityRouteValid
+    securityRouteValid ||
+    remediationValid
   );
 }
 

@@ -34,6 +34,18 @@ on:
         options:
           - info
           - debug
+      remediation_package:
+        description: Optional package selected by Hawk intelligent remediation
+        required: false
+        type: string
+      remediation_version:
+        description: Optional exact stable fallback version
+        required: false
+        type: string
+      remediation_datasource:
+        description: Optional Renovate datasource for the fallback
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -44,7 +56,7 @@ concurrency:
 
 jobs:
   renovate:
-    if: ${{ (vars.HAWK_APP_ID != '' || vars.CYBRENSE_MAINTAINER_APP_ID != '') && (vars.HAWK_CLIENT_ID != '' || vars.CYBRENSE_MAINTAINER_CLIENT_ID != '') }}
+    if: ${{ vars.HAWK_KILL_SWITCH != 'true' && (vars.HAWK_APP_ID != '' || vars.CYBRENSE_MAINTAINER_APP_ID != '') && (vars.HAWK_CLIENT_ID != '' || vars.CYBRENSE_MAINTAINER_CLIENT_ID != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -96,6 +108,10 @@ jobs:
           HAWK_BOT_LOGIN: cybrense-hawk[bot]
           HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
           HAWK_REPOSITORIES: ${{ inputs.repositories || '' }}
+          HAWK_REMEDIATION_DATASOURCE: ${{ inputs.remediation_datasource || '' }}
+          HAWK_REMEDIATION_PACKAGE: ${{ inputs.remediation_package || '' }}
+          HAWK_REMEDIATION_REPOSITORY: ${{ inputs.repositories || '' }}
+          HAWK_REMEDIATION_VERSION: ${{ inputs.remediation_version || '' }}
 
       - name: Run Hawk
         id: renovate

@@ -6,7 +6,9 @@ import {
   createAppJwt,
   createWebhookServer,
   isTrustedApplyEvent,
+  isSupportedPullRequestEvent,
   parseWebhookCommand,
+  processPullRequestEvent,
   processWebhookApply,
   verifyWebhookSignature
 } from "./webhook.mjs";
@@ -40,6 +42,18 @@ test("parseWebhookCommand accepts only exact documented dashboard commands", () 
   assert.deepEqual(parseWebhookCommand("/hawk retry"), { name: "retry" });
   assert.deepEqual(parseWebhookCommand("/hawk cancel"), { name: "cancel" });
   assert.deepEqual(parseWebhookCommand("/hawk status"), { name: "status" });
+  assert.deepEqual(parseWebhookCommand("/hawk doctor"), { name: "doctor" });
+  assert.deepEqual(parseWebhookCommand("/hawk freeze"), { name: "freeze" });
+  assert.deepEqual(parseWebhookCommand("/hawk unfreeze"), {
+    name: "unfreeze"
+  });
+  assert.deepEqual(parseWebhookCommand("/hawk rollback-last"), {
+    name: "rollback-last"
+  });
+  assert.deepEqual(parseWebhookCommand("/hawk preview react"), {
+    name: "preview",
+    packageName: "react"
+  });
   assert.deepEqual(parseWebhookCommand("/hawk explain @scope/package"), {
     name: "explain",
     packageName: "@scope/package"
@@ -334,9 +348,11 @@ test("processWebhookApply dispatches one targeted apply and confirms it", async 
   assert.match(calls[0].url, /app\/installations\/123\/access_tokens$/);
   assert.deepEqual(JSON.parse(calls[0].options.body).permissions, {
     administration: "read",
+    contents: "read",
     issues: "write",
     metadata: "read",
-    pull_requests: "read"
+    pull_requests: "read",
+    vulnerability_alerts: "read"
   });
   assert.match(calls[1].url, /collaborators\/maintainer\/permission$/);
   assert.match(calls[2].url, /repos\/Cybrense-IT-Services\/Hawk\/installation$/);
@@ -348,6 +364,91 @@ test("processWebhookApply dispatches one targeted apply and confirms it", async 
   );
   assert.match(calls[5].url, /repos\/Cybrense-IT-Services\/example\/issues\/3\/comments$/);
   assert.match(JSON.parse(calls[5].options.body).body, /Hawk apply requested/);
+});
+
+test("pull request events create a Hawk check and one professional comment", async () => {
+  const { privateKey } = crypto.generateKeyPairSync("rsa", {
+    modulusLength: 2048
+  });
+  const calls = [];
+  const pullPayload = {
+    action: "opened",
+    installation: { id: 123 },
+    pull_request: {
+      body: "Patch update",
+      head: { sha: "abc123" },
+      html_url: "https://github.com/Cybrense-IT-Services/example/pull/4",
+      labels: [{ name: "risk-score:20" }],
+      number: 4,
+      title: "chore(deps): update dependency react to v19.1.1"
+    },
+    repository: {
+      default_branch: "main",
+      full_name: "Cybrense-IT-Services/example",
+      owner: { login: "Cybrense-IT-Services" }
+    }
+  };
+  const fetchImplementation = async (url, options = {}) => {
+    calls.push({ options, url });
+    let result = {};
+    let status = 200;
+    if (url.includes("/app/installations/123/access_tokens")) {
+      result = { token: "target-token" };
+      status = 201;
+    } else if (url.includes("/pulls/4/files")) {
+      result = [{ filename: "package-lock.json" }];
+    } else if (url.endsWith("/dependency-graph/sbom")) {
+      result = {
+        sbom: {
+          packages: [
+            {
+              licenseConcluded: "MIT",
+              name: "react",
+              SPDXID: "SPDXRef-React"
+            }
+          ]
+        }
+      };
+    } else if (url.includes("/dependabot/alerts")) {
+      result = [];
+    } else if (url.includes("/contents/.github/hawk-policy.json")) {
+      status = 404;
+      result = { message: "Not Found" };
+    } else if (url.includes("/check-runs")) {
+      result = { id: 88 };
+      status = 201;
+    } else if (url.includes("/issues/4/comments")) {
+      result =
+        options.method === "POST" ? { id: 99 } : [];
+      status = options.method === "POST" ? 201 : 200;
+    }
+    return {
+      ok: status >= 200 && status < 300,
+      status,
+      text: async () => JSON.stringify(result)
+    };
+  };
+
+  assert.equal(isSupportedPullRequestEvent(pullPayload), true);
+  const result = await processPullRequestEvent({
+    appId: 4323504,
+    deliveryId: "delivery-pr-4",
+    fetchImplementation,
+    payload: pullPayload,
+    privateKey
+  });
+  assert.equal(result.status, "pull-request-assessed");
+  assert.equal(result.verdict, "Safe");
+  const checkCall = calls.find((call) => call.url.endsWith("/check-runs"));
+  assert.equal(JSON.parse(checkCall.options.body).conclusion, "success");
+  const commentCall = calls.find(
+    (call) =>
+      call.url.endsWith("/issues/4/comments") &&
+      call.options.method === "POST"
+  );
+  const comment = JSON.parse(commentCall.options.body).body;
+  assert.match(comment, /Hawk PR Check: Safe/);
+  assert.match(comment, /hawk-audit:/);
 });
 
 test("processWebhookApply ignores unrelated issue comments", async () => {

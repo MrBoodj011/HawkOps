@@ -28,6 +28,11 @@ Use the repository's private **Security advisory** reporting flow.
 - Keep Actions restricted to reviewed publishers and immutable commit SHAs.
 - Require pull requests, passing checks, and resolved conversations on the
   default branch where the GitHub repository plan supports rulesets.
+- Keep `HAWK_KILL_SWITCH` and `HAWK_GLOBAL_KILL_SWITCH` false during normal
+  operation and require an organization owner to change them.
+- Treat Hawk PR verdicts as policy evidence, not as a replacement for
+  repository CI or human review.
+- Verify exported sensitive decision comments with `npm run verify-audit`.
 
 If a private key may have been exposed, revoke it immediately in the GitHub App
 settings, generate a new key, replace the Actions secret, and inspect recent

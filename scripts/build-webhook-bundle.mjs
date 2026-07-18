@@ -1,60 +1,83 @@
 import fs from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
-const dependencyImportPattern =
-  /import\s*\{[^}]*\}\s*from\s*["']\.\/dependency-intelligence\.mjs["'];\r?\n/;
-const supplyImportPattern =
-  /import\s*\{[^}]*\}\s*from\s*["']\.\/supply-chain\.mjs["'];\r?\n/;
+const localNamedImportPattern =
+  /^import\s*\{[^;]+\}\s*from\s*["']\.\/[^"']+["'];\r?\n/gm;
+const anyImportPattern = /^import\s+[^;]+;\r?\n/gm;
+
+function standaloneModule(source) {
+  return source
+    .replace(anyImportPattern, "")
+    .replace(/^export\s+/gm, "")
+    .trim();
+}
 
 export function bundleWebhookSources(
   webhookSource,
   dependencySource,
-  supplySource
+  supplySource,
+  additionalSources = []
 ) {
-  const standaloneWebhook = webhookSource.replace(dependencyImportPattern, "");
+  const standaloneWebhook = webhookSource.replace(localNamedImportPattern, "");
   if (standaloneWebhook === webhookSource) {
-    throw new Error("The webhook dependency import could not be located.");
+    throw new Error("The webhook local imports could not be located.");
   }
-
   const insertionPoint = standaloneWebhook.indexOf("const apiVersion");
   if (insertionPoint < 0) {
     throw new Error("The webhook bundle insertion point could not be located.");
   }
-
-  const standaloneDependency = dependencySource.replace(supplyImportPattern, "");
-  if (standaloneDependency === dependencySource) {
-    throw new Error("The supply-chain dependency import could not be located.");
-  }
-  const embeddedSupply = supplySource.replace(/^export\s+/gm, "");
-  const embeddedDependency = standaloneDependency.replace(/^export\s+/gm, "");
+  const embeddedModules = [
+    supplySource,
+    ...additionalSources,
+    dependencySource
+  ].map(standaloneModule);
   return [
     standaloneWebhook.slice(0, insertionPoint),
-    embeddedSupply.trim(),
-    "",
-    embeddedDependency.trim(),
-    "",
+    ...embeddedModules.flatMap((source) => [source, ""]),
     standaloneWebhook.slice(insertionPoint)
   ].join("\n");
 }
 
 export async function buildWebhookBundle({
+  auditPath = "scripts/audit-trail.mjs",
+  dependencyGraphPath = "scripts/dependency-graph.mjs",
   dependencyPath = "scripts/dependency-intelligence.mjs",
   outputPath,
+  prIntelligencePath = "scripts/pr-intelligence.mjs",
+  repositoryInspectionPath = "scripts/repository-inspection.mjs",
   supplyPath = "scripts/supply-chain.mjs",
   webhookPath = "scripts/webhook.mjs"
 }) {
   if (!outputPath) {
     throw new Error("An output path is required.");
   }
-  const [webhookSource, dependencySource, supplySource] = await Promise.all([
+  const [
+    webhookSource,
+    dependencySource,
+    supplySource,
+    dependencyGraphSource,
+    auditSource,
+    prIntelligenceSource,
+    repositoryInspectionSource
+  ] = await Promise.all([
     fs.readFile(webhookPath, "utf8"),
     fs.readFile(dependencyPath, "utf8"),
-    fs.readFile(supplyPath, "utf8")
+    fs.readFile(supplyPath, "utf8"),
+    fs.readFile(dependencyGraphPath, "utf8"),
+    fs.readFile(auditPath, "utf8"),
+    fs.readFile(prIntelligencePath, "utf8"),
+    fs.readFile(repositoryInspectionPath, "utf8")
   ]);
   const bundle = bundleWebhookSources(
     webhookSource,
     dependencySource,
-    supplySource
+    supplySource,
+    [
+      dependencyGraphSource,
+      auditSource,
+      prIntelligenceSource,
+      repositoryInspectionSource
+    ]
   );
   await fs.writeFile(outputPath, bundle, "utf8");
   return outputPath;

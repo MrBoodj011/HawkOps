@@ -34,7 +34,7 @@ const manifest = {
     vulnerability_alerts: "read",
     workflows: "write"
   },
-  default_events: ["issue_comment"]
+  default_events: ["issue_comment", "pull_request"]
 };
 
 function escapeHtml(value) {

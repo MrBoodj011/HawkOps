@@ -46,9 +46,11 @@ Use this organization permission:
 | --- | --- |
 | Members | Read |
 
-Subscribe to the **Issue comment** event. It powers `/hawk apply` on repository
-dependency dashboards. Scheduled maintenance continues to work if the webhook
-service is temporarily unavailable.
+Subscribe to the **Issue comment** and **Pull request** events. Issue comments
+power trusted dashboard commands. Pull request events publish the Hawk PR Check
+with a risk verdict, licence and vulnerability evidence, dependency graph, and
+required tests. Scheduled maintenance continues to work if the webhook service
+is temporarily unavailable.
 
 ## 2. Install the app
 
@@ -71,6 +73,8 @@ In the `Hawk` repository, create:
 - Actions variable `HAWK_APP_ID`
 - Actions variable `HAWK_BOT_USER_ID`
 - Actions variable `HAWK_CLIENT_ID`
+- Optional emergency Actions variable `HAWK_KILL_SWITCH` set to `true` only
+  during a global maintenance stop
 - Actions secret `HAWK_PRIVATE_KEY`
 - Actions secret `HAWK_REPORT_SIGNING_KEY`
 - Optional Actions secret `HAWK_SLACK_WEBHOOK`
@@ -112,6 +116,7 @@ HAWK_WEBHOOK_SECRET=replace-with-a-long-random-secret
 HAWK_ALLOWED_ORGANIZATIONS=Cybrense-IT-Services
 HAWK_WEBHOOK_HOST=127.0.0.1
 HAWK_WEBHOOK_PORT=8790
+HAWK_GLOBAL_KILL_SWITCH=false
 ```
 
 Store the GitHub App private key at

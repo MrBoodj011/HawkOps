@@ -2,7 +2,10 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { resolveActiveSnoozes } from "./dependency-intelligence.mjs";
+import {
+  resolveActiveSnoozes,
+  resolveRepositoryFreeze
+} from "./dependency-intelligence.mjs";
 import {
   buildRepositoryPolicyRules,
   normalizeRepositoryPolicy
@@ -13,6 +16,7 @@ const dashboardTitles = new Set([
   "Cybrense Maintainer Dashboard"
 ]);
 const excludedRepositories = new Set([".github", "Hawk", "cybrense-maintainer"]);
+const remediationValuePattern = /^[A-Za-z0-9@._:+\/-]+$/;
 const managedLabels = [
   ["hawk", "0877ff", "Managed by Hawk"],
   ["dependencies", "0366d6", "Dependency maintenance"],
@@ -36,11 +40,35 @@ function encodeRepository(repository) {
   return repository.split("/").map(encodeURIComponent).join("/");
 }
 
+export function createRemediationRule({
+  datasource,
+  packageName,
+  repository,
+  version
+}) {
+  if (
+    !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository || "") ||
+    !remediationValuePattern.test(datasource || "") ||
+    !remediationValuePattern.test(packageName || "") ||
+    !/^\d+(?:\.\d+){1,3}(?:[-+][A-Za-z0-9.-]+)?$/.test(version || "")
+  ) {
+    throw new Error("Invalid Hawk remediation rule.");
+  }
+  return {
+    allowedVersions: version,
+    description: `Hawk remediation fallback for ${packageName} in ${repository}`,
+    matchDatasources: [datasource],
+    matchPackageNames: [packageName],
+    matchRepositories: [repository]
+  };
+}
+
 export function buildRuntimePolicy(repositoryComments, now = Date.now()) {
   const snoozes = [];
   const repositories = [];
   const profileRules = [];
   const policyFreezeRules = [];
+  const operatorFreezeRules = [];
   for (const entry of repositoryComments) {
     const policy = buildRepositoryPolicyRules(
       entry.repository,
@@ -59,6 +87,14 @@ export function buildRuntimePolicy(repositoryComments, now = Date.now()) {
       policyFreezeRules.push({
         description:
           "Hawk repository policy validation failed; dependency updates are frozen",
+        enabled: false,
+        matchRepositories: [entry.repository]
+      });
+    }
+    const freeze = resolveRepositoryFreeze(entry.comments);
+    if (freeze?.active) {
+      operatorFreezeRules.push({
+        description: `Hawk operator freeze for ${entry.repository}`,
         enabled: false,
         matchRepositories: [entry.repository]
       });
@@ -82,6 +118,7 @@ export function buildRuntimePolicy(repositoryComments, now = Date.now()) {
     packageRules: [
       ...profileRules,
       ...policyFreezeRules,
+      ...operatorFreezeRules,
       ...snoozes.map((snooze) => ({
         description: `Hawk snooze for ${snooze.packageName} in ${snooze.repository} until ${snooze.until}`,
         enabled: false,
@@ -257,6 +294,20 @@ export async function run({
   }
 
   const policy = buildRuntimePolicy(repositoryComments, now);
+  const remediation = {
+    datasource: process.env.HAWK_REMEDIATION_DATASOURCE,
+    packageName: process.env.HAWK_REMEDIATION_PACKAGE,
+    repository: process.env.HAWK_REMEDIATION_REPOSITORY,
+    version: process.env.HAWK_REMEDIATION_VERSION
+  };
+  if (
+    remediation.datasource &&
+    remediation.packageName &&
+    remediation.repository &&
+    remediation.version
+  ) {
+    policy.packageRules.push(createRemediationRule(remediation));
+  }
   await fs.mkdir(path.dirname(outputPath), { recursive: true });
   await fs.writeFile(outputPath, `${JSON.stringify(policy, null, 2)}\n`);
   console.log(

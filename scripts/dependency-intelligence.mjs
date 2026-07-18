@@ -21,12 +21,25 @@ export function parseDashboardCommand(body = "") {
 
   const name = tokens[1]?.toLowerCase();
   if (
-    ["apply", "cancel", "retry", "status"].includes(name) &&
+    [
+      "apply",
+      "cancel",
+      "doctor",
+      "freeze",
+      "retry",
+      "rollback-last",
+      "status",
+      "unfreeze"
+    ].includes(name) &&
     tokens.length === 2
   ) {
     return { name };
   }
-  if (name === "explain" && tokens.length === 3 && isPackageName(tokens[2])) {
+  if (
+    ["explain", "preview"].includes(name) &&
+    tokens.length === 3 &&
+    isPackageName(tokens[2])
+  ) {
     return { name, packageName: tokens[2] };
   }
   if (
@@ -324,4 +337,60 @@ export function resolveActiveSnoozes(comments = [], now = Date.now()) {
         Date.parse(record.until) > now
     )
     .sort((left, right) => left.packageName.localeCompare(right.packageName));
+}
+
+export function createFreezeRecord({
+  active = true,
+  actor,
+  createdAt = new Date().toISOString(),
+  reason = "Repository maintenance frozen by an authorized Hawk operator"
+}) {
+  const created = new Date(createdAt);
+  if (!actor || Number.isNaN(created.getTime())) {
+    throw new Error("Invalid Hawk freeze record.");
+  }
+  return {
+    active: Boolean(active),
+    actor: String(actor),
+    createdAt: created.toISOString(),
+    reason: String(reason).slice(0, 240),
+    version: 1
+  };
+}
+
+export function encodeFreezeMarker(record) {
+  return `<!-- hawk-freeze:${Buffer.from(JSON.stringify(record)).toString("base64url")} -->`;
+}
+
+export function decodeFreezeMarkers(body = "") {
+  const records = [];
+  const pattern = /<!--\s*hawk-freeze:([A-Za-z0-9_-]+)\s*-->/g;
+  for (const match of String(body).matchAll(pattern)) {
+    try {
+      const value = JSON.parse(Buffer.from(match[1], "base64url").toString());
+      if (
+        value.version === 1 &&
+        typeof value.active === "boolean" &&
+        typeof value.actor === "string" &&
+        typeof value.reason === "string" &&
+        Number.isFinite(Date.parse(value.createdAt))
+      ) {
+        records.push(value);
+      }
+    } catch {
+      // Ignore malformed or manually edited markers.
+    }
+  }
+  return records;
+}
+
+export function resolveRepositoryFreeze(comments = []) {
+  return (
+    comments
+      .flatMap((comment) => decodeFreezeMarkers(comment.body))
+      .sort(
+        (left, right) =>
+          Date.parse(right.createdAt) - Date.parse(left.createdAt)
+      )[0] || null
+  );
 }

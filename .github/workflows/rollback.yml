@@ -25,6 +25,7 @@ concurrency:
 
 jobs:
   rollback:
+    if: ${{ vars.HAWK_KILL_SWITCH != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

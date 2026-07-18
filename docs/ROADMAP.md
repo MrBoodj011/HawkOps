@@ -40,6 +40,14 @@ workflow verification.
 - Package reputation evidence and vulnerability priority scoring.
 - Guarded dependency remediation and rollback ChatOps commands.
 - Webhook delivery and failure telemetry in GitHub Actions summaries.
+- App-authored Hawk PR Check with Safe, Review, or Blocked verdicts.
+- Direct and transitive SPDX dependency graph analysis.
+- Multi-ecosystem canaries for npm, Composer/PHP, Docker, GitHub Actions,
+  Python, Maven, and NuGet.
+- Intelligent stable fallback planning for failed dependency updates.
+- `/hawk doctor`, `/hawk preview`, repository freeze, rollback-last, and
+  secure global emergency controls.
+- RS256 signed, independently verifiable decision audit markers.
 
 ## Next improvements
 
