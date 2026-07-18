@@ -1,6 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import {
+  loadPolicyProfiles,
+  normalizeRepositoryPolicy
+} from "./policy-profiles.mjs";
+import {
+  classifyVulnerabilityPriority,
+  evaluateLicensePolicy
+} from "./supply-chain.mjs";
 
 const apiVersion = "2022-11-28";
 const dashboardTitles = new Set([
@@ -242,8 +250,29 @@ export function assessRepository(repository) {
       Math.min(20, repository.staleUpdatePulls * 8)
     );
   }
-  if (!repository.dashboardUrl) {
+  if (repository.dashboardRequired !== false && !repository.dashboardUrl) {
     addRisk("Moderate", "Dependency Dashboard missing", 10);
+  }
+  if ((repository.sbom?.blockedLicenses ?? 0) > 0) {
+    addRisk(
+      "High",
+      `${repository.sbom.blockedLicenses} package license policy violation${repository.sbom.blockedLicenses === 1 ? "" : "s"}`,
+      Math.min(30, repository.sbom.blockedLicenses * 15)
+    );
+  }
+  if (repository.policyValid === false) {
+    addRisk("High", "Repository Hawk policy is invalid", 20);
+  }
+  if (
+    (repository.securityAlerts ?? 0) > 0 &&
+    (repository.governance?.codeql === false ||
+      repository.governance?.secretScanning === false)
+  ) {
+    addRisk(
+      "Moderate",
+      "Open vulnerability alerts are not covered by all code and secret scanning controls",
+      10
+    );
   }
   if ((repository.pendingUpdatePulls ?? 0) > 0) {
     addRisk(
@@ -350,6 +379,7 @@ export function summarize(repositories) {
         summary.sbomRepositories += 1;
         summary.trackedPackages += repository.sbom.packageCount ?? 0;
         summary.unknownPackageLicenses += repository.sbom.unknownLicenses ?? 0;
+        summary.blockedPackageLicenses += repository.sbom.blockedLicenses ?? 0;
       }
       if (repository.governance?.codeql === true) {
         summary.codeqlRepositories += 1;
@@ -369,6 +399,16 @@ export function summarize(repositories) {
         summary.criticalSecurityAlerts +=
           repository.securityBreakdown?.critical ?? 0;
         summary.highSecurityAlerts += repository.securityBreakdown?.high ?? 0;
+      }
+      if (
+        (repository.securityAlerts ?? 0) > 0 &&
+        (repository.governance?.codeql === false ||
+          repository.governance?.secretScanning === false)
+      ) {
+        summary.securityControlGaps += 1;
+      }
+      if (repository.securityPriority?.level === "critical") {
+        summary.criticalPriorityRepositories += 1;
       }
       if (repository.inspectionError) {
         summary.inspectionErrors += 1;
@@ -400,10 +440,13 @@ export function summarize(repositories) {
       secretScanningUnknown: 0,
       trackedPackages: 0,
       unknownPackageLicenses: 0,
+      blockedPackageLicenses: 0,
+      criticalPriorityRepositories: 0,
       securityAlerts: 0,
       criticalSecurityAlerts: 0,
       highSecurityAlerts: 0,
       securityUnknown: 0,
+      securityControlGaps: 0,
       highRiskRepositories: 0,
       governanceAttention: 0,
       inspectionErrors: 0
@@ -449,7 +492,7 @@ export function buildMarkdown({
       ].join(" ");
       const governance = scoreGovernance(repository.governance);
       const sbom = repository.sbom?.available
-        ? `${repository.sbom.packageCount}/${repository.sbom.unknownLicenses}`
+        ? `${repository.sbom.packageCount}/${repository.sbom.unknownLicenses}/${repository.sbom.blockedLicenses ?? 0}`
         : repository.sbom?.available === false
           ? "Off"
           : "N/A";
@@ -492,9 +535,12 @@ Central dependency-maintenance status for \`${organization}\`.
 | Stale pull requests | ${summary.staleUpdatePulls} |
 | Open Dependabot alerts | ${summary.securityAlerts} |
 | Critical / high security alerts | ${summary.criticalSecurityAlerts} / ${summary.highSecurityAlerts} |
+| Critical-priority repositories | ${summary.criticalPriorityRepositories} |
+| Repositories with security control gaps | ${summary.securityControlGaps} |
 | Security alerts outside SLA | ${summary.overdueSecurityAlerts} |
 | Repositories with SPDX SBOM | ${summary.sbomRepositories} |
 | Tracked packages / unknown licenses | ${summary.trackedPackages} / ${summary.unknownPackageLicenses} |
+| Blocked package license violations | ${summary.blockedPackageLicenses} |
 | Repositories with CodeQL workflow | ${summary.codeqlRepositories} |
 | Repositories with secret scanning enabled | ${summary.secretScanningRepositories} |
 | Repositories with unknown secret-scanning visibility | ${summary.secretScanningUnknown} |
@@ -533,7 +579,7 @@ ${rows.map((row) => `| ${row} |`).join("\n")}
 - Pull requests are considered stale after ${process.env.STALE_PR_DAYS || defaultStalePullRequestDays} days.
 - Security SLAs are 24 hours for critical, 72 hours for high, 7 days for medium, and 30 days for low alerts.
 - Governance checks cover branch protection, CI, CODEOWNERS, security policy, dependency policy, license, and contribution guidance.
-- SBOM summary uses tracked package count followed by packages with an unknown or unclassified license.
+- SBOM summary uses tracked package count, unknown licenses, and blocked license-policy violations.
 - Check summary uses \`F\` for failed and \`P\` for pending.
 - Security summary uses critical, high, medium, and low severity counts.
 - \`N/A\` means Dependabot alert data is unavailable for that repository, not that zero alerts exist.
@@ -558,6 +604,8 @@ export function buildCsv(repositories) {
     "Security SLA breaches",
     "SBOM packages",
     "Unknown package licenses",
+    "Blocked package licenses",
+    "Policy profile",
     "Dashboard"
   ];
   const rows = [...repositories]
@@ -578,6 +626,8 @@ export function buildCsv(repositories) {
         repository.securitySla?.total ?? 0,
         repository.sbom?.available ? repository.sbom.packageCount : "N/A",
         repository.sbom?.available ? repository.sbom.unknownLicenses : "N/A",
+        repository.sbom?.available ? repository.sbom.blockedLicenses ?? 0 : "N/A",
+        repository.policyProfile ?? "N/A",
         repository.dashboardUrl || ""
       ];
     });
@@ -628,7 +678,7 @@ export function buildHtmlReport({
         <td class="numeric">${repository.staleUpdatePulls ?? 0}</td>
         <td class="numeric">${repository.securityAlerts ?? "N/A"}</td>
         <td class="numeric">${repository.securitySla?.total ?? 0}</td>
-        <td class="numeric">${repository.sbom?.available ? `${repository.sbom.packageCount}/${repository.sbom.unknownLicenses}` : repository.sbom?.available === false ? "Off" : "N/A"}</td>
+        <td class="numeric">${repository.sbom?.available ? `${repository.sbom.packageCount}/${repository.sbom.unknownLicenses}/${repository.sbom.blockedLicenses ?? 0}` : repository.sbom?.available === false ? "Off" : "N/A"}</td>
         <td>${dashboard}</td>
       </tr>`;
     })
@@ -1077,25 +1127,76 @@ async function inspectGovernance(client, base, repository) {
   };
 }
 
-async function inspectSbom(client, base) {
+async function inspectSbom(client, base, licensePolicy) {
   try {
     const response = await client.request(`${base}/dependency-graph/sbom`);
     const packages = response.sbom?.packages || [];
+    const evaluation = evaluateLicensePolicy(packages, licensePolicy);
     return {
       available: true,
+      blockedLicenses: evaluation.blocked.length,
+      compliant: evaluation.compliant,
       packageCount: packages.length,
-      unknownLicenses: packages.filter((packageEntry) =>
-        ["", "NONE", "NOASSERTION"].includes(
-          String(packageEntry.licenseConcluded || "").toUpperCase()
-        )
-      ).length
+      unknownLicenses: evaluation.unknown,
+      violations: evaluation.violations.slice(0, 25)
     };
   } catch (error) {
     if (error.status === 404) {
-      return { available: false, packageCount: 0, unknownLicenses: 0 };
+      return {
+        available: false,
+        blockedLicenses: 0,
+        compliant: null,
+        packageCount: 0,
+        unknownLicenses: 0,
+        violations: []
+      };
     }
     if (error.status === 403) {
-      return { available: null, packageCount: 0, unknownLicenses: 0 };
+      return {
+        available: null,
+        blockedLicenses: 0,
+        compliant: null,
+        packageCount: 0,
+        unknownLicenses: 0,
+        violations: []
+      };
+    }
+    throw error;
+  }
+}
+
+async function inspectRepositoryPolicy(client, base, ref) {
+  const catalog = loadPolicyProfiles();
+  try {
+    const file = await client.request(
+      `${base}/contents/.github/hawk-policy.json?ref=${encodeURIComponent(ref)}`
+    );
+    const content = Buffer.from(
+      String(file.content || "").replaceAll("\n", ""),
+      "base64"
+    ).toString("utf8");
+    const normalized = normalizeRepositoryPolicy(JSON.parse(content), catalog);
+    return {
+      ...normalized,
+      licensePolicy: catalog.profiles[normalized.profile].licensePolicy,
+      valid: true
+    };
+  } catch (error) {
+    if (error.status === 404) {
+      const normalized = normalizeRepositoryPolicy({}, catalog);
+      return {
+        ...normalized,
+        licensePolicy: catalog.profiles[normalized.profile].licensePolicy,
+        valid: true
+      };
+    }
+    if (error instanceof SyntaxError || /Hawk policy/.test(error.message)) {
+      const normalized = normalizeRepositoryPolicy({}, catalog);
+      return {
+        ...normalized,
+        licensePolicy: catalog.profiles[normalized.profile].licensePolicy,
+        valid: false
+      };
     }
     throw error;
   }
@@ -1111,12 +1212,17 @@ async function inspectRepository(client, organization, repository, botLogin) {
 
   try {
     const metadata = await client.request(base);
+    const policy = await inspectRepositoryPolicy(
+      client,
+      base,
+      metadata.default_branch
+    );
     const [hawkIssues, legacyIssues, pulls, governance, sbom] = await Promise.all([
       client.paginate(`${base}/issues?state=all&labels=hawk`),
       client.paginate(`${base}/issues?state=all&labels=cybrense-maintainer`),
       client.paginate(`${base}/pulls?state=open`),
       inspectGovernance(client, base, metadata),
-      inspectSbom(client, base)
+      inspectSbom(client, base, policy.licensePolicy)
     ]);
     const issues = [
       ...new Map(
@@ -1125,6 +1231,7 @@ async function inspectRepository(client, organization, repository, botLogin) {
     ];
 
     let securityAlerts = null;
+    let alerts = [];
     let securityBreakdown = {
       critical: 0,
       high: 0,
@@ -1138,7 +1245,7 @@ async function inspectRepository(client, organization, repository, botLogin) {
       total: 0
     };
     try {
-      const alerts = await client.paginateByLink(
+      alerts = await client.paginateByLink(
         `${base}/dependabot/alerts?state=open`
       );
       securityAlerts = alerts.length;
@@ -1164,6 +1271,7 @@ async function inspectRepository(client, organization, repository, botLogin) {
     return {
       dashboardState: dashboard?.state || null,
       dashboardUrl: dashboard?.html_url || null,
+      dashboardRequired: policy.dashboardRequired,
       defaultBranch: metadata.default_branch,
       failedUpdatePulls: inspectedPulls.filter(
         (pull) => pull.checkState === "failed"
@@ -1176,9 +1284,14 @@ async function inspectRepository(client, organization, repository, botLogin) {
         (pull) => pull.checkState === "pending"
       ).length,
       securityBreakdown,
+      securityPriority: alerts
+        .map(classifyVulnerabilityPriority)
+        .sort((left, right) => right.score - left.score)[0] || null,
       securityAlerts,
       securitySla,
       sbom,
+      policyProfile: policy.profile,
+      policyValid: policy.valid,
       staleUpdatePulls: inspectedPulls.filter((pull) => pull.stale).length,
       updatePulls: inspectedPulls,
       url: metadata.html_url
@@ -1219,7 +1332,18 @@ async function inspectRepository(client, organization, repository, botLogin) {
         oldestAgeHours: 0,
         total: 0
       },
-      sbom: { available: null, packageCount: 0, unknownLicenses: 0 },
+      dashboardRequired: true,
+      policyProfile: null,
+      policyValid: null,
+      securityPriority: null,
+      sbom: {
+        available: null,
+        blockedLicenses: 0,
+        compliant: null,
+        packageCount: 0,
+        unknownLicenses: 0,
+        violations: []
+      },
       staleUpdatePulls: 0,
       updatePulls: [],
       url: repository.html_url
@@ -1326,6 +1450,7 @@ async function notifySlack(webhookUrl, summary, runUrl, outcome) {
         `${summary.highRiskRepositories} high-risk, ` +
         `${summary.failedUpdatePulls} failed update PRs, ` +
         `${summary.criticalSecurityAlerts}/${summary.highSecurityAlerts} critical/high alerts, ` +
+        `${summary.blockedPackageLicenses} blocked licenses, ` +
         `${summary.overdueSecurityAlerts} security SLA breaches. ` +
         `${runUrl}`
     }),
@@ -1346,6 +1471,8 @@ export function shouldNotifySlack(summary, alwaysNotify = false) {
     summary.criticalSecurityAlerts > 0 ||
     summary.highSecurityAlerts > 0 ||
     summary.overdueSecurityAlerts > 0 ||
+    summary.blockedPackageLicenses > 0 ||
+    summary.securityControlGaps > 0 ||
     summary.inspectionErrors > 0
   );
 }
@@ -1437,25 +1564,32 @@ async function main() {
           codeql: repository.governance?.codeql ?? null,
           dependencyCanary: repository.governance?.canary ?? null,
           dependencyPolicy: repository.governance?.dependencyPolicy ?? null,
+          dashboardRequired: repository.dashboardRequired,
           licenseRecognized: repository.governance?.license ?? null,
           name: repository.name,
+          policyProfile: repository.policyProfile,
+          policyValid: repository.policyValid,
           secretPushProtection:
             repository.governance?.secretPushProtection ?? null,
           secretScanning: repository.governance?.secretScanning ?? null,
           sbom: repository.sbom,
-          securityAlerts: repository.securityAlerts
+          securityAlerts: repository.securityAlerts,
+          securityPriority: repository.securityPriority
         })),
         summary: {
           canaryRepositories: summary.canaryRepositories,
+          blockedPackageLicenses: summary.blockedPackageLicenses,
           codeqlRepositories: summary.codeqlRepositories,
+          criticalPriorityRepositories: summary.criticalPriorityRepositories,
           repositories: summary.repositories,
           sbomRepositories: summary.sbomRepositories,
           secretScanningRepositories: summary.secretScanningRepositories,
           secretScanningUnknown: summary.secretScanningUnknown,
+          securityControlGaps: summary.securityControlGaps,
           trackedPackages: summary.trackedPackages,
           unknownPackageLicenses: summary.unknownPackageLicenses
         },
-        version: 1
+        version: 2
       },
       null,
       2

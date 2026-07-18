@@ -26,6 +26,21 @@ function forbidText(relativePath, text, message) {
   }
 }
 
+function requirePinnedAction(relativePath, action, message) {
+  const value = fs.readFileSync(path.join(root, relativePath), "utf8");
+  const escapedAction = action.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const matches = [
+    ...value.matchAll(new RegExp(`uses:\\s*${escapedAction}@([^\\s#]+)`, "g"))
+  ];
+  if (
+    matches.length === 0 ||
+    matches.some((match) => !/^[0-9a-f]{40}$/i.test(match[1]))
+  ) {
+    failures.push(`${relativePath}: ${message}`);
+  }
+  return matches.map((match) => match[1]);
+}
+
 for (const file of [
   ".gitattributes",
   ".github/workflows/renovate.yml",
@@ -41,6 +56,8 @@ for (const file of [
   ".github/workflows/monitor.yml",
   ".github/workflows/merge-queue.yml",
   ".github/workflows/release.yml",
+  ".github/workflows/remediate.yml",
+  ".github/workflows/rollback.yml",
   ".github/workflows/weekly-digest.yml",
   ".github/repository-settings.json",
   ".release-please-manifest.json",
@@ -54,6 +71,7 @@ for (const file of [
   "deploy/nginx-hawk-webhook.conf",
   "docs/MIGRATION.md",
   "docs/OPERATIONS.md",
+  "docs/POLICY.md",
   "docs/ROADMAP.md",
   "docs/SETUP.md",
   "LICENSE",
@@ -80,18 +98,27 @@ for (const file of [
   "scripts/merge-queue.test.mjs",
   "scripts/onboard.mjs",
   "scripts/onboard.test.mjs",
+  "scripts/policy-profiles.mjs",
+  "scripts/policy-profiles.test.mjs",
+  "scripts/pull-operations.mjs",
+  "scripts/pull-operations.test.mjs",
   "scripts/report.mjs",
   "scripts/report.test.mjs",
   "scripts/repository-settings.mjs",
   "scripts/repository-settings.test.mjs",
   "scripts/runtime-policy.mjs",
+  "scripts/runtime-policy-schema.cjs",
+  "scripts/runtime-policy-schema.test.mjs",
   "scripts/runtime-policy.test.mjs",
   "scripts/sign-report.mjs",
   "scripts/sign-report.test.mjs",
+  "scripts/supply-chain.mjs",
+  "scripts/supply-chain.test.mjs",
   "scripts/verify-report.mjs",
   "scripts/verify-report.test.mjs",
   "scripts/webhook.mjs",
   "scripts/webhook.test.mjs",
+  "policy-profiles.json",
   "security/hawk-report-signing-public-key.pub",
   "release-please-config.json"
 ]) {
@@ -474,15 +501,27 @@ forbidText(
   "/api/snapshots",
   "health runs must publish reports only through GitHub"
 );
-requireText(
+const codeqlPins = requirePinnedAction(
   ".github/workflows/codeql.yml",
-  "github/codeql-action/analyze@b7351df727350dca84cb9d725d57dcf5bc82ba26",
-  "CodeQL must be pinned to an immutable commit"
+  "github/codeql-action/init",
+  "CodeQL init must be pinned to an immutable commit"
 );
-requireText(
+codeqlPins.push(
+  ...requirePinnedAction(
+    ".github/workflows/codeql.yml",
+    "github/codeql-action/analyze",
+    "CodeQL analyze must be pinned to an immutable commit"
+  )
+);
+if (new Set(codeqlPins).size > 1) {
+  failures.push(
+    ".github/workflows/codeql.yml: CodeQL init and analyze must use the same immutable release"
+  );
+}
+requirePinnedAction(
   ".github/workflows/release.yml",
-  "googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071",
-  "automated releases must use a pinned release action"
+  "googleapis/release-please-action",
+  "automated releases must use an immutable action SHA"
 );
 requireText(
   ".github/repository-settings.json",

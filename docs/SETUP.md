@@ -146,7 +146,10 @@ only to inspect default-branch protection.
 
 Run **Onboard repositories** in apply mode and merge its pull requests before
 enabling pull-request gating. The onboarding PR installs the secret-free Hawk
-canary required on `renovate/**` branches.
+canary required on `renovate/**` branches. It also adds
+`.github/hawk-policy.json`, generates an SPDX SBOM for npm projects, enforces
+the selected license profile, and promotes updates through sandbox, staging,
+and production-review gates.
 
 ## 6. Optional Slack summary
 

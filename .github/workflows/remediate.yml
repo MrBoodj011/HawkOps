@@ -1,0 +1,66 @@
+name: Hawk dependency remediation
+
+on:
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: Target repository (owner/name)
+        required: true
+        type: string
+      repository_name:
+        description: Target repository name
+        required: true
+        type: string
+      pull_number:
+        description: Open dependency pull request number
+        required: true
+        type: string
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: hawk-remediate-${{ inputs.repository }}-${{ inputs.pull_number }}
+  cancel-in-progress: true
+
+jobs:
+  remediate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Hawk
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Create repository-scoped GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.HAWK_CLIENT_ID || vars.CYBRENSE_MAINTAINER_CLIENT_ID }}
+          private-key: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
+          owner: Cybrense-IT-Services
+          repositories: ${{ inputs.repository_name }}
+          permission-contents: write
+          permission-issues: write
+          permission-metadata: read
+          permission-pull-requests: write
+
+      - name: Rebase trusted dependency pull request
+        run: node scripts/pull-operations.mjs
+        env:
+          HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          HAWK_OPERATION: remediate
+          HAWK_PULL_NUMBER: ${{ inputs.pull_number }}
+          HAWK_REPOSITORY: ${{ inputs.repository }}
+
+      - name: Rerun targeted Hawk maintenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh workflow run renovate.yml
+          --repo Cybrense-IT-Services/Hawk
+          --ref "${{ github.event.repository.default_branch }}"
+          -f organization=Cybrense-IT-Services
+          -f mode=apply
+          -f repositories="${{ inputs.repository }}"
+          -f log_level=info

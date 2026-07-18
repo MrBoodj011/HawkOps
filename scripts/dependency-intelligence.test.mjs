@@ -8,7 +8,8 @@ import {
   decodeSnoozeMarkers,
   encodeSnoozeMarker,
   parseDashboardCommand,
-  resolveActiveSnoozes
+  resolveActiveSnoozes,
+  fetchNpmPackageReputation
 } from "./dependency-intelligence.mjs";
 
 test("parseDashboardCommand accepts strict explain and snooze commands", () => {
@@ -133,4 +134,29 @@ test("snooze markers are auditable, reversible, and expiry-aware", () => {
     ),
     []
   );
+});
+
+test("npm reputation uses registry evidence without failing closed", async () => {
+  const responses = [
+    {
+      "dist-tags": { latest: "2.0.0" },
+      maintainers: [{ name: "one" }, { name: "two" }],
+      time: { "2.0.0": "2026-07-01T00:00:00.000Z" },
+      versions: {
+        "2.0.0": { dist: { attestations: { url: "https://example.test" } } }
+      }
+    },
+    { downloads: 5000 }
+  ];
+  const reputation = await fetchNpmPackageReputation(
+    "example-package",
+    async () => ({
+      ok: true,
+      text: async () => JSON.stringify(responses.shift())
+    }),
+    Date.parse("2026-07-18T00:00:00.000Z")
+  );
+  assert.equal(reputation.available, true);
+  assert.equal(reputation.level, "trusted");
+  assert.equal(reputation.weeklyDownloads, 5000);
 });

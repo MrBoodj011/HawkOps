@@ -72,7 +72,7 @@ It is designed around four rules:
 | --- | --- |
 | Automated tests | Run by the pinned `Validate` workflow |
 | Runtime dependency audit | 0 known vulnerabilities |
-| Signed webhook commands | Apply, retry, cancel, and status |
+| Signed webhook commands | Apply, retry, cancel, status, explain, snooze, remediate, and rollback |
 | Tenant boundary | Explicit organization allowlist |
 | Installation audit | Permission and repository-scope validation |
 | Production monitor | Every 15 minutes |
@@ -98,7 +98,8 @@ The GitHub issue and report artifacts include:
 - severity-based remediation SLA breaches;
 - default-branch protection, CI, CODEOWNERS, and policy coverage;
 - central Renovate policy drift;
-- SPDX SBOM coverage, package counts, and unknown licenses;
+- SPDX SBOM coverage, package counts, unknown licenses, and blocked license-policy violations;
+- repository policy profile, package reputation, and vulnerability priority evidence;
 - repository inspection failures and unavailable security visibility;
 - direct links to every repository Dependency Dashboard and source workflow run.
 
@@ -108,14 +109,14 @@ The GitHub issue and report artifacts include:
 | --- | --- |
 | Dependency maintenance | npm, Docker, GitHub Actions, lockfiles, and every ecosystem supported by Renovate |
 | Repository discovery | Automatic coverage of active, non-fork organization repositories |
-| Update policy | Grouped patch/minor updates, approval-gated majors, and a three-day release stability window |
+| Update policy | Repository-scoped strict, balanced, or fast profiles with approval-gated majors |
 | Guarded merge queue | Low-risk updates only after canary/CI checks pass and a reviewer approves |
 | Security | Vulnerability prioritization, severity counts, remediation SLAs, and explicit unknown visibility |
 | Governance | Branch protection, CI, CODEOWNERS, security policy, license, contribution guide, and central policy checks |
-| Supply chain | Immutable Action digests, isolated canaries, SPDX SBOM inventory, and unclassified-license reporting |
+| Supply chain | Immutable Action digests, three-wave canaries, SPDX SBOM generation, enforceable license policy, and package reputation |
 | Reporting | Daily health issue, weekly digest, signed compliance bundle, HTML, Markdown, JSON, CSV, and optional Slack alerts |
 | Onboarding | Bot-authored pull requests that connect repositories to the policy and install the secret-free canary |
-| ChatOps | Permission-checked apply, retry, cancel, status, explain, snooze, and unsnooze commands |
+| ChatOps | Permission-checked apply, retry, cancel, status, explain, snooze, remediate, and guarded rollback commands |
 | Authentication | Scoped, short-lived GitHub App installation tokens |
 | Operations | Installation audits, production monitoring, failure alerts, and signed end-to-end verification |
 | Releases | Automated version, changelog, tag, and release pull requests |
@@ -175,6 +176,8 @@ flowchart LR
 | `health.yml` | Daily 06:17 UTC or manual | Refresh organization health and governance intelligence | Central report issue only |
 | `weekly-digest.yml` | Monday 07:47 UTC or manual | Publish the weekly digest and signed compliance bundle | Weekly report issue only |
 | `merge-queue.yml` | Every 15 minutes or manual | Merge approved, green, low-risk updates | Guarded squash merge only |
+| `remediate.yml` | Trusted ChatOps dispatch | Rebase a trusted dependency PR and rerun targeted maintenance | Dependency PR only |
+| `rollback.yml` | Trusted ChatOps dispatch | Open a reviewed revert PR for a merged dependency update | Never auto-merges |
 | `chatops.yml` | Trusted issue comment | Dispatch approved operational workflows | Exact commands only |
 | `monitor.yml` | Every 15 minutes | Verify the production Hawk service | Alert on failure |
 | `installation-audit.yml` | Daily or manual | Audit App installations and permissions | Report and alert |
@@ -294,6 +297,8 @@ maintainer from an issue comment in this repository.
 | `/hawk explain <package>` | Explains available PR evidence, breaking-change signals, and risk score |
 | `/hawk snooze <package> <days>` | Pauses one package for 1 to 90 days with an auditable expiry |
 | `/hawk unsnooze <package>` | Removes the package pause for the next run |
+| `/hawk remediate <PR>` on a repository dashboard | Refreshes a trusted open dependency PR and reruns targeted maintenance |
+| `/hawk rollback <PR>` on a repository dashboard | Opens a guarded rollback PR for a merged Hawk update |
 | `/hawk help` | Lists the accepted commands |
 
 The parser accepts only the documented command grammar. It verifies the exact
@@ -313,6 +318,21 @@ processing the selected updates.
 Administrators can also run **Migrate Hawk dashboards** to upgrade every legacy
 dashboard without launching dependency updates. Checked approvals are preserved
 and duplicate legacy dashboards are merged safely.
+
+## Repository policy profiles
+
+Onboarding adds `.github/hawk-policy.json` with the `balanced` profile. A
+repository can select `strict`, `balanced`, or `fast`, route normal and
+security reviewers, and explicitly disable a Dependency Dashboard it does not
+use. Hawk validates every field and scopes the resulting Renovate rules to that
+repository only.
+
+The canary runs three promotion waves: isolated dependency resolution,
+repository lint/test/build checks, and a production review gate. npm projects
+also generate an SPDX SBOM and enforce the selected license profile before the
+pull request can become merge-queue eligible.
+
+See [docs/POLICY.md](docs/POLICY.md) for the schema and profile matrix.
 
 ## Reports and notifications
 

@@ -6,10 +6,25 @@ const allowedAssociations = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 const maintainerRepository = "Cybrense-IT-Services/Hawk";
 const commandPrefixes = new Set(["/hawk", "/cybrense"]);
 const hawkBotLogin = "cybrense-hawk[bot]";
-const relayedCommands = new Set(["apply", "cancel", "retry"]);
+const relayedCommands = new Set([
+  "apply",
+  "cancel",
+  "remediate",
+  "retry",
+  "rollback"
+]);
 
 function isRepository(value = "") {
   return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(value);
+}
+
+function parsePullReference(value = "") {
+  const match = String(value).match(
+    /^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)#([1-9]\d*)$/
+  );
+  return match
+    ? { pullNumber: Number(match[2]), repository: match[1] }
+    : null;
 }
 
 export function parseCommand(body = "") {
@@ -49,6 +64,12 @@ export function parseCommand(body = "") {
   ) {
     return { name: command, repository: tokens[2] };
   }
+  if (["remediate", "rollback"].includes(command) && tokens.length === 3) {
+    const target = parsePullReference(tokens[2]);
+    if (target) {
+      return { name: command, ...target };
+    }
+  }
   return { name: "unknown" };
 }
 
@@ -76,6 +97,8 @@ function helpMessage() {
     "- `/hawk explain <package>` - explain update risk from a repository Dependency Dashboard.",
     "- `/hawk snooze <package> <days>` - pause one package for 1 to 90 days from a repository Dashboard.",
     "- `/hawk unsnooze <package>` - resume a snoozed package from a repository Dashboard.",
+    "- `/hawk remediate <owner/repo#PR>` - safely refresh a failed dependency PR and rerun targeted maintenance.",
+    "- `/hawk rollback <owner/repo#PR>` - open a reviewed rollback PR for a merged Hawk dependency update.",
     "- `/hawk help` - show this command list.",
     "",
     "Commands are restricted to organization members and repository collaborators."
@@ -284,6 +307,32 @@ export async function runChatOps({
       cancelled: runs.length,
       repository: command.repository,
       status: "cancel-completed"
+    };
+  }
+
+  if (command.name === "remediate" || command.name === "rollback") {
+    const repositoryName = command.repository.split("/")[1];
+    await dispatch(
+      dispatchClient,
+      `${command.name}.yml`,
+      ref,
+      {
+        pull_number: String(command.pullNumber),
+        repository: command.repository,
+        repository_name: repositoryName
+      }
+    );
+    await addComment(
+      commentClient,
+      issueNumber,
+      command.name === "rollback"
+        ? `Guarded rollback requested for \`${command.repository}#${command.pullNumber}\`. Hawk will open a new pull request; it will not auto-merge it.`
+        : `Safe remediation requested for \`${command.repository}#${command.pullNumber}\`. Hawk will validate ownership, update the branch, and rerun targeted maintenance.`
+    );
+    return {
+      pullNumber: command.pullNumber,
+      repository: command.repository,
+      status: `${command.name}-dispatched`
     };
   }
 

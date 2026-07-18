@@ -3,6 +3,10 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { resolveActiveSnoozes } from "./dependency-intelligence.mjs";
+import {
+  buildRepositoryPolicyRules,
+  normalizeRepositoryPolicy
+} from "./policy-profiles.mjs";
 
 const dashboardTitles = new Set([
   "Hawk Dependency Dashboard",
@@ -20,7 +24,12 @@ const managedLabels = [
   ["risk-score:20", "a7f3d0", "Hawk risk score 20/100"],
   ["risk-score:50", "ffd8b5", "Hawk risk score 50/100"],
   ["risk-score:80", "ff8182", "Hawk risk score 80/100"],
-  ["risk-score:95", "82071e", "Hawk risk score 95/100"]
+  ["risk-score:95", "82071e", "Hawk risk score 95/100"],
+  [
+    "security-review-required",
+    "d1242f",
+    "Requires the repository security reviewer route"
+  ]
 ];
 
 function encodeRepository(repository) {
@@ -29,7 +38,31 @@ function encodeRepository(repository) {
 
 export function buildRuntimePolicy(repositoryComments, now = Date.now()) {
   const snoozes = [];
+  const repositories = [];
+  const profileRules = [];
+  const policyFreezeRules = [];
   for (const entry of repositoryComments) {
+    const policy = buildRepositoryPolicyRules(
+      entry.repository,
+      entry.policy || normalizeRepositoryPolicy()
+    );
+    repositories.push({
+      dashboardRequired: policy.dashboardRequired,
+      licensePolicy: policy.licensePolicy,
+      policyError: entry.policyError || null,
+      policyValid: !entry.policyError,
+      profile: policy.profile,
+      repository: entry.repository
+    });
+    profileRules.push(...policy.rules);
+    if (entry.policyError) {
+      policyFreezeRules.push({
+        description:
+          "Hawk repository policy validation failed; dependency updates are frozen",
+        enabled: false,
+        matchRepositories: [entry.repository]
+      });
+    }
     for (const record of resolveActiveSnoozes(entry.comments, now)) {
       snoozes.push({
         actor: record.actor,
@@ -46,14 +79,19 @@ export function buildRuntimePolicy(repositoryComments, now = Date.now()) {
   );
   return {
     generatedAt: new Date(now).toISOString(),
-    packageRules: snoozes.map((snooze) => ({
-      description: `Hawk snooze for ${snooze.packageName} in ${snooze.repository} until ${snooze.until}`,
-      enabled: false,
-      matchPackageNames: [snooze.packageName],
-      matchRepositories: [snooze.repository]
-    })),
+    packageRules: [
+      ...profileRules,
+      ...policyFreezeRules,
+      ...snoozes.map((snooze) => ({
+        description: `Hawk snooze for ${snooze.packageName} in ${snooze.repository} until ${snooze.until}`,
+        enabled: false,
+        matchPackageNames: [snooze.packageName],
+        matchRepositories: [snooze.repository]
+      }))
+    ],
+    repositories,
     snoozes,
-    version: 1
+    version: 2
   };
 }
 
@@ -76,6 +114,9 @@ export class GitHubClient {
       }
     });
     const text = await response.text();
+    if (response.status === 404 && options.allowNotFound) {
+      return null;
+    }
     if (!response.ok) {
       const error = new Error(
         `${options.method || "GET"} ${endpoint}: ${response.status} ${text.slice(0, 300)}`
@@ -99,6 +140,18 @@ export class GitHubClient {
       }
     }
   }
+}
+
+async function repositoryPolicy(client, repository, ref) {
+  const value = await client.request(
+    `/repos/${encodeRepository(repository)}/contents/.github/hawk-policy.json?ref=${encodeURIComponent(ref)}`,
+    { allowNotFound: true }
+  );
+  if (!value) {
+    return normalizeRepositoryPolicy();
+  }
+  const content = Buffer.from(value.content || "", "base64").toString("utf8");
+  return normalizeRepositoryPolicy(JSON.parse(content));
 }
 
 function selectRepositories(repositories, organization, requested) {
@@ -177,12 +230,28 @@ export async function run({
 
   for (const repository of selected) {
     await ensureLabels(client, repository.full_name);
+    let policy = normalizeRepositoryPolicy();
+    let policyError = null;
+    try {
+      policy = await repositoryPolicy(
+        client,
+        repository.full_name,
+        repository.default_branch
+      );
+    } catch (error) {
+      policyError = error.message;
+      console.error(
+        `Hawk policy validation failed for ${repository.full_name}; updates are frozen for this repository: ${error.message}`
+      );
+    }
     repositoryComments.push({
       comments: await dashboardComments(
         client,
         repository.full_name,
         botLogin
       ),
+      policy,
+      policyError,
       repository: repository.full_name
     });
   }

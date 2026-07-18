@@ -23,6 +23,7 @@ const repositories = [
   {
     dashboardState: "open",
     dashboardUrl: "https://github.com/Cybrense-IT-Services/alpha/issues/1",
+    dashboardRequired: true,
     failedUpdatePulls: 1,
     governance: {
       branchProtection: true,
@@ -53,13 +54,19 @@ const repositories = [
       oldestAgeHours: 2,
       total: 0
     },
-    sbom: { available: true, packageCount: 20, unknownLicenses: 2 },
+    sbom: {
+      available: true,
+      blockedLicenses: 0,
+      packageCount: 20,
+      unknownLicenses: 2
+    },
     staleUpdatePulls: 1,
     url: "https://github.com/Cybrense-IT-Services/alpha"
   },
   {
     dashboardState: "closed",
     dashboardUrl: "https://github.com/Cybrense-IT-Services/beta/issues/1",
+    dashboardRequired: true,
     inspectionError: null,
     governance: {
       branchProtection: true,
@@ -90,7 +97,12 @@ const repositories = [
       oldestAgeHours: 0,
       total: 0
     },
-    sbom: { available: false, packageCount: 0, unknownLicenses: 0 },
+    sbom: {
+      available: false,
+      blockedLicenses: 0,
+      packageCount: 0,
+      unknownLicenses: 0
+    },
     staleUpdatePulls: 0,
     url: "https://github.com/Cybrense-IT-Services/beta"
   }
@@ -104,6 +116,7 @@ test("summarize counts repository health data", () => {
     governanceAttention: 0,
     governanceScore: 90,
     canaryRepositories: 1,
+    blockedPackageLicenses: 0,
     codeqlRepositories: 1,
     highRiskRepositories: 1,
     highSecurityAlerts: 1,
@@ -114,8 +127,10 @@ test("summarize counts repository health data", () => {
     pendingUpdatePulls: 0,
     repositories: 2,
     criticalSecurityAlerts: 0,
+    criticalPriorityRepositories: 0,
     overdueSecurityAlerts: 0,
     securityAlerts: 1,
+    securityControlGaps: 0,
     secretScanningRepositories: 1,
     secretScanningUnknown: 1,
     securityUnknown: 1,
@@ -257,6 +272,28 @@ test("assessRepository creates an actionable risk score", () => {
   assert.equal(risk.score, 57);
   assert.match(risk.reasons.join(" "), /failed checks/);
   assert.equal(calculateOrganizationScore(repositories), 77);
+});
+
+test("assessRepository respects optional dashboards and blocks license violations", () => {
+  const optionalDashboard = {
+    dashboardRequired: false,
+    failedUpdatePulls: 0,
+    governance: {},
+    inspectionError: null,
+    openUpdatePulls: 0,
+    pendingUpdatePulls: 0,
+    sbom: { blockedLicenses: 0 },
+    securityAlerts: 0,
+    securityBreakdown: {},
+    staleUpdatePulls: 0
+  };
+  assert.equal(assessRepository(optionalDashboard).score, 100);
+  const blocked = assessRepository({
+    ...optionalDashboard,
+    sbom: { blockedLicenses: 1 }
+  });
+  assert.equal(blocked.level, "High");
+  assert.match(blocked.reasons[0], /license policy violation/);
 });
 
 test("HTML and CSV reports include portable repository health data", () => {

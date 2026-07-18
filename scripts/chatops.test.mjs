@@ -46,6 +46,16 @@ test("parseCommand accepts only the documented command grammar", () => {
     name: "cancel",
     repository: "someone/repository"
   });
+  assert.deepEqual(parseCommand("/hawk rollback someone/repository#42"), {
+    name: "rollback",
+    pullNumber: 42,
+    repository: "someone/repository"
+  });
+  assert.deepEqual(parseCommand("/hawk remediate someone/repository#7"), {
+    name: "remediate",
+    pullNumber: 7,
+    repository: "someone/repository"
+  });
   assert.deepEqual(parseCommand("/hawk health now"), { name: "unknown" });
   assert.deepEqual(parseCommand("/cybrense health"), { name: "health" });
   assert.equal(parseCommand("hello"), null);
@@ -255,4 +265,75 @@ test("runChatOps refuses direct user attempts to relay an apply command", async 
     calls.some((call) => call.url.includes("/actions/workflows/")),
     false
   );
+});
+
+test("runChatOps dispatches a guarded rollback with repository-scoped inputs", async () => {
+  const calls = [];
+  const fetchImplementation = async (url, options) => {
+    calls.push({ options, url });
+    const isDispatch = url.endsWith(
+      "/actions/workflows/rollback.yml/dispatches"
+    );
+    return {
+      ok: true,
+      status: isDispatch ? 204 : 201,
+      text: async () => ""
+    };
+  };
+
+  const result = await runChatOps({
+    appToken: "app-token",
+    dispatchToken: "workflow-token",
+    event: event({
+      comment: {
+        author_association: "NONE",
+        body: "/hawk rollback Cybrense-IT-Services/CBS_Mail#42",
+        user: { login: "cybrense-hawk[bot]" }
+      }
+    }),
+    fetchImplementation
+  });
+
+  assert.deepEqual(result, {
+    pullNumber: 42,
+    repository: "Cybrense-IT-Services/CBS_Mail",
+    status: "rollback-dispatched"
+  });
+  assert.match(calls[0].url, /actions\/workflows\/rollback\.yml\/dispatches$/);
+  assert.deepEqual(JSON.parse(calls[0].options.body).inputs, {
+    pull_number: "42",
+    repository: "Cybrense-IT-Services/CBS_Mail",
+    repository_name: "CBS_Mail"
+  });
+});
+
+test("runChatOps dispatches remediation only through the trusted App relay", async () => {
+  const calls = [];
+  const fetchImplementation = async (url, options) => {
+    calls.push({ options, url });
+    const isDispatch = url.endsWith(
+      "/actions/workflows/remediate.yml/dispatches"
+    );
+    return {
+      ok: true,
+      status: isDispatch ? 204 : 201,
+      text: async () => ""
+    };
+  };
+
+  const result = await runChatOps({
+    appToken: "app-token",
+    dispatchToken: "workflow-token",
+    event: event({
+      comment: {
+        author_association: "NONE",
+        body: "/hawk remediate Cybrense-IT-Services/CBS_Mail#7",
+        user: { login: "cybrense-hawk[bot]" }
+      }
+    }),
+    fetchImplementation
+  });
+
+  assert.equal(result.status, "remediate-dispatched");
+  assert.match(calls[0].url, /actions\/workflows\/remediate\.yml\/dispatches$/);
 });

@@ -13,14 +13,22 @@ import {
 const apiVersion = "2022-11-28";
 export const command = parseDashboardCommand("/hawk status");
 `;
-  const dependency = `export function parseDashboardCommand(value) {
+  const dependency = `import { assessPackageReputation } from "./supply-chain.mjs";
+export function parseDashboardCommand(value) {
+  assessPackageReputation({});
   return value;
 }
 `;
+  const supply = `export function assessPackageReputation() {
+  return { score: 100 };
+}
+`;
 
-  const bundle = bundleWebhookSources(webhook, dependency);
+  const bundle = bundleWebhookSources(webhook, dependency, supply);
   assert.doesNotMatch(bundle, /\.\/dependency-intelligence\.mjs/);
+  assert.doesNotMatch(bundle, /\.\/supply-chain\.mjs/);
   assert.doesNotMatch(bundle, /export function parseDashboardCommand/);
+  assert.match(bundle, /function assessPackageReputation/);
   assert.match(bundle, /import \{ pathToFileURL \} from "node:url"/);
   assert.match(bundle, /function parseDashboardCommand/);
   assert.ok(

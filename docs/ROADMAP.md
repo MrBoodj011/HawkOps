@@ -16,7 +16,7 @@ workflow verification.
   guide, and dependency-policy checks.
 - Central Renovate policy drift detection.
 - Failed, pending, stale, and security-SLA detection.
-- SPDX SBOM package and unknown-license inventory.
+- SPDX SBOM generation, package inventory, and enforceable license profiles.
 - Risk-ranked priority queue.
 - Markdown, JSON, CSV, and responsive HTML reports.
 - Threshold-based Slack notifications.
@@ -28,7 +28,7 @@ workflow verification.
   `/hawk unsnooze <package>`.
 - Automatic low/moderate/high/critical risk labels, numeric scores, and
   CODEOWNERS routing.
-- Secret-free dependency canaries before pull request creation.
+- Secret-free sandbox, staging, and production-review canary waves.
 - Weekly GitHub digest issues and Ed25519-signed compliance bundles.
 - Guarded low-risk merge queue requiring green checks and approval.
 - GitHub App permission and installation audits.
@@ -36,22 +36,20 @@ workflow verification.
 - Dependabot, conditional CodeQL, repository hardening automation, and
   mandatory Action SHA pinning where the GitHub plan supports them.
 - Automatic changelog, version, tag, and release pull requests.
+- Strict, balanced, and fast repository policy profiles.
+- Package reputation evidence and vulnerability priority scoring.
+- Guarded dependency remediation and rollback ChatOps commands.
+- Webhook delivery and failure telemetry in GitHub Actions summaries.
 
 ## Next improvements
 
 These improvements keep GitHub as the only operator interface and preserve
 Hawk's least-privileged design.
 
-- Repository-side SBOM generation, enforceable license policy, provenance, and
-  package-reputation checks.
-- CodeQL and secret-scanning correlation.
-- CODEOWNERS-based remediation routing and external ticket integrations.
-- Extensible policy profiles and third-party scanner plugins.
+- Third-party scanner plugins and external ticket integrations.
+- CISA KEV and EPSS enrichment through reviewed optional data providers.
 - Organization-specific policy profiles and delegated tenant administration.
-- Webhook delivery metrics published as GitHub job summaries and actionable
-  alert issues.
-- Canary promotion waves across dedicated sandbox, staging, and production
-  repositories before broad organization rollout.
+- Cross-organization delegated policy administration.
 
 ## Delivery rules
 

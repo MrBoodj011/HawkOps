@@ -25,7 +25,8 @@ Health** in the bot repository. This central report contains:
 - failed, pending, and stale update pull requests;
 - visible Dependabot alerts split by severity;
 - security alert SLA breaches;
-- SPDX SBOM package and unknown-license inventory;
+- SPDX SBOM package, unknown-license, and blocked-license inventory;
+- repository policy profile and highest vulnerability priority;
 - CodeQL, secret-scanning, and isolated-canary coverage;
 - repository inspection errors;
 - the source workflow run and generation time.
@@ -105,6 +106,9 @@ Repository dependency dashboards also accept:
   and breaking-change indicators;
 - `/hawk snooze <package> <days>` to pause one package for 1 to 90 days; and
 - `/hawk unsnooze <package>` to make it eligible on the next run.
+- `/hawk remediate <PR>` to refresh a trusted open dependency PR and rerun
+  targeted maintenance; and
+- `/hawk rollback <PR>` to open a reviewed revert PR for a merged Hawk update.
 
 The GitHub App webhook accepts that command only on an open
 `Hawk Dependency Dashboard` carrying both `hawk` and `dependencies` labels.
@@ -118,6 +122,10 @@ branches and pull requests instead of creating duplicate updates.
 Snooze records are App-authored audit comments. Before every run Hawk converts
 active, unexpired records into repository-scoped Renovate rules. Expired or
 unsnoozed records are ignored automatically.
+
+Repository policy lives in `.github/hawk-policy.json`. See
+[`POLICY.md`](POLICY.md). Invalid policies are reported as high-risk and are
+never silently accepted.
 
 ### Dashboard migration
 
@@ -249,7 +257,9 @@ Skipped reasons are written to the Actions job summary. Manual runs default to
 
 ## Monitoring and recovery
 
-- **Hawk production monitor** checks the live health endpoint every 15 minutes.
+- **Hawk production monitor** checks the live health endpoint every 15 minutes
+  and records delivery, duplicate, signature-failure, processing-failure, and
+  uptime telemetry in the GitHub job summary.
 - **Hawk workflow failure alerts** creates or updates one actionable issue per
   failing critical workflow and can relay it to Slack.
 - **Hawk installation audit** checks every App installation, permission, and
@@ -261,6 +271,11 @@ Use `/hawk retry` after correcting a transient failure. Use `/hawk cancel`
 before permission changes, key rotation, or an emergency stop. The commands are
 idempotent and remain restricted to trusted dashboards and users with write,
 maintain, or admin access.
+
+Use `/hawk remediate <PR>` when a Hawk dependency branch is behind or its
+generated state is stale. Use `/hawk rollback <PR>` only after a merged
+dependency update causes a regression. Rollback always opens a new pull request
+and never bypasses repository checks or human review.
 
 ## Releases
 
