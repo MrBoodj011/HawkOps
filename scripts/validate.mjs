@@ -82,6 +82,8 @@ for (const file of [
   "scripts/alert.test.mjs",
   "scripts/audit-installations.mjs",
   "scripts/audit-installations.test.mjs",
+  "scripts/audit-trail.mjs",
+  "scripts/audit-trail.test.mjs",
   "scripts/chatops.mjs",
   "scripts/chatops.test.mjs",
   "scripts/build-webhook-bundle.mjs",
@@ -90,6 +92,8 @@ for (const file of [
   "scripts/configure-webhook.test.mjs",
   "scripts/dependency-intelligence.mjs",
   "scripts/dependency-intelligence.test.mjs",
+  "scripts/dependency-graph.mjs",
+  "scripts/dependency-graph.test.mjs",
   "scripts/e2e-apply.mjs",
   "scripts/e2e-apply.test.mjs",
   "scripts/migrate-dashboards.mjs",
@@ -102,10 +106,16 @@ for (const file of [
   "scripts/policy-profiles.test.mjs",
   "scripts/pull-operations.mjs",
   "scripts/pull-operations.test.mjs",
+  "scripts/pr-intelligence.mjs",
+  "scripts/pr-intelligence.test.mjs",
+  "scripts/remediation-plan.mjs",
+  "scripts/remediation-plan.test.mjs",
   "scripts/report.mjs",
   "scripts/report.test.mjs",
   "scripts/repository-settings.mjs",
   "scripts/repository-settings.test.mjs",
+  "scripts/repository-inspection.mjs",
+  "scripts/repository-inspection.test.mjs",
   "scripts/runtime-policy.mjs",
   "scripts/runtime-policy-schema.cjs",
   "scripts/runtime-policy-schema.test.mjs",
@@ -116,6 +126,8 @@ for (const file of [
   "scripts/supply-chain.test.mjs",
   "scripts/verify-report.mjs",
   "scripts/verify-report.test.mjs",
+  "scripts/verify-audit.mjs",
+  "scripts/verify-audit.test.mjs",
   "scripts/webhook.mjs",
   "scripts/webhook.test.mjs",
   "policy-profiles.json",
@@ -422,6 +434,11 @@ requireText(
   "signed compliance bundles must expose a standalone verification command"
 );
 requireText(
+  "package.json",
+  '"verify-audit": "node scripts/verify-audit.mjs"',
+  "signed Hawk decisions must expose a standalone verification command"
+);
+requireText(
   "scripts/merge-queue.mjs",
   "no CI status signal exists",
   "the guarded merge queue must refuse pull requests without CI evidence"
@@ -463,8 +480,33 @@ requireText(
 );
 requireText(
   "scripts/register-github-app.mjs",
-  'default_events: ["issue_comment"]',
-  "new GitHub Apps must subscribe to dashboard commands"
+  'default_events: ["issue_comment", "pull_request"]',
+  "new GitHub Apps must subscribe to dashboard commands and pull request checks"
+);
+requireText(
+  "scripts/webhook.mjs",
+  "processPullRequestEvent",
+  "the webhook must publish Hawk PR checks"
+);
+requireText(
+  "scripts/webhook.mjs",
+  "HAWK_GLOBAL_KILL_SWITCH",
+  "the production webhook must support the secure global kill switch"
+);
+requireText(
+  ".github/workflows/remediate.yml",
+  "node scripts/remediation-plan.mjs",
+  "dependency remediation must plan a stable fallback before changing branches"
+);
+requireText(
+  ".github/workflows/renovate.yml",
+  "HAWK_REMEDIATION_VERSION",
+  "targeted maintenance must accept a validated remediation version"
+);
+requireText(
+  ".github/workflows/renovate.yml",
+  "vars.HAWK_KILL_SWITCH != 'true'",
+  "dependency maintenance must honor the global kill switch"
 );
 requireText(
   "scripts/webhook.mjs",

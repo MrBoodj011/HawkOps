@@ -6,6 +6,17 @@ All notable Hawk changes are documented here.
 
 ### Added
 
+- Added the App-authored Hawk PR Check with risk score, licence policy,
+  vulnerability evidence, breaking-change signals, dependency graph, required
+  tests, and Safe, Review, or Blocked verdicts.
+- Added intelligent remediation that selects a stable lower-risk fallback,
+  scopes it to one package and repository, and publishes an audit report.
+- Added direct/transitive SPDX graph analysis and canary coverage for npm,
+  Composer/PHP, Docker, GitHub Actions, Python, Maven, and NuGet.
+- Added `/hawk doctor`, `/hawk preview`, `/hawk freeze`, `/hawk unfreeze`, and
+  `/hawk rollback-last`.
+- Added signed decision audit markers, a standalone verifier, and repository
+  plus global emergency stop controls.
 - Added repository-scoped `strict`, `balanced`, and `fast` policy profiles with
   validated reviewer routing.
 - Added repository-side SPDX SBOM generation, license enforcement, package

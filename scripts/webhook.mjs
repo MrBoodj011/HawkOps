@@ -4,12 +4,29 @@ import http from "node:http";
 import { pathToFileURL } from "node:url";
 import {
   buildDependencyExplanation,
+  createFreezeRecord,
   createSnoozeRecord,
+  encodeFreezeMarker,
   encodeSnoozeMarker,
   fetchNpmPackageReputation,
   parseDashboardCommand,
   resolveActiveSnoozes
 } from "./dependency-intelligence.mjs";
+import {
+  createSignedAuditRecord,
+  encodeAuditMarker
+} from "./audit-trail.mjs";
+import {
+  assessPullRequest,
+  buildCheckRun,
+  escapeMarkdownText,
+  prCommentMarker,
+  renderPullRequestComment
+} from "./pr-intelligence.mjs";
+import {
+  buildDoctorReport,
+  buildPreviewReport
+} from "./repository-inspection.mjs";
 
 const apiVersion = "2022-11-28";
 const defaultOrganization = "Cybrense-IT-Services";
@@ -26,6 +43,14 @@ const trustedDashboardProfiles = [
   }
 ];
 const maximumWebhookBytes = 1_048_576;
+const pullRequestActions = new Set([
+  "labeled",
+  "opened",
+  "ready_for_review",
+  "reopened",
+  "synchronize",
+  "unlabeled"
+]);
 
 function encodeJson(value) {
   return Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -141,6 +166,9 @@ class GitHubClient {
       }
     });
     const text = await response.text();
+    if (response.status === 404 && options.allowNotFound) {
+      return null;
+    }
     if (!response.ok) {
       const error = new Error(
         `${options.method || "GET"} ${endpoint}: ${response.status} ${text.slice(0, 300)}`
@@ -182,7 +210,7 @@ async function createScopedInstallationToken({
       method: "POST"
     }
   );
-  return result.token;
+  return result;
 }
 
 async function createTargetClient({
@@ -191,18 +219,48 @@ async function createTargetClient({
   installationId,
   targetRepository
 }) {
+  const requestedPermissions = {
+    administration: "read",
+    contents: "read",
+    issues: "write",
+    metadata: "read",
+    pull_requests: "read",
+    vulnerability_alerts: "read"
+  };
   const token = await createScopedInstallationToken({
     appClient,
     installationId,
-    permissions: {
-      administration: "read",
-      issues: "write",
-      metadata: "read",
-      pull_requests: "read"
-    },
+    permissions: requestedPermissions,
     repositories: [targetRepository.split("/")[1]]
   });
-  return new GitHubClient(token, fetchImplementation);
+  const client = new GitHubClient(token.token, fetchImplementation);
+  client.grantedPermissions = token.permissions || requestedPermissions;
+  return client;
+}
+
+async function createPullRequestClient({
+  appClient,
+  fetchImplementation,
+  installationId,
+  targetRepository
+}) {
+  const requestedPermissions = {
+    checks: "write",
+    contents: "read",
+    issues: "write",
+    metadata: "read",
+    pull_requests: "read",
+    vulnerability_alerts: "read"
+  };
+  const token = await createScopedInstallationToken({
+    appClient,
+    installationId,
+    permissions: requestedPermissions,
+    repositories: [targetRepository.split("/")[1]]
+  });
+  const client = new GitHubClient(token.token, fetchImplementation);
+  client.grantedPermissions = token.permissions || requestedPermissions;
+  return client;
 }
 
 async function createMaintainerClient({
@@ -219,7 +277,7 @@ async function createMaintainerClient({
     permissions: { issues: "write", metadata: "read" },
     repositories: [maintainerRepository.split("/")[1]]
   });
-  return new GitHubClient(token, fetchImplementation);
+  return new GitHubClient(token.token, fetchImplementation);
 }
 
 function canManage(permission) {
@@ -239,6 +297,89 @@ async function addIssueComment(client, repository, issueNumber, body) {
       method: "POST"
     }
   );
+}
+
+async function safeRequest(client, endpoint, fallback) {
+  try {
+    return await client.request(endpoint);
+  } catch (error) {
+    if ([403, 404, 451].includes(error.status)) {
+      return fallback;
+    }
+    throw error;
+  }
+}
+
+async function repositorySbom(client, repository) {
+  const value = await safeRequest(
+    client,
+    `/repos/${encodeRepository(repository)}/dependency-graph/sbom`,
+    { sbom: {} }
+  );
+  return value?.sbom || {};
+}
+
+function profileLicensePolicy(profile = "balanced") {
+  if (profile === "strict") {
+    return {
+      denied: [
+        "AGPL-3.0",
+        "AGPL-3.0-only",
+        "AGPL-3.0-or-later",
+        "BUSL-1.1",
+        "SSPL-1.0"
+      ],
+      unknown: "block"
+    };
+  }
+  if (profile === "fast") {
+    return { denied: ["SSPL-1.0"], unknown: "allow" };
+  }
+  return { denied: ["BUSL-1.1", "SSPL-1.0"], unknown: "warn" };
+}
+
+async function repositoryPolicy(client, repository, ref) {
+  const value = await safeRequest(
+    client,
+    `/repos/${encodeRepository(repository)}/contents/.github/hawk-policy.json?ref=${encodeURIComponent(ref)}`,
+    null
+  );
+  if (!value?.content) {
+    return { profile: "balanced" };
+  }
+  try {
+    return JSON.parse(
+      Buffer.from(value.content, "base64").toString("utf8")
+    );
+  } catch {
+    return { profile: "strict" };
+  }
+}
+
+async function upsertPullRequestComment(
+  client,
+  repository,
+  pullNumber,
+  body
+) {
+  const comments = await client.paginate(
+    `/repos/${encodeRepository(repository)}/issues/${encodeURIComponent(pullNumber)}/comments`
+  );
+  const existing = comments.find(
+    (comment) =>
+      comment.user?.login === "cybrense-hawk[bot]" &&
+      String(comment.body || "").includes(prCommentMarker)
+  );
+  if (existing) {
+    return client.request(
+      `/repos/${encodeRepository(repository)}/issues/comments/${encodeURIComponent(existing.id)}`,
+      {
+        body: JSON.stringify({ body }),
+        method: "PATCH"
+      }
+    );
+  }
+  return addIssueComment(client, repository, pullNumber, body);
 }
 
 async function statusMessage(client, repository, issueNumber) {
@@ -270,7 +411,10 @@ async function statusMessage(client, repository, issueNumber) {
     updatePulls.length
       ? updatePulls
           .slice(0, 10)
-          .map((pull) => `- [#${pull.number} ${pull.title}](${pull.html_url})`)
+          .map(
+            (pull) =>
+              `- [#${pull.number} ${escapeMarkdownText(pull.title)}](${pull.html_url})`
+          )
           .join("\n")
       : "No dependency update pull request is currently open."
   ].join("\n");
@@ -313,11 +457,230 @@ function snoozeMessage(command, actor, now = new Date()) {
   ].join("\n");
 }
 
+function auditMarker({
+  action,
+  actor,
+  decision,
+  deliveryId,
+  evidence,
+  privateKey,
+  target
+}) {
+  return encodeAuditMarker(
+    createSignedAuditRecord({
+      action,
+      actor,
+      decision,
+      deliveryId,
+      evidence,
+      privateKey,
+      target
+    })
+  );
+}
+
+export function isSupportedPullRequestEvent(
+  payload,
+  organizations = [defaultOrganization]
+) {
+  const allowedOrganizations = normalizeOrganizations(organizations);
+  const owner = payload.repository?.owner?.login;
+  return (
+    pullRequestActions.has(payload.action) &&
+    allowedOrganizations.has(owner) &&
+    payload.repository?.full_name?.startsWith(`${owner}/`) &&
+    Number.isInteger(payload.installation?.id) &&
+    Number.isInteger(payload.pull_request?.number) &&
+    Boolean(payload.pull_request?.head?.sha)
+  );
+}
+
+export async function processPullRequestEvent({
+  allowedOrganizations = [defaultOrganization],
+  appId,
+  deliveryId,
+  fetchImplementation = fetch,
+  payload,
+  privateKey
+}) {
+  if (!isSupportedPullRequestEvent(payload, allowedOrganizations)) {
+    return { status: "ignored" };
+  }
+  const repository = payload.repository.full_name;
+  const pull = payload.pull_request;
+  const appClient = new GitHubClient(
+    createAppJwt(appId, privateKey),
+    fetchImplementation
+  );
+  const client = await createPullRequestClient({
+    appClient,
+    fetchImplementation,
+    installationId: payload.installation.id,
+    targetRepository: repository
+  });
+  const encoded = encodeRepository(repository);
+  const [files, sbom, alerts, policy] = await Promise.all([
+    client.paginate(`/repos/${encoded}/pulls/${pull.number}/files`),
+    repositorySbom(client, repository),
+    safeRequest(client, `/repos/${encoded}/dependabot/alerts?state=open`, []),
+    repositoryPolicy(
+      client,
+      repository,
+      payload.repository.default_branch || "main"
+    )
+  ]);
+  const analysis = assessPullRequest({
+    alerts,
+    files,
+    licensePolicy: profileLicensePolicy(policy.profile),
+    pull,
+    sbom
+  });
+  const signedMarker = auditMarker({
+    action: "pr-check",
+    actor: "cybrense-hawk[bot]",
+    decision: analysis.verdict,
+    deliveryId,
+    evidence: {
+      files: files.map((file) => file.filename),
+      pullHead: pull.head.sha,
+      riskScore: analysis.riskScore
+    },
+    privateKey,
+    target: `${repository}#${pull.number}`
+  });
+  const check = buildCheckRun(analysis);
+  await client.request(`/repos/${encoded}/check-runs`, {
+    body: JSON.stringify({
+      ...check,
+      details_url: `${pull.html_url || `https://github.com/${repository}/pull/${pull.number}`}#issuecomment-new`,
+      external_id: `hawk:${deliveryId || pull.head.sha}`,
+      head_sha: pull.head.sha
+    }),
+    method: "POST"
+  });
+  await upsertPullRequestComment(
+    client,
+    repository,
+    pull.number,
+    renderPullRequestComment({
+      analysis,
+      auditMarker: signedMarker,
+      pull
+    })
+  );
+  return {
+    pullNumber: pull.number,
+    riskScore: analysis.riskScore,
+    status: "pull-request-assessed",
+    targetRepository: repository,
+    verdict: analysis.verdict
+  };
+}
+
+async function doctorMessage(client, repository, installationPermissions) {
+  const encoded = encodeRepository(repository);
+  const metadata = await client.request(`/repos/${encoded}`);
+  const [tree, protection] = await Promise.all([
+    safeRequest(
+      client,
+      `/repos/${encoded}/git/trees/${encodeURIComponent(metadata.default_branch)}?recursive=1`,
+      { tree: [] }
+    ),
+    safeRequest(
+      client,
+      `/repos/${encoded}/branches/${encodeURIComponent(metadata.default_branch)}/protection`,
+      null
+    )
+  ]);
+  const files = (tree.tree || [])
+    .filter((entry) => entry.type === "blob")
+    .map((entry) => entry.path);
+  const workflows = [];
+  if (files.includes(".github/workflows/hawk-canary.yml")) {
+    workflows.push({ name: "Hawk dependency canary" });
+  }
+  if (
+    files.some((file) =>
+      /^\.github\/workflows\/(?:codeql|code-scanning)\.ya?ml$/i.test(file)
+    )
+  ) {
+    workflows.push({ name: "CodeQL" });
+  }
+  return buildDoctorReport({
+    branchProtection: protection,
+    files,
+    permissions: installationPermissions || client.grantedPermissions || {},
+    repository,
+    security: {
+      dependabot:
+        metadata.security_and_analysis?.dependabot_security_updates?.status !==
+        "disabled",
+      secretScanning:
+        metadata.security_and_analysis?.secret_scanning?.status !== "disabled"
+    },
+    webhookActive: true,
+    workflows
+  });
+}
+
+async function previewMessage(client, repository, packageName) {
+  const [pulls, reputation, sbom] = await Promise.all([
+    client.paginate(
+      `/repos/${encodeRepository(repository)}/pulls?state=open`
+    ),
+    fetchNpmPackageReputation(packageName, client.fetch),
+    repositorySbom(client, repository)
+  ]);
+  return buildPreviewReport({
+    packageName,
+    pulls,
+    reputation,
+    sbom
+  });
+}
+
+function freezeMessage(command, actor) {
+  const active = command.name === "freeze";
+  const record = createFreezeRecord({
+    active,
+    actor,
+    reason: active
+      ? "Repository maintenance frozen by an authorized Hawk operator"
+      : "Repository maintenance resumed by an authorized Hawk operator"
+  });
+  return [
+    active ? "## Hawk repository frozen" : "## Hawk repository resumed",
+    "",
+    active
+      ? "Hawk will block new dependency update branches for this repository on the next policy build."
+      : "Hawk will allow dependency maintenance again on the next policy build.",
+    "",
+    `Requested by @${actor}.`,
+    "",
+    encodeFreezeMarker(record)
+  ].join("\n");
+}
+
+async function latestMergedDependencyPull(client, repository) {
+  const pulls = await client.paginate(
+    `/repos/${encodeRepository(repository)}/pulls?state=closed&sort=updated&direction=desc`
+  );
+  return pulls.find(
+    (pull) =>
+      pull.merged_at &&
+      (pull.user?.login === "cybrense-hawk[bot]" ||
+        pull.user?.login === "renovate[bot]" ||
+        pull.head?.ref?.startsWith("renovate/"))
+  );
+}
+
 export async function processWebhookCommand({
   allowedOrganizations = [defaultOrganization],
   appId,
   deliveryId,
   fetchImplementation = fetch,
+  globalKillSwitch = false,
   maintainerRepository = defaultMaintainerRepository,
   payload,
   privateKey
@@ -352,6 +715,35 @@ export async function processWebhookCommand({
     return { status: "permission-denied", targetRepository };
   }
 
+  if (
+    globalKillSwitch &&
+    ["apply", "remediate", "retry", "rollback", "rollback-last"].includes(
+      command.name
+    )
+  ) {
+    await addIssueComment(
+      targetClient,
+      targetRepository,
+      payload.issue.number,
+      [
+        "## Hawk global kill switch is active",
+        "",
+        `\`/hawk ${command.name}\` was not dispatched. Read-only diagnostics and emergency freeze controls remain available.`,
+        "",
+        auditMarker({
+          action: command.name,
+          actor: payload.comment.user.login,
+          decision: "Blocked by global kill switch",
+          deliveryId,
+          evidence: { globalKillSwitch: true },
+          privateKey,
+          target: targetRepository
+        })
+      ].join("\n")
+    );
+    return { status: "global-kill-switch", targetRepository };
+  }
+
   if (command.name === "status") {
     const body = await statusMessage(
       targetClient,
@@ -365,6 +757,32 @@ export async function processWebhookCommand({
       body
     );
     return { status: "repository-status", targetRepository };
+  }
+
+  if (command.name === "doctor") {
+    const installation = await appClient.request(
+      `/app/installations/${encodeURIComponent(payload.installation.id)}`
+    );
+    const body = await doctorMessage(
+      targetClient,
+      targetRepository,
+      installation.permissions
+    );
+    await addIssueComment(
+      targetClient,
+      targetRepository,
+      payload.issue.number,
+      `${body}\n\n${auditMarker({
+        action: "doctor",
+        actor: payload.comment.user.login,
+        decision: "Repository inspected",
+        deliveryId,
+        evidence: { repository: targetRepository },
+        privateKey,
+        target: targetRepository
+      })}`
+    );
+    return { status: "repository-inspected", targetRepository };
   }
 
   if (command.name === "explain") {
@@ -387,6 +805,33 @@ export async function processWebhookCommand({
     };
   }
 
+  if (command.name === "preview") {
+    const body = await previewMessage(
+      targetClient,
+      targetRepository,
+      command.packageName
+    );
+    await addIssueComment(
+      targetClient,
+      targetRepository,
+      payload.issue.number,
+      `${body}\n\n${auditMarker({
+        action: "preview",
+        actor: payload.comment.user.login,
+        decision: "Dry-run only",
+        deliveryId,
+        evidence: { packageName: command.packageName },
+        privateKey,
+        target: targetRepository
+      })}`
+    );
+    return {
+      packageName: command.packageName,
+      status: "package-previewed",
+      targetRepository
+    };
+  }
+
   if (command.name === "snooze" || command.name === "unsnooze") {
     await addIssueComment(
       targetClient,
@@ -401,15 +846,59 @@ export async function processWebhookCommand({
     };
   }
 
+  if (command.name === "freeze" || command.name === "unfreeze") {
+    await addIssueComment(
+      targetClient,
+      targetRepository,
+      payload.issue.number,
+      `${freezeMessage(command, payload.comment.user.login)}\n\n${auditMarker({
+        action: command.name,
+        actor: payload.comment.user.login,
+        decision:
+          command.name === "freeze"
+            ? "Repository frozen"
+            : "Repository resumed",
+        deliveryId,
+        evidence: { repository: targetRepository },
+        privateKey,
+        target: targetRepository
+      })}`
+    );
+    return {
+      status:
+        command.name === "freeze" ? "repository-frozen" : "repository-resumed",
+      targetRepository
+    };
+  }
+
   const maintainerClient = await createMaintainerClient({
     appClient,
     fetchImplementation,
     maintainerRepository
   });
+  let relayName = command.name;
+  let relayPullNumber = command.pullNumber;
+  if (command.name === "rollback-last") {
+    const pull = await latestMergedDependencyPull(
+      targetClient,
+      targetRepository
+    );
+    if (!pull) {
+      await addIssueComment(
+        targetClient,
+        targetRepository,
+        payload.issue.number,
+        "Hawk did not find a merged trusted dependency pull request to roll back."
+      );
+      return { status: "rollback-target-not-found", targetRepository };
+    }
+    relayName = "rollback";
+    relayPullNumber = pull.number;
+  }
   const relayedCommand =
-    command.name === "remediate" || command.name === "rollback"
-      ? `/hawk ${command.name} ${targetRepository}#${command.pullNumber}`
-      : `/hawk ${command.name} ${targetRepository}`;
+    relayName === "remediate" || relayName === "rollback"
+      ? `/hawk ${relayName} ${targetRepository}#${relayPullNumber}`
+      : `/hawk ${relayName} ${targetRepository}`;
   await addIssueComment(
     maintainerClient,
     maintainerRepository,
@@ -430,7 +919,21 @@ export async function processWebhookCommand({
     "",
     `[Follow Hawk workflows](https://github.com/${maintainerRepository}/actions).`,
     "",
-    `<!-- hawk-delivery:${deliveryId || "unknown"} -->`
+    `<!-- hawk-delivery:${deliveryId || "unknown"} -->`,
+    "",
+    auditMarker({
+      action: command.name,
+      actor: payload.comment.user.login,
+      decision: "Dispatched",
+      deliveryId,
+      evidence: {
+        pullNumber: relayPullNumber || null,
+        relayName,
+        repository: targetRepository
+      },
+      privateKey,
+      target: targetRepository
+    })
   ].join("\n");
   await addIssueComment(
     targetClient,
@@ -492,6 +995,7 @@ export function createWebhookServer({
   allowedOrganizations = [defaultOrganization],
   appId,
   fetchImplementation = fetch,
+  globalKillSwitch = false,
   maintainerRepository = defaultMaintainerRepository,
   privateKey,
   webhookSecret
@@ -564,7 +1068,7 @@ export function createWebhookServer({
           sendJson(response, 200, { status: "pong" });
           return;
         }
-        if (eventName !== "issue_comment") {
+        if (!["issue_comment", "pull_request"].includes(eventName)) {
           metrics.ignored += 1;
           sendJson(response, 202, { status: "event_ignored" });
           return;
@@ -578,15 +1082,26 @@ export function createWebhookServer({
           }
         }
         try {
-          const result = await processWebhookCommand({
-            allowedOrganizations,
-            appId,
-            deliveryId,
-            fetchImplementation,
-            maintainerRepository,
-            payload,
-            privateKey
-          });
+          const result =
+            eventName === "pull_request"
+              ? await processPullRequestEvent({
+                  allowedOrganizations,
+                  appId,
+                  deliveryId,
+                  fetchImplementation,
+                  payload,
+                  privateKey
+                })
+              : await processWebhookCommand({
+                  allowedOrganizations,
+                  appId,
+                  deliveryId,
+                  fetchImplementation,
+                  globalKillSwitch,
+                  maintainerRepository,
+                  payload,
+                  privateKey
+                });
           console.log(
             JSON.stringify({
               deliveryId,
@@ -650,6 +1165,9 @@ export async function main() {
   const server = createWebhookServer({
     allowedOrganizations,
     appId,
+    globalKillSwitch:
+      String(process.env.HAWK_GLOBAL_KILL_SWITCH || "").toLowerCase() ===
+      "true",
     privateKey,
     webhookSecret
   });

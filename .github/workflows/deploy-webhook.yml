@@ -59,6 +59,8 @@ jobs:
             printf 'HAWK_ALLOWED_ORGANIZATIONS=Cybrense-IT-Services\n'
             printf 'HAWK_WEBHOOK_HOST=127.0.0.1\n'
             printf 'HAWK_WEBHOOK_PORT=8790\n'
+            printf 'HAWK_GLOBAL_KILL_SWITCH=%s\n' \
+              "${{ vars.HAWK_KILL_SWITCH || 'false' }}"
           } > "$RUNNER_TEMP/hawk-payload/secrets/webhook.env"
           chmod 0600 "$RUNNER_TEMP/hawk-payload/secrets/"*
           tar -czf "$RUNNER_TEMP/hawk-webhook.tar.gz" \

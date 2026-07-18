@@ -26,6 +26,7 @@ concurrency:
 
 jobs:
   remediate:
+    if: ${{ vars.HAWK_KILL_SWITCH != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -45,7 +46,25 @@ jobs:
           permission-metadata: read
           permission-pull-requests: write
 
-      - name: Rebase trusted dependency pull request
+      - name: Plan a stable lower-risk fallback
+        id: plan
+        run: node scripts/remediation-plan.mjs
+        env:
+          HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          HAWK_PULL_NUMBER: ${{ inputs.pull_number }}
+          HAWK_REPOSITORY: ${{ inputs.repository }}
+
+      - name: Publish remediation report
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: >-
+          gh api
+          "repos/${{ inputs.repository }}/issues/${{ inputs.pull_number }}/comments"
+          --method POST
+          -f body="$(cat .reports/remediation-plan.md)"
+
+      - name: Rebase trusted dependency pull request when no fallback exists
+        if: ${{ steps.plan.outputs.available != 'true' }}
         run: node scripts/pull-operations.mjs
         env:
           HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -64,3 +83,14 @@ jobs:
           -f mode=apply
           -f repositories="${{ inputs.repository }}"
           -f log_level=info
+          -f remediation_package="${{ steps.plan.outputs.package_name }}"
+          -f remediation_version="${{ steps.plan.outputs.fallback_version }}"
+          -f remediation_datasource="${{ steps.plan.outputs.datasource }}"
+
+      - name: Upload remediation evidence
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: hawk-remediation-${{ inputs.repository_name }}-${{ inputs.pull_number }}
+          path: .reports/remediation-plan.md
+          if-no-files-found: error
+          retention-days: 30

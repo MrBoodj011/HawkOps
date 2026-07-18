@@ -104,11 +104,18 @@ Repository dependency dashboards also accept:
 - `/hawk status` to list current dependency pull requests for that repository.
 - `/hawk explain <package>` to summarize matching pull requests, risk score,
   and breaking-change indicators;
+- `/hawk preview <package>` to inspect the package and dependency graph without
+  creating a branch or pull request;
+- `/hawk doctor` to audit the App installation and repository configuration;
 - `/hawk snooze <package> <days>` to pause one package for 1 to 90 days; and
 - `/hawk unsnooze <package>` to make it eligible on the next run.
+- `/hawk freeze` and `/hawk unfreeze` to stop or resume new dependency branches
+  for one repository;
 - `/hawk remediate <PR>` to refresh a trusted open dependency PR and rerun
   targeted maintenance; and
 - `/hawk rollback <PR>` to open a reviewed revert PR for a merged Hawk update.
+- `/hawk rollback-last` to select the latest merged trusted dependency update
+  automatically.
 
 The GitHub App webhook accepts that command only on an open
 `Hawk Dependency Dashboard` carrying both `hawk` and `dependencies` labels.
@@ -206,8 +213,12 @@ maintenance or report generation.
 
 Use one of these controls:
 
-1. Disable the **Hawk** workflow to stop scheduled runs.
-2. Suspend the GitHub App installation to revoke repository access immediately.
+1. Use `/hawk freeze` on one repository dashboard.
+2. Set the `HAWK_KILL_SWITCH` Actions variable to `true` to block maintenance,
+   remediation, guarded rollback, and merge-queue jobs globally.
+3. Set `HAWK_GLOBAL_KILL_SWITCH=true` in the production webhook environment and
+   redeploy to reject new mutating commands at the webhook boundary.
+4. Suspend the GitHub App installation to revoke repository access immediately.
 
 Do not delete the app unless credentials are compromised and recovery is not
 possible.

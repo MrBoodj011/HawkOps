@@ -19,6 +19,7 @@
     "runtime-policy": "node scripts/runtime-policy.mjs",
     "sign-report": "node scripts/sign-report.mjs",
     "verify-report": "node scripts/verify-report.mjs",
+    "verify-audit": "node scripts/verify-audit.mjs",
     "repository-settings": "node scripts/repository-settings.mjs",
     "webhook": "node scripts/webhook.mjs"
   },

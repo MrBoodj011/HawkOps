@@ -4,11 +4,14 @@ import test from "node:test";
 import {
   assessDependencyPull,
   buildDependencyExplanation,
+  createFreezeRecord,
   createSnoozeRecord,
   decodeSnoozeMarkers,
+  encodeFreezeMarker,
   encodeSnoozeMarker,
   parseDashboardCommand,
   resolveActiveSnoozes,
+  resolveRepositoryFreeze,
   fetchNpmPackageReputation
 } from "./dependency-intelligence.mjs";
 
@@ -26,10 +29,41 @@ test("parseDashboardCommand accepts strict explain and snooze commands", () => {
     name: "unsnooze",
     packageName: "ghcr.io/org/app"
   });
+  assert.deepEqual(parseDashboardCommand("/hawk preview react"), {
+    name: "preview",
+    packageName: "react"
+  });
+  assert.deepEqual(parseDashboardCommand("/hawk doctor"), { name: "doctor" });
+  assert.deepEqual(parseDashboardCommand("/hawk freeze"), { name: "freeze" });
+  assert.deepEqual(parseDashboardCommand("/hawk unfreeze"), {
+    name: "unfreeze"
+  });
+  assert.deepEqual(parseDashboardCommand("/hawk rollback-last"), {
+    name: "rollback-last"
+  });
   assert.equal(parseDashboardCommand("/hawk snooze react 0"), null);
   assert.equal(parseDashboardCommand("/hawk snooze react 91"), null);
   assert.equal(parseDashboardCommand("/hawk explain ../../secret"), null);
   assert.equal(parseDashboardCommand("/hawk explain react extra"), null);
+});
+
+test("repository freeze markers resolve to the latest operator decision", () => {
+  const frozen = createFreezeRecord({
+    actor: "maintainer",
+    createdAt: "2026-07-18T10:00:00.000Z"
+  });
+  const unfrozen = createFreezeRecord({
+    active: false,
+    actor: "maintainer",
+    createdAt: "2026-07-18T11:00:00.000Z",
+    reason: "Maintenance resumed"
+  });
+  const resolved = resolveRepositoryFreeze([
+    { body: encodeFreezeMarker(frozen) },
+    { body: encodeFreezeMarker(unfrozen) }
+  ]);
+  assert.equal(resolved.active, false);
+  assert.equal(resolved.reason, "Maintenance resumed");
 });
 
 test("assessDependencyPull honors labels and detects major risk", () => {

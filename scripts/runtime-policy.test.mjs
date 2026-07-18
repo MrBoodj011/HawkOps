@@ -2,10 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  createFreezeRecord,
   createSnoozeRecord,
+  encodeFreezeMarker,
   encodeSnoozeMarker
 } from "./dependency-intelligence.mjs";
-import { buildRuntimePolicy } from "./runtime-policy.mjs";
+import {
+  buildRuntimePolicy,
+  createRemediationRule
+} from "./runtime-policy.mjs";
 
 test("buildRuntimePolicy creates repository-scoped disabled package rules", () => {
   const record = createSnoozeRecord({
@@ -89,5 +94,47 @@ test("buildRuntimePolicy freezes only a repository with an invalid policy", () =
         rule.matchRepositories?.[0] === "Example/healthy"
     ),
     false
+  );
+});
+
+test("buildRuntimePolicy honors the latest authorized operator freeze", () => {
+  const record = createFreezeRecord({
+    actor: "maintainer",
+    createdAt: "2026-07-18T10:00:00.000Z"
+  });
+  const policy = buildRuntimePolicy([
+    {
+      comments: [{ body: encodeFreezeMarker(record) }],
+      repository: "Example/frozen"
+    }
+  ]);
+  assert.deepEqual(
+    policy.packageRules.find((rule) =>
+      rule.description?.startsWith("Hawk operator freeze")
+    ),
+    {
+      description: "Hawk operator freeze for Example/frozen",
+      enabled: false,
+      matchRepositories: ["Example/frozen"]
+    }
+  );
+});
+
+test("createRemediationRule scopes an exact fallback to one repository", () => {
+  assert.deepEqual(
+    createRemediationRule({
+      datasource: "npm",
+      packageName: "@scope/package",
+      repository: "Example/app",
+      version: "9.41.2"
+    }),
+    {
+      allowedVersions: "9.41.2",
+      description:
+        "Hawk remediation fallback for @scope/package in Example/app",
+      matchDatasources: ["npm"],
+      matchPackageNames: ["@scope/package"],
+      matchRepositories: ["Example/app"]
+    }
   );
 });
