@@ -2,6 +2,15 @@ name: Deploy Hawk webhook
 
 on:
   workflow_dispatch:
+    inputs:
+      operation:
+        description: Temporary migration operation
+        required: true
+        default: deploy-transition
+        type: choice
+        options:
+          - deploy-transition
+          - decommission
 
 permissions:
   contents: read
@@ -30,7 +39,8 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 0600 "$HOME/.ssh/hawk_deploy" "$HOME/.ssh/known_hosts"
 
-      - name: Build secret-safe deployment payload
+      - name: Build transition deployment payload
+        if: ${{ inputs.operation == 'deploy-transition' }}
         env:
           APP_ID: ${{ vars.HAWK_APP_ID }}
           APP_PRIVATE_KEY: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
@@ -76,7 +86,15 @@ jobs:
           tar -czf "$RUNNER_TEMP/hawk-webhook.tar.gz" \
             -C "$RUNNER_TEMP/hawk-payload" .
 
-      - name: Deploy through the restricted server command
+      - name: Build decommission payload
+        if: ${{ inputs.operation == 'decommission' }}
+        run: |
+          install -d -m 0700 "$RUNNER_TEMP/hawk-payload"
+          touch "$RUNNER_TEMP/hawk-payload/decommission-hawk-webhook"
+          tar -czf "$RUNNER_TEMP/hawk-webhook.tar.gz" \
+            -C "$RUNNER_TEMP/hawk-payload" .
+
+      - name: Run through the restricted server command
         env:
           DEPLOY_HOST: ${{ vars.HAWK_WEBHOOK_HOST }}
         run: |
@@ -87,7 +105,8 @@ jobs:
             "root@$DEPLOY_HOST" \
             < "$RUNNER_TEMP/hawk-webhook.tar.gz"
 
-      - name: Verify public health endpoint
+      - name: Verify transition health
+        if: ${{ inputs.operation == 'deploy-transition' }}
         run: |
           curl --fail --silent --show-error https://mail.cybrense.com/hawk/health
           curl --silent --show-error --head https://mail.cybrense.com/hawk/ |
@@ -95,9 +114,23 @@ jobs:
               '^location: https://github.com/Cybrense-IT-Services/Hawk'
 
       - name: Configure signed GitHub App deliveries
+        if: ${{ inputs.operation == 'deploy-transition' }}
         env:
           HAWK_APP_ID: ${{ vars.HAWK_APP_ID }}
           HAWK_PRIVATE_KEY: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
           HAWK_WEBHOOK_SECRET: ${{ secrets.HAWK_WEBHOOK_SECRET }}
           HAWK_WEBHOOK_URL: https://mail.cybrense.com/hawk/webhooks/github
         run: node scripts/configure-webhook.mjs
+
+      - name: Verify external Hawk service is gone
+        if: ${{ inputs.operation == 'decommission' }}
+        run: |
+          body="$(curl --silent --show-error --max-time 15 \
+            https://mail.cybrense.com/hawk/health || true)"
+          if printf '%s' "$body" |
+            jq -e '.status == "ok" and .service == "hawk-webhook"' \
+              >/dev/null 2>&1; then
+            echo "The retired Hawk webhook is still responding." >&2
+            exit 1
+          fi
+          echo "The retired Hawk health service no longer responds."

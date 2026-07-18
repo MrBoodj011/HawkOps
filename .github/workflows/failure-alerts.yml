@@ -10,6 +10,7 @@ on:
       - Hawk apply E2E
       - Hawk dependency remediation
       - Hawk guarded rollback
+      - Hawk GitHub events
       - Hawk installation audit
       - Hawk production monitor
       - Migrate Hawk dashboards

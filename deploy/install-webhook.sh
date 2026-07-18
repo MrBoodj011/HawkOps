@@ -23,6 +23,48 @@ trap cleanup EXIT
 
 tar -xzf - -C "${temporary_directory}"
 
+if [[ -f "${temporary_directory}/decommission-hawk-webhook" ]]; then
+  echo "Decommissioning the retired Hawk webhook service."
+  systemctl stop hawk-webhook.service >/dev/null 2>&1 || true
+  systemctl disable hawk-webhook.service >/dev/null 2>&1 || true
+
+  if [[ -f "${site_file}" ]]; then
+    site_backup="${temporary_directory}/mail.cybrense.com.previous"
+    cp "${site_file}" "${site_backup}"
+    awk -v include_line="${include_line}" '
+      $0 != include_line { print }
+    ' "${site_file}" > "${temporary_directory}/mail.cybrense.com.updated"
+    install -o root -g root -m 0644 \
+      "${temporary_directory}/mail.cybrense.com.updated" \
+      "${site_file}"
+  fi
+  if [[ -f "${snippet_file}" ]]; then
+    snippet_backup="${temporary_directory}/nginx-hawk-webhook.previous"
+    cp "${snippet_file}" "${snippet_backup}"
+    rm -f "${snippet_file}"
+  fi
+
+  if ! nginx -t; then
+    if [[ -n "${site_backup}" ]]; then
+      cp "${site_backup}" "${site_file}"
+    fi
+    if [[ -n "${snippet_backup}" ]]; then
+      cp "${snippet_backup}" "${snippet_file}"
+    fi
+    echo "Nginx validation failed; webhook configuration was restored." >&2
+    exit 1
+  fi
+
+  rm -f "${service_file}"
+  rm -rf "${app_dir}" "${config_dir}" "${state_dir}"
+  systemctl daemon-reload
+  nginx -s reload
+  userdel hawk-webhook >/dev/null 2>&1 || true
+  rm -f "${forced_installer}"
+  echo "Hawk webhook service and public routes were removed."
+  exit 0
+fi
+
 for required_file in \
   "scripts/webhook.mjs" \
   "scripts/dependency-intelligence.mjs" \

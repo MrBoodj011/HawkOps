@@ -1,0 +1,67 @@
+name: Hawk GitHub events
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Events to process
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - commands
+          - pull-requests
+      repositories:
+        description: Optional comma-separated repositories
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hawk-github-events
+  cancel-in-progress: false
+
+jobs:
+  process:
+    if: ${{ vars.HAWK_KILL_SWITCH != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout Hawk
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Create short-lived organization token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.HAWK_CLIENT_ID || vars.CYBRENSE_MAINTAINER_CLIENT_ID }}
+          private-key: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
+          owner: Cybrense-IT-Services
+          permission-administration: read
+          permission-actions: write
+          permission-checks: write
+          permission-contents: read
+          permission-issues: write
+          permission-members: read
+          permission-metadata: read
+          permission-pull-requests: write
+          permission-vulnerability-alerts: read
+
+      - name: Process commands and dependency pull requests
+        run: node scripts/poll-github.mjs
+        env:
+          HAWK_ALLOWED_ORGANIZATIONS: Cybrense-IT-Services
+          HAWK_APP_ID: ${{ vars.HAWK_APP_ID || vars.CYBRENSE_MAINTAINER_APP_ID }}
+          HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          HAWK_INSTALLATION_ID: ${{ steps.app-token.outputs.installation-id }}
+          HAWK_POLL_MODE: ${{ inputs.mode || 'all' }}
+          HAWK_PRIVATE_KEY: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
+          HAWK_REPOSITORIES: ${{ inputs.repositories || '' }}

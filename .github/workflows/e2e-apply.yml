@@ -20,7 +20,7 @@ on:
         type: string
 
 permissions:
-  actions: read
+  actions: write
   contents: read
 
 jobs:
@@ -43,13 +43,10 @@ jobs:
           permission-issues: write
           permission-metadata: read
 
-      - name: Exercise signed dashboard apply end to end
+      - name: Exercise GitHub-native dashboard apply end to end
         run: node scripts/e2e-apply.mjs
         env:
           HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
-          HAWK_E2E_ACTOR: ${{ github.actor }}
           HAWK_E2E_ISSUE: ${{ inputs.issue }}
           HAWK_E2E_REPOSITORY: ${{ inputs.repository }}
-          HAWK_INSTALLATION_ID: ${{ steps.app-token.outputs.installation-id }}
-          HAWK_WEBHOOK_SECRET: ${{ secrets.HAWK_WEBHOOK_SECRET }}
           HAWK_WORKFLOW_TOKEN: ${{ github.token }}
