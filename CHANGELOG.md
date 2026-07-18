@@ -4,78 +4,51 @@ All notable Hawk changes are documented here.
 
 ## Unreleased
 
-### Added
+No unreleased changes.
 
-- Added a reusable, commit-pinned Hawk Action and repository onboarding
-  workflow for immediate GitHub-only command and pull-request processing.
-- Added a verified-secret scanner backed by an immutable TruffleHog container
-  digest for private repositories without GitHub Advanced Security.
-- Added GitHub-native distribution guidance and a release-ready package
-  archive for organization-owned Hawk installations.
-- Added the App-authored Hawk PR Check with risk score, licence policy,
-  vulnerability evidence, breaking-change signals, dependency graph, required
-  tests, and Safe, Review, or Blocked verdicts.
-- Added intelligent remediation that selects a stable lower-risk fallback,
-  scopes it to one package and repository, and publishes an audit report.
-- Added direct/transitive SPDX graph analysis and canary coverage for npm,
-  Composer/PHP, Docker, GitHub Actions, Python, Maven, and NuGet.
-- Added `/hawk doctor`, `/hawk preview`, `/hawk freeze`, `/hawk unfreeze`, and
-  `/hawk rollback-last`.
-- Added signed decision audit markers, a standalone verifier, and repository
-  plus global emergency stop controls.
-- Added repository-scoped `strict`, `balanced`, and `fast` policy profiles with
-  validated reviewer routing.
-- Added repository-side SPDX SBOM generation, license enforcement, package
-  reputation evidence, and vulnerability priority scoring.
-- Added three-wave sandbox, staging, and production-review canaries.
-- Added guarded `/hawk remediate` and `/hawk rollback` workflows that operate
-  only on trusted dependency pull requests.
-- Added GitHub event processing, duplicate-command protection, workflow failure
-  alerts, and Actions job summaries.
-- Added auditable dashboard commands for `/hawk cancel`, `/hawk retry`, and
-  `/hawk status` alongside the existing one-click `/hawk apply` flow.
-- Added organization-scoped GitHub event processing and separate target/reporting
-  installation tokens for multi-organization isolation.
-- Added automated release management with Release Please.
-- Added repository-setting automation for branch protection, security
-  features, selected Actions, and mandatory Action SHA pinning.
-- Added CodeQL, Dependabot configuration, installation audits, health
-  monitoring, failure alerts, and a full signed `/hawk apply` end-to-end test.
+## [1.6.0](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.5.0...v1.6.0) (2026-07-18)
 
-### Changed
+### Highlights
 
-- Standardized every workflow on canonical `HAWK_*` variables and secrets and
-  retired the legacy Actions credential aliases.
+- Moved Hawk to a GitHub-only architecture built from Actions, issues, checks,
+  pull requests, and short-lived GitHub App tokens.
+- Added a reusable, commit-pinned Action for immediate `/hawk` commands and
+  dependency pull-request governance.
+- Added App-authored PR checks with risk, licences, vulnerabilities, breaking
+  changes, dependency impact, test evidence, rollback guidance, and a
+  `Safe`, `Review`, or `Blocked` verdict.
+- Added guarded remediation, rollback, preview, doctor, freeze, unfreeze,
+  retry, cancel, status, explain, and snooze operations.
+
+### Security and supply chain
+
+- Added direct and transitive SPDX analysis, OpenVEX, SLSA provenance, signed
+  compliance bundles, tamper-evident audit markers, and licence enforcement.
+- Added reachability, OSV, EPSS, exploit evidence, package reputation,
+  OpenSSF Scorecard evidence, and semantic breaking-change detection.
+- Added CodeQL, Dependabot configuration, installation audits, secret scanning
+  with an immutable TruffleHog digest, and exact Action SHA validation.
+- Added tenant isolation, repository-scoped policies, emergency controls,
+  bounded retries, circuit breaking, rate limiting, and idempotent processing.
+
+### Automation and distribution
+
+- Added canary coverage for npm, Composer/PHP, Docker, GitHub Actions, Python,
+  Maven, and NuGet.
+- Added bot-authored onboarding pull requests that install policy, SBOM,
+  canary, and real-time governance workflows.
+- Added organization-owned distribution guidance and a public package-ready
+  archive for the Hawk CLI and reusable Action.
 - Kept the five-minute GitHub event worker as an idempotent recovery path
-  behind immediate repository-owned event workflows.
-- Moved command and pull-request event processing entirely into GitHub Actions
-  and short-lived GitHub App tokens.
-- Disabled GitHub App webhook delivery and retired the external receiver,
-  deployment workflow, server service, delivery journal, and health endpoint.
-- Replaced server delivery state with App-authored idempotency markers, GitHub
-  check identifiers, bounded API retries, and workflow failure alerts.
-- Action validation now accepts any immutable 40-character SHA and verifies
-  related CodeQL steps use the same release, allowing safe action upgrades.
-- Runtime policy format v2 combines repository profiles with auditable package
-  snoozes while preserving read compatibility with v1.
-- Invalid repository policy now fails closed per repository without blocking
-  maintenance for the rest of the organization.
-- Moved the complete operator experience to GitHub issues, Actions, checks,
-  reports, and pull requests.
-- Removed the deployed backend; Hawk now has no external runtime.
-- Removed the unnecessary GitHub App Actions permission; Hawk's own workflow
-  token now handles workflow inspection and dispatch.
-- Updated the GitHub App manifest for public installation.
-- Split organization inspection and central report publishing across separate,
-  short-lived GitHub App tokens.
+  behind immediate repository-owned workflows.
 
-### Security
+### Migration notes
 
-- Added exact command parsing, trusted dashboard checks, tenant validation, and
-  App-authored command claims.
-- Added workflow failure reporting and scheduled GitHub event processing.
-- Removed the public dashboard, snapshot API, persistent report history, and
-  dashboard bearer secret.
+- Workflows now require canonical `HAWK_*` Actions variables and secrets.
+  Legacy `CYBRENSE_MAINTAINER_*` credential aliases are retired.
+- Hawk now operates entirely inside GitHub and requires no external runtime.
+- Hawk never merges dependency updates unless the configured reviews and
+  required checks are green.
 
 ## 1.5.0 - 2026-07-17
 
