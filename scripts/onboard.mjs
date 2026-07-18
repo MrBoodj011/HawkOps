@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 const DEFAULT_ORGANIZATION = "Cybrense-IT-Services";
 const DEFAULT_BRANCH = "hawk/onboarding-v2";
 const CANARY_PATH = ".github/workflows/hawk-canary.yml";
+const POLICY_PATH = ".github/hawk-policy.json";
 const CONFIG_PATHS = [
   "renovate.json",
   "renovate.json5",
@@ -26,6 +27,19 @@ export function createConfig(organization, presetRepository = "") {
   return `${JSON.stringify(config, null, 2)}\n`;
 }
 
+export function createRepositoryPolicy() {
+  return `${JSON.stringify(
+    {
+      dashboardRequired: true,
+      profile: "balanced",
+      reviewers: [],
+      securityReviewers: []
+    },
+    null,
+    2
+  )}\n`;
+}
+
 export function createCanaryWorkflow() {
   return `name: Hawk dependency canary
 
@@ -42,7 +56,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  dependency-canary:
+  sandbox:
+    name: Sandbox dependency resolution
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -65,6 +80,7 @@ jobs:
 
           if [[ -f package-lock.json || -f npm-shrinkwrap.json ]]; then
             npm ci --ignore-scripts --no-audit --no-fund
+            npm sbom --sbom-format spdx > hawk-sbom.spdx.json
             checked=1
           elif [[ -f pnpm-lock.yaml ]]; then
             corepack enable
@@ -93,6 +109,129 @@ jobs:
           if [[ "\${checked}" -eq 0 ]]; then
             echo "No supported lockfile was found; repository CI remains authoritative."
           fi
+
+      - name: Enforce repository license policy
+        if: \${{ hashFiles('hawk-sbom.spdx.json') != '' }}
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const profiles = {
+            strict: {
+              denied: ["AGPL-3.0", "AGPL-3.0-only", "AGPL-3.0-or-later", "BUSL-1.1", "SSPL-1.0"],
+              unknown: "block"
+            },
+            balanced: { denied: ["BUSL-1.1", "SSPL-1.0"], unknown: "warn" },
+            fast: { denied: ["SSPL-1.0"], unknown: "allow" }
+          };
+          const repositoryPolicy = fs.existsSync(".github/hawk-policy.json")
+            ? JSON.parse(fs.readFileSync(".github/hawk-policy.json", "utf8"))
+            : { profile: "balanced" };
+          const policy = profiles[repositoryPolicy.profile] || profiles.balanced;
+          const sbom = JSON.parse(fs.readFileSync("hawk-sbom.spdx.json", "utf8"));
+          const violations = [];
+          for (const packageEntry of sbom.packages || []) {
+            const license = String(
+              packageEntry.licenseConcluded || packageEntry.licenseDeclared || ""
+            ).toUpperCase();
+            const unknown = ["", "NONE", "NOASSERTION", "UNKNOWN"].includes(license);
+            const denied = policy.denied.find((item) => license.includes(item));
+            if (denied || (unknown && policy.unknown === "block")) {
+              violations.push(
+                (packageEntry.name || packageEntry.SPDXID || "unknown") +
+                  ": " +
+                  (denied || "NOASSERTION")
+              );
+            } else if (unknown && policy.unknown === "warn") {
+              console.warn("Unknown package license: " + (packageEntry.name || "unknown"));
+            }
+          }
+          if (violations.length) {
+            console.error("Hawk license policy blocked:\\n" + violations.join("\\n"));
+            process.exit(1);
+          }
+          NODE
+
+      - name: Upload sandbox SBOM
+        if: \${{ hashFiles('hawk-sbom.spdx.json') != '' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: hawk-sbom-\${{ github.run_id }}
+          path: hawk-sbom.spdx.json
+          if-no-files-found: error
+          retention-days: 30
+
+  staging:
+    name: Staging quality gate
+    needs: sandbox
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout dependency branch without credentials
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "20"
+
+      - name: Run repository quality gates in an isolated runner
+        shell: bash
+        env:
+          CI: "true"
+          HAWK_CANARY_STAGE: staging
+        run: |
+          set -euo pipefail
+
+          if [[ -f package-lock.json || -f npm-shrinkwrap.json ]]; then
+            npm ci --ignore-scripts --no-audit --no-fund
+            npm run lint --if-present
+            npm test --if-present
+            npm run build --if-present
+          elif [[ -f pnpm-lock.yaml ]]; then
+            corepack enable
+            pnpm install --frozen-lockfile --ignore-scripts
+            pnpm run --if-present lint
+            pnpm run --if-present test
+            pnpm run --if-present build
+          elif [[ -f yarn.lock ]]; then
+            corepack enable
+            if [[ -f .yarnrc.yml ]]; then
+              yarn install --immutable --mode=skip-builds
+            else
+              yarn install --frozen-lockfile --ignore-scripts
+            fi
+            for script in lint test build; do
+              if node -e "process.exit(require('./package.json').scripts?.['\$script'] ? 0 : 1)"; then
+                yarn run "\$script"
+              fi
+            done
+          fi
+
+          if [[ -f requirements.txt ]]; then
+            python -m compileall -q .
+          fi
+
+  production-gate:
+    name: Production promotion gate
+    needs: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Record successful promotion
+        shell: bash
+        run: |
+          {
+            echo "## Hawk canary promotion"
+            echo
+            echo "- Sandbox dependency resolution: passed"
+            echo "- Staging quality gate: passed"
+            echo "- Production gate: ready for repository review"
+          } >> "$GITHUB_STEP_SUMMARY"
 `;
 }
 
@@ -248,17 +387,24 @@ async function onboardRepository(client, options) {
     CANARY_PATH,
     repository.default_branch
   );
+  const existingPolicy = await findFile(
+    client,
+    organization,
+    repository.name,
+    POLICY_PATH,
+    repository.default_branch
+  );
   const expectedCanary = createCanaryWorkflow();
   const canaryCurrent =
     existingCanary &&
     Buffer.from(existingCanary.content || "", "base64").toString() ===
       expectedCanary;
 
-  if (existingConfig && canaryCurrent) {
+  if (existingConfig && canaryCurrent && existingPolicy) {
     return {
       repository: repository.full_name,
       status: "already-configured",
-      detail: `${existingConfig}, ${CANARY_PATH}`
+      detail: `${existingConfig}, ${CANARY_PATH}, ${POLICY_PATH}`
     };
   }
 
@@ -271,7 +417,8 @@ async function onboardRepository(client, options) {
   if (mode === "dry-run") {
     const missing = [
       ...(!existingConfig ? ["renovate.json"] : []),
-      ...(!canaryCurrent ? [CANARY_PATH] : [])
+      ...(!canaryCurrent ? [CANARY_PATH] : []),
+      ...(!existingPolicy ? [POLICY_PATH] : [])
     ];
     return {
       repository: repository.full_name,
@@ -346,6 +493,30 @@ async function onboardRepository(client, options) {
     );
   }
 
+  const branchPolicy = await findFile(
+    client,
+    organization,
+    repository.name,
+    POLICY_PATH,
+    branch
+  );
+  if (!branchPolicy) {
+    const encodedPolicyPath = POLICY_PATH.split("/")
+      .map((part) => encodeURIComponent(part))
+      .join("/");
+    await client.request(
+      `/repos/${encodedOwner}/${encodedRepository}/contents/${encodedPolicyPath}`,
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          message: "chore: add Hawk repository policy",
+          content: Buffer.from(createRepositoryPolicy()).toString("base64"),
+          branch
+        })
+      }
+    );
+  }
+
   if (existingPull) {
     return {
       repository: repository.full_name,
@@ -372,6 +543,8 @@ async function onboardRepository(client, options) {
             : "- Uses a self-contained recommended Renovate policy.",
           "- Keeps dependency updates and security remediation consistent.",
           "- Tests dependency branches in an isolated, secret-free canary before a pull request is opened.",
+          "- Generates an SPDX SBOM and enforces the selected repository license profile.",
+          "- Adds a repository-owned `balanced` Hawk policy that can be reviewed and changed by pull request.",
           "- Commits are authored by the Hawk GitHub App.",
           "",
           "No application code is changed."

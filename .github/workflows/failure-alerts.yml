@@ -8,6 +8,8 @@ on:
       - Hawk
       - Hawk ChatOps
       - Hawk apply E2E
+      - Hawk dependency remediation
+      - Hawk guarded rollback
       - Hawk installation audit
       - Hawk production monitor
       - Migrate Hawk dashboards

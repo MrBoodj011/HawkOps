@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "defaultProfile": "balanced",
+  "profiles": {
+    "strict": {
+      "minimumReleaseAge": "14 days",
+      "majorApproval": true,
+      "licensePolicy": {
+        "denied": [
+          "AGPL-3.0",
+          "AGPL-3.0-only",
+          "AGPL-3.0-or-later",
+          "BUSL-1.1",
+          "SSPL-1.0"
+        ],
+        "unknown": "block"
+      }
+    },
+    "balanced": {
+      "minimumReleaseAge": "3 days",
+      "majorApproval": true,
+      "licensePolicy": {
+        "denied": [
+          "BUSL-1.1",
+          "SSPL-1.0"
+        ],
+        "unknown": "warn"
+      }
+    },
+    "fast": {
+      "minimumReleaseAge": "1 day",
+      "majorApproval": true,
+      "licensePolicy": {
+        "denied": [
+          "SSPL-1.0"
+        ],
+        "unknown": "allow"
+      }
+    }
+  }
+}

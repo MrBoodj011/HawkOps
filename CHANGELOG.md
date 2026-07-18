@@ -6,6 +6,15 @@ All notable Hawk changes are documented here.
 
 ### Added
 
+- Added repository-scoped `strict`, `balanced`, and `fast` policy profiles with
+  validated reviewer routing.
+- Added repository-side SPDX SBOM generation, license enforcement, package
+  reputation evidence, and vulnerability priority scoring.
+- Added three-wave sandbox, staging, and production-review canaries.
+- Added guarded `/hawk remediate` and `/hawk rollback` workflows that operate
+  only on trusted dependency pull requests.
+- Added webhook delivery, duplicate, signature-failure, processing-failure,
+  and uptime telemetry to the production monitor.
 - Added signed dashboard commands for `/hawk cancel`, `/hawk retry`, and
   `/hawk status` alongside the existing one-click `/hawk apply` flow.
 - Added organization-scoped webhook processing and separate target/reporting
@@ -18,6 +27,12 @@ All notable Hawk changes are documented here.
 
 ### Changed
 
+- Action validation now accepts any immutable 40-character SHA and verifies
+  related CodeQL steps use the same release, allowing safe action upgrades.
+- Runtime policy format v2 combines repository profiles with auditable package
+  snoozes while preserving read compatibility with v1.
+- Invalid repository policy now fails closed per repository without blocking
+  maintenance for the rest of the organization.
 - Moved the complete operator experience to GitHub issues, Actions, checks,
   reports, and pull requests.
 - Reduced the deployed backend to a signed webhook and minimal health endpoint.

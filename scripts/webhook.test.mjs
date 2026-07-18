@@ -53,6 +53,14 @@ test("parseWebhookCommand accepts only exact documented dashboard commands", () 
     name: "unsnooze",
     packageName: "react"
   });
+  assert.deepEqual(parseWebhookCommand("/hawk rollback 12"), {
+    name: "rollback",
+    pullNumber: 12
+  });
+  assert.deepEqual(parseWebhookCommand("/hawk remediate 8"), {
+    name: "remediate",
+    pullNumber: 8
+  });
   assert.equal(parseWebhookCommand("/hawk apply now"), null);
   assert.equal(parseWebhookCommand("/hawk snooze react 365"), null);
   assert.equal(parseWebhookCommand("/cybrense apply"), null);
@@ -427,11 +435,20 @@ test("webhook server exposes health and no public dashboard routes", async () =>
     );
 
     assert.equal(health.status, 200);
-    assert.deepEqual(await health.json(), {
-      mode: "github-only",
-      service: "hawk-webhook",
-      status: "ok"
+    const healthBody = await health.json();
+    assert.equal(healthBody.mode, "github-only");
+    assert.equal(healthBody.service, "hawk-webhook");
+    assert.equal(healthBody.status, "ok");
+    assert.deepEqual(healthBody.metrics, {
+      accepted: 0,
+      deliveries: 0,
+      duplicates: 0,
+      ignored: 0,
+      processingFailures: 0,
+      signatureFailures: 0
     });
+    assert.equal(healthBody.lastDeliveryAt, null);
+    assert.equal(Number.isInteger(healthBody.uptimeSeconds), true);
     assert.equal(dashboard.status, 404);
     assert.equal(dashboardApi.status, 404);
   } finally {

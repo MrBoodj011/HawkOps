@@ -16,7 +16,7 @@
   "dependencyDashboard": true,
   "dependencyDashboardAutoclose": true,
   "dependencyDashboardTitle": "Hawk Dependency Dashboard",
-  "dependencyDashboardHeader": "Managed by [Hawk](https://github.com/apps/cybrense-hawk). Review pending updates below. Commands: `/hawk apply`, `/hawk status`, `/hawk explain <package>`, `/hawk snooze <package> <days>`, and `/hawk unsnooze <package>`.",
+  "dependencyDashboardHeader": "Managed by [Hawk](https://github.com/apps/cybrense-hawk). Review pending updates below. Commands: `/hawk apply`, `/hawk status`, `/hawk explain <package>`, `/hawk snooze <package> <days>`, `/hawk unsnooze <package>`, `/hawk remediate <PR>`, and `/hawk rollback <PR>`.",
   "dependencyDashboardLabels": [
     "dependencies",
     "hawk"

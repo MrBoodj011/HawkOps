@@ -6,6 +6,7 @@ import {
   buildDependencyExplanation,
   createSnoozeRecord,
   encodeSnoozeMarker,
+  fetchNpmPackageReputation,
   parseDashboardCommand,
   resolveActiveSnoozes
 } from "./dependency-intelligence.mjs";
@@ -276,13 +277,15 @@ async function statusMessage(client, repository, issueNumber) {
 }
 
 async function explainPackage(client, repository, issue, packageName) {
-  const pulls = await client.paginate(
-    `/repos/${encodeRepository(repository)}/pulls?state=open`
-  );
+  const [pulls, reputation] = await Promise.all([
+    client.paginate(`/repos/${encodeRepository(repository)}/pulls?state=open`),
+    fetchNpmPackageReputation(packageName, client.fetch)
+  ]);
   return buildDependencyExplanation({
     dashboardBody: issue.body || "",
     packageName,
-    pulls
+    pulls,
+    reputation
   });
 }
 
@@ -403,11 +406,15 @@ export async function processWebhookCommand({
     fetchImplementation,
     maintainerRepository
   });
+  const relayedCommand =
+    command.name === "remediate" || command.name === "rollback"
+      ? `/hawk ${command.name} ${targetRepository}#${command.pullNumber}`
+      : `/hawk ${command.name} ${targetRepository}`;
   await addIssueComment(
     maintainerClient,
     maintainerRepository,
     1,
-    `/hawk ${command.name} ${targetRepository}`
+    relayedCommand
   );
 
   const commandLabel =
@@ -491,6 +498,16 @@ export function createWebhookServer({
 }) {
   const deliveries = new Map();
   const allowedOrganizationSet = normalizeOrganizations(allowedOrganizations);
+  const startedAt = Date.now();
+  const metrics = {
+    accepted: 0,
+    deliveries: 0,
+    duplicates: 0,
+    ignored: 0,
+    processingFailures: 0,
+    signatureFailures: 0
+  };
+  let lastDeliveryAt = null;
 
   return http.createServer(async (request, response) => {
     const url = new URL(request.url || "/", "http://127.0.0.1");
@@ -499,12 +516,16 @@ export function createWebhookServer({
       if (request.method === "GET" && requestPath === "/health") {
         sendJson(response, 200, {
           mode: "github-only",
+          metrics,
+          lastDeliveryAt,
           service: "hawk-webhook",
-          status: "ok"
+          status: "ok",
+          uptimeSeconds: Math.floor((Date.now() - startedAt) / 1_000)
         });
         return;
       }
       if (request.method === "POST" && requestPath === "/webhooks/github") {
+        metrics.deliveries += 1;
         let body;
         try {
           body = await readBody(request, maximumWebhookBytes);
@@ -519,11 +540,13 @@ export function createWebhookServer({
             request.headers["x-hub-signature-256"]
           )
         ) {
+          metrics.signatureFailures += 1;
           sendJson(response, 401, { error: "invalid_signature" });
           return;
         }
         const deliveryId = String(request.headers["x-github-delivery"] || "");
         if (deliveryId && deliveries.has(deliveryId)) {
+          metrics.duplicates += 1;
           sendJson(response, 202, { status: "duplicate_ignored" });
           return;
         }
@@ -535,11 +558,14 @@ export function createWebhookServer({
           return;
         }
         const eventName = request.headers["x-github-event"];
+        lastDeliveryAt = new Date().toISOString();
         if (eventName === "ping") {
+          metrics.accepted += 1;
           sendJson(response, 200, { status: "pong" });
           return;
         }
         if (eventName !== "issue_comment") {
+          metrics.ignored += 1;
           sendJson(response, 202, { status: "event_ignored" });
           return;
         }
@@ -568,8 +594,14 @@ export function createWebhookServer({
               result: result.status
             })
           );
+          if (result.status === "ignored") {
+            metrics.ignored += 1;
+          } else {
+            metrics.accepted += 1;
+          }
           sendJson(response, 202, result);
         } catch (error) {
+          metrics.processingFailures += 1;
           if (deliveryId) {
             deliveries.delete(deliveryId);
           }

@@ -13,6 +13,7 @@
     "e2e-apply": "node scripts/e2e-apply.mjs",
     "onboard": "node scripts/onboard.mjs",
     "merge-queue": "node scripts/merge-queue.mjs",
+    "pull-operation": "node scripts/pull-operations.mjs",
     "register-app": "node scripts/register-github-app.mjs",
     "report": "node scripts/report.mjs",
     "runtime-policy": "node scripts/runtime-policy.mjs",

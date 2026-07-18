@@ -5,6 +5,7 @@ import {
   GitHubClient,
   createCanaryWorkflow,
   createConfig,
+  createRepositoryPolicy,
   selectRepositories
 } from "./onboard.mjs";
 
@@ -22,7 +23,26 @@ test("createCanaryWorkflow is isolated, secret-free, and branch-scoped", () => {
   assert.match(workflow, /permissions:\n\s+contents: read/);
   assert.match(workflow, /persist-credentials: false/);
   assert.match(workflow, /--ignore-scripts/);
+  assert.match(workflow, /sandbox:/);
+  assert.match(workflow, /staging:\n\s+name: Staging quality gate\n\s+needs: sandbox/);
+  assert.match(
+    workflow,
+    /production-gate:\n\s+name: Production promotion gate\n\s+needs: staging/
+  );
+  assert.match(workflow, /npm run build --if-present/);
+  assert.match(workflow, /npm sbom --sbom-format spdx/);
+  assert.match(workflow, /Enforce repository license policy/);
+  assert.match(workflow, /hawk-sbom\.spdx\.json/);
   assert.doesNotMatch(workflow, /\$\{\{\s*secrets\./);
+});
+
+test("createRepositoryPolicy uses the balanced reviewed default", () => {
+  assert.deepEqual(JSON.parse(createRepositoryPolicy()), {
+    dashboardRequired: true,
+    profile: "balanced",
+    reviewers: [],
+    securityReviewers: []
+  });
 });
 
 test("createConfig is self-contained for external organizations", () => {

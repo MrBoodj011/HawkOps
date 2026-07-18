@@ -1,3 +1,5 @@
+import { assessPackageReputation } from "./supply-chain.mjs";
+
 const updateTypes = [
   ["critical", /\b(?:critical|vulnerab(?:ility|le)|security)\b/i, 95],
   ["high", /\b(?:major|breaking(?:\s+change)?)\b/i, 85],
@@ -44,6 +46,13 @@ export function parseDashboardCommand(body = "") {
     isPackageName(tokens[2])
   ) {
     return { name, packageName: tokens[2] };
+  }
+  if (
+    ["remediate", "rollback"].includes(name) &&
+    tokens.length === 3 &&
+    /^[1-9]\d*$/.test(tokens[2])
+  ) {
+    return { name, pullNumber: Number(tokens[2]) };
   }
   return null;
 }
@@ -113,7 +122,8 @@ export function assessDependencyPull(pull) {
 export function buildDependencyExplanation({
   dashboardBody = "",
   packageName,
-  pulls = []
+  pulls = [],
+  reputation = null
 }) {
   const matches = pulls.filter((pull) => pullMatchesPackage(pull, packageName));
   if (!matches.length) {
@@ -146,6 +156,17 @@ export function buildDependencyExplanation({
     `- Risk: **${highest.risk.level} (${highest.risk.score}/100)**`,
     `- Matching update pull requests: **${matches.length}**`,
     `- Breaking-change indicators: **${breakingSignals.length ? "detected" : "not detected in the available PR metadata"}**`,
+    ...(reputation?.available
+      ? [
+          `- Package reputation: **${reputation.level} (${reputation.score}/100)**`,
+          `- Maintainers: **${reputation.maintainerCount}**`,
+          `- Latest release age: **${reputation.ageDays ?? "unknown"} day(s)**`,
+          `- Weekly downloads: **${reputation.weeklyDownloads ?? "unknown"}**`,
+          ...(reputation.reasons.length
+            ? [`- Reputation signals: ${reputation.reasons.join("; ")}`]
+            : [])
+        ]
+      : []),
     "",
     ...assessments.map(
       ({ pull, risk }) =>
@@ -154,6 +175,78 @@ export function buildDependencyExplanation({
     "",
     "Review the linked pull request checks and release notes before merging. Hawk reports only evidence available in GitHub and does not treat missing metadata as proof of safety."
   ].join("\n");
+}
+
+export async function fetchNpmPackageReputation(
+  packageName,
+  fetchImplementation = fetch,
+  now = Date.now()
+) {
+  if (!/^(?:@[a-z0-9_.-]+\/)?[a-z0-9_.-]+$/i.test(String(packageName))) {
+    return { available: false, reason: "unsupported-datasource" };
+  }
+  try {
+    const metadataResponse = await fetchImplementation(
+      `https://registry.npmjs.org/${encodeURIComponent(packageName)}`,
+      {
+        headers: { Accept: "application/json", "User-Agent": "cybrense-hawk" },
+        signal: AbortSignal.timeout(4_000)
+      }
+    );
+    if (!metadataResponse.ok) {
+      return { available: false, reason: "registry-unavailable" };
+    }
+    const metadataText = await metadataResponse.text();
+    const metadata = metadataText ? JSON.parse(metadataText) : {};
+    const latest = metadata["dist-tags"]?.latest;
+    if (!latest || !metadata.versions?.[latest]) {
+      return { available: false, reason: "metadata-incomplete" };
+    }
+    const latestVersion = metadata.versions[latest];
+    let weeklyDownloads = null;
+    try {
+      const downloadsResponse = await fetchImplementation(
+        `https://api.npmjs.org/downloads/point/last-week/${encodeURIComponent(packageName)}`,
+        {
+          headers: {
+            Accept: "application/json",
+            "User-Agent": "cybrense-hawk"
+          },
+          signal: AbortSignal.timeout(4_000)
+        }
+      );
+      if (downloadsResponse.ok) {
+        const downloadsText = await downloadsResponse.text();
+        weeklyDownloads = Number(JSON.parse(downloadsText).downloads);
+      }
+    } catch {
+      // Registry metadata remains useful when download telemetry is unavailable.
+    }
+    const assessment = assessPackageReputation(
+      {
+        deprecated: latestVersion.deprecated,
+        latestPublishedAt: metadata.time?.[latest],
+        maintainers: metadata.maintainers,
+        provenance: Boolean(
+          latestVersion.dist?.attestations ||
+            latestVersion.dist?.signatures?.length
+        ),
+        weeklyDownloads
+      },
+      now
+    );
+    return {
+      ...assessment,
+      available: true,
+      deprecated: Boolean(latestVersion.deprecated),
+      latest,
+      weeklyDownloads: Number.isFinite(weeklyDownloads)
+        ? weeklyDownloads
+        : null
+    };
+  } catch {
+    return { available: false, reason: "registry-unavailable" };
+  }
 }
 
 export function createSnoozeRecord({

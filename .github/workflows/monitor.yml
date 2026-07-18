@@ -28,7 +28,23 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --max-time 15 \
-            https://mail.cybrense.com/hawk/health
+            https://mail.cybrense.com/hawk/health \
+            > "$RUNNER_TEMP/hawk-health.json"
+          jq -e '.status == "ok" and .service == "hawk-webhook"' \
+            "$RUNNER_TEMP/hawk-health.json" >/dev/null
+          {
+            echo "## Hawk webhook telemetry"
+            echo
+            echo "| Metric | Value |"
+            echo "| --- | ---: |"
+            echo "| Uptime seconds | $(jq -r '.uptimeSeconds // 0' "$RUNNER_TEMP/hawk-health.json") |"
+            echo "| Deliveries | $(jq -r '.metrics.deliveries // 0' "$RUNNER_TEMP/hawk-health.json") |"
+            echo "| Accepted | $(jq -r '.metrics.accepted // 0' "$RUNNER_TEMP/hawk-health.json") |"
+            echo "| Ignored | $(jq -r '.metrics.ignored // 0' "$RUNNER_TEMP/hawk-health.json") |"
+            echo "| Duplicates | $(jq -r '.metrics.duplicates // 0' "$RUNNER_TEMP/hawk-health.json") |"
+            echo "| Signature failures | $(jq -r '.metrics.signatureFailures // 0' "$RUNNER_TEMP/hawk-health.json") |"
+            echo "| Processing failures | $(jq -r '.metrics.processingFailures // 0' "$RUNNER_TEMP/hawk-health.json") |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Create short-lived GitHub App token
         id: app-token

@@ -1,0 +1,98 @@
+name: Hawk guarded rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: Target repository (owner/name)
+        required: true
+        type: string
+      repository_name:
+        description: Target repository name
+        required: true
+        type: string
+      pull_number:
+        description: Merged dependency pull request number
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hawk-rollback-${{ inputs.repository }}-${{ inputs.pull_number }}
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Hawk
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          path: hawk
+          persist-credentials: false
+
+      - name: Create repository-scoped GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.HAWK_CLIENT_ID || vars.CYBRENSE_MAINTAINER_CLIENT_ID }}
+          private-key: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
+          owner: Cybrense-IT-Services
+          repositories: ${{ inputs.repository_name }}
+          permission-contents: write
+          permission-issues: write
+          permission-metadata: read
+          permission-pull-requests: write
+
+      - name: Validate rollback target
+        id: plan
+        run: node hawk/scripts/pull-operations.mjs
+        env:
+          HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          HAWK_OPERATION: rollback
+          HAWK_PULL_NUMBER: ${{ inputs.pull_number }}
+          HAWK_REPOSITORY: ${{ inputs.repository }}
+
+      - name: Checkout target default branch
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+          path: target
+          ref: ${{ steps.plan.outputs.base_branch }}
+          repository: ${{ inputs.repository }}
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Create guarded rollback branch
+        id: rollback
+        working-directory: target
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch="hawk/rollback-pr-${{ inputs.pull_number }}-${{ github.run_id }}"
+          git config user.name "Hawk"
+          git config user.email "${{ vars.HAWK_BOT_USER_ID }}+cybrense-hawk[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          parents="$(git rev-list --parents -n 1 "${{ steps.plan.outputs.merge_commit_sha }}" | wc -w)"
+          if [[ "$parents" -gt 2 ]]; then
+            git revert --no-edit -m 1 "${{ steps.plan.outputs.merge_commit_sha }}"
+          else
+            git revert --no-edit "${{ steps.plan.outputs.merge_commit_sha }}"
+          fi
+          git push --set-upstream origin "$branch"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
+      - name: Open rollback pull request
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --method POST \
+            "/repos/${{ inputs.repository }}/pulls" \
+            -f title="revert: dependency update #${{ inputs.pull_number }}" \
+            -f head="${{ steps.rollback.outputs.branch }}" \
+            -f base="${{ steps.plan.outputs.base_branch }}" \
+            -f body="Guarded rollback created by Hawk for dependency PR #${{ inputs.pull_number }}. This pull request is never auto-merged; repository checks and human review are required."
