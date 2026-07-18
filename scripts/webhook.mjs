@@ -249,7 +249,7 @@ async function createPullRequestClient({
     contents: "read",
     issues: "write",
     metadata: "read",
-    pull_requests: "read",
+    pull_requests: "write",
     vulnerability_alerts: "read"
   };
   const token = await createScopedInstallationToken({
@@ -559,17 +559,26 @@ export async function processPullRequestEvent({
     }),
     method: "POST"
   });
-  await upsertPullRequestComment(
-    client,
-    repository,
-    pull.number,
-    renderPullRequestComment({
-      analysis,
-      auditMarker: signedMarker,
-      pull
-    })
-  );
+  let commentStatus = "posted";
+  try {
+    await upsertPullRequestComment(
+      client,
+      repository,
+      pull.number,
+      renderPullRequestComment({
+        analysis,
+        auditMarker: signedMarker,
+        pull
+      })
+    );
+  } catch (error) {
+    if (![403, 404, 422].includes(error.status)) {
+      throw error;
+    }
+    commentStatus = "unavailable";
+  }
   return {
+    commentStatus,
     pullNumber: pull.number,
     riskScore: analysis.riskScore,
     status: "pull-request-assessed",

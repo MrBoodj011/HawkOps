@@ -438,7 +438,15 @@ test("pull request events create a Hawk check and one professional comment", asy
     privateKey
   });
   assert.equal(result.status, "pull-request-assessed");
+  assert.equal(result.commentStatus, "posted");
   assert.equal(result.verdict, "Safe");
+  const tokenCall = calls.find((call) =>
+    call.url.includes("/app/installations/123/access_tokens")
+  );
+  assert.equal(
+    JSON.parse(tokenCall.options.body).permissions.pull_requests,
+    "write"
+  );
   const checkCall = calls.find((call) => call.url.endsWith("/check-runs"));
   assert.equal(JSON.parse(checkCall.options.body).conclusion, "success");
   const commentCall = calls.find(
@@ -449,6 +457,69 @@ test("pull request events create a Hawk check and one professional comment", asy
   const comment = JSON.parse(commentCall.options.body).body;
   assert.match(comment, /Hawk PR Check: Safe/);
   assert.match(comment, /hawk-audit:/);
+});
+
+test("pull request checks survive a temporarily unavailable PR comment API", async () => {
+  const { privateKey } = crypto.generateKeyPairSync("rsa", {
+    modulusLength: 2048
+  });
+  const pullPayload = {
+    action: "synchronize",
+    installation: { id: 123 },
+    pull_request: {
+      body: "Patch update",
+      head: { sha: "def456" },
+      html_url: "https://github.com/Cybrense-IT-Services/example/pull/5",
+      labels: [],
+      number: 5,
+      title: "chore(deps): update dependency react to v19.1.2"
+    },
+    repository: {
+      default_branch: "main",
+      full_name: "Cybrense-IT-Services/example",
+      owner: { login: "Cybrense-IT-Services" }
+    }
+  };
+  const fetchImplementation = async (url, options = {}) => {
+    let result = {};
+    let status = 200;
+    if (url.includes("/app/installations/123/access_tokens")) {
+      result = { token: "target-token" };
+      status = 201;
+    } else if (url.includes("/pulls/5/files")) {
+      result = [{ filename: "package-lock.json" }];
+    } else if (url.endsWith("/dependency-graph/sbom")) {
+      result = { sbom: { packages: [] } };
+    } else if (url.includes("/dependabot/alerts")) {
+      result = [];
+    } else if (url.includes("/contents/.github/hawk-policy.json")) {
+      status = 404;
+      result = { message: "Not Found" };
+    } else if (url.includes("/check-runs")) {
+      result = { id: 89 };
+      status = 201;
+    } else if (url.includes("/issues/5/comments")) {
+      result = { message: "Resource not accessible by integration" };
+      status = 403;
+    }
+    return {
+      ok: status >= 200 && status < 300,
+      status,
+      text: async () => JSON.stringify(result)
+    };
+  };
+
+  const result = await processPullRequestEvent({
+    appId: 4323504,
+    deliveryId: "delivery-pr-5",
+    fetchImplementation,
+    payload: pullPayload,
+    privateKey
+  });
+
+  assert.equal(result.status, "pull-request-assessed");
+  assert.equal(result.commentStatus, "unavailable");
+  assert.equal(result.verdict, "Safe");
 });
 
 test("processWebhookApply ignores unrelated issue comments", async () => {
