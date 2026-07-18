@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { validatePullOperation } from "./pull-operations.mjs";
 
 const supportedDatasources = new Set([
   "composer",
@@ -8,6 +9,15 @@ const supportedDatasources = new Set([
   "npm",
   "nuget",
   "pypi"
+]);
+const executableDatasources = new Set(["composer", "npm"]);
+const failedConclusions = new Set([
+  "action_required",
+  "cancelled",
+  "failure",
+  "stale",
+  "startup_failure",
+  "timed_out"
 ]);
 
 function semver(value = "") {
@@ -34,6 +44,120 @@ function compare(left, right) {
     }
   }
   return 0;
+}
+
+function encodeRepository(repository) {
+  return repository.split("/").map(encodeURIComponent).join("/");
+}
+
+function boundedText(value, limit = 4_000) {
+  return String(value || "").replace(/\u0000/g, "").slice(0, limit);
+}
+
+async function githubJson(token, endpoint, options = {}) {
+  const response = await fetch(`https://api.github.com${endpoint}`, {
+    ...options,
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${token}`,
+      "User-Agent": "cybrense-hawk-remediation",
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...options.headers
+    },
+    signal: AbortSignal.timeout(10_000)
+  });
+  if (!response.ok) {
+    throw new Error(
+      `${options.method || "GET"} ${endpoint} failed (${response.status}).`
+    );
+  }
+  return response.json();
+}
+
+export async function collectPullEvidence({
+  pull,
+  repository,
+  request = githubJson,
+  token
+}) {
+  const encoded = encodeRepository(repository);
+  const headSha = pull.head?.sha;
+  const baseRef = pull.base?.ref;
+  if (!headSha || !baseRef) {
+    throw new Error("The dependency pull request is missing a head SHA or base branch.");
+  }
+  const [checkResult, statusResult, treeResult] = await Promise.all([
+    request(
+      token,
+      `/repos/${encoded}/commits/${encodeURIComponent(headSha)}/check-runs?per_page=100`
+    ),
+    request(
+      token,
+      `/repos/${encoded}/commits/${encodeURIComponent(headSha)}/status`
+    ),
+    request(
+      token,
+      `/repos/${encoded}/git/trees/${encodeURIComponent(baseRef)}?recursive=1`
+    )
+  ]);
+  const failedChecks = [];
+  for (const check of (checkResult.check_runs || []).filter((entry) =>
+    failedConclusions.has(entry.conclusion)
+  )) {
+    let annotations = [];
+    try {
+      annotations = await request(
+        token,
+        `/repos/${encoded}/check-runs/${encodeURIComponent(check.id)}/annotations?per_page=100`
+      );
+    } catch {
+      // Check summaries still provide useful evidence when annotations are unavailable.
+    }
+    failedChecks.push({
+      conclusion: check.conclusion,
+      log: boundedText(
+        [
+          check.output?.title,
+          check.output?.summary,
+          check.output?.text,
+          ...annotations.map((annotation) =>
+            [
+              annotation.path,
+              annotation.start_line,
+              annotation.annotation_level,
+              annotation.message
+            ]
+              .filter(Boolean)
+              .join(":")
+          )
+        ]
+          .filter(Boolean)
+          .join("\n")
+      ),
+      name: boundedText(check.name, 200),
+      source: "check-run"
+    });
+  }
+  for (const status of statusResult.statuses || []) {
+    if (!["error", "failure"].includes(status.state)) {
+      continue;
+    }
+    failedChecks.push({
+      conclusion: status.state,
+      log: boundedText(status.description),
+      name: boundedText(status.context, 200),
+      source: "commit-status"
+    });
+  }
+  return {
+    baseRef,
+    failedChecks,
+    headSha,
+    repositoryFiles: (treeResult.tree || [])
+      .filter((entry) => entry.type === "blob")
+      .map((entry) => entry.path)
+      .slice(0, 20_000)
+  };
 }
 
 export function selectFallbackVersion({ current, target, versions = [] }) {
@@ -203,29 +327,39 @@ export async function planRemediation({
 }
 
 function remediationCommands(datasource, packageName, version) {
-  const packageVersion = `${packageName}@${version}`;
   return {
     composer: {
-      lockfile: `composer require ${packageName}:${version} --no-update && composer update ${packageName} --with-dependencies --no-interaction`,
+      lockfile: {
+        args: [
+          "update",
+          packageName,
+          "--with-dependencies",
+          "--no-interaction",
+          "--no-plugins",
+          "--no-scripts"
+        ],
+        command: "composer"
+      },
       tests: ["composer validate --strict", "composer test"]
     },
-    maven: {
-      lockfile: `mvn versions:use-dep-version -Dincludes=${packageName} -DdepVersion=${version} -DforceVersion=true`,
-      tests: ["mvn --batch-mode verify"]
-    },
     npm: {
-      lockfile: `npm install --package-lock-only --ignore-scripts ${packageVersion}`,
+      lockfile: {
+        args: [
+          "install",
+          "--package-lock-only",
+          "--ignore-scripts",
+          "--no-audit",
+          "--no-fund"
+        ],
+        command: "npm"
+      },
       tests: ["npm ci --ignore-scripts", "npm test"]
-    },
-    nuget: {
-      lockfile: `dotnet add package ${packageName} --version ${version}`,
-      tests: ["dotnet restore --locked-mode", "dotnet test --no-restore"]
-    },
-    pypi: {
-      lockfile: `python -m pip install --dry-run "${packageName}==${version}"`,
-      tests: ["python -m pip check", "python -m pytest"]
     }
   }[datasource];
+}
+
+function formatCommand(command) {
+  return [command.command, ...command.args].join(" ");
 }
 
 export function buildAutonomousRemediationPlan({
@@ -237,6 +371,18 @@ export function buildAutonomousRemediationPlan({
     return {
       executable: false,
       reason: plan?.reason || "No compatible fallback version is available."
+    };
+  }
+  if (failedChecks.length === 0) {
+    return {
+      executable: false,
+      reason: "No failed check or commit status was available as remediation evidence."
+    };
+  }
+  if (!executableDatasources.has(plan.datasource)) {
+    return {
+      executable: false,
+      reason: `The ${plan.datasource} ecosystem is analysis-only until a guarded executor is available.`
     };
   }
   const logs = failedChecks
@@ -275,9 +421,14 @@ export function buildAutonomousRemediationPlan({
     return true;
   });
   return {
+    adapter: plan.datasource,
+    allowedFiles:
+      plan.datasource === "npm"
+        ? ["package.json", "package-lock.json", "npm-shrinkwrap.json"]
+        : ["composer.json", "composer.lock"],
     branch: `hawk/remediate-${plan.packageName
       .replace(/[^A-Za-z0-9_.-]+/g, "-")
-      .slice(0, 80)}-${plan.fallbackVersion}`,
+      .slice(0, 80)}-${plan.fallbackVersion.replace(/[^A-Za-z0-9._-]+/g, "-")}`,
     evidence: {
       failedCheckCount: failedChecks.length,
       failureSignals: [
@@ -293,7 +444,7 @@ export function buildAutonomousRemediationPlan({
       ].filter(Boolean)
     },
     executable: true,
-    lockfileCommand: commands.lockfile,
+    lockfileCommand: formatCommand(commands.lockfile),
     migrations,
     packageName: plan.packageName,
     rollback: `Restore ${plan.packageName} to ${plan.current} and regenerate the lockfile.`,
@@ -370,13 +521,29 @@ async function main() {
     throw new Error(`Pull request lookup failed (${response.status}).`);
   }
   const pull = await response.json();
+  validatePullOperation(pull, "remediate", repository);
+  const evidence = await collectPullEvidence({
+    pull,
+    repository,
+    token
+  });
   const basePlan = await planRemediation({ pull });
   const plan = {
     ...basePlan,
+    baseRef: evidence.baseRef,
+    evidence: {
+      failedChecks: evidence.failedChecks,
+      headSha: evidence.headSha
+    },
+    pull: {
+      number: pullNumber,
+      title: pull.title,
+      url: pull.html_url
+    },
     autonomous: buildAutonomousRemediationPlan({
-      failedChecks: [],
+      failedChecks: evidence.failedChecks,
       plan: basePlan,
-      repositoryFiles: []
+      repositoryFiles: evidence.repositoryFiles
     })
   };
   const report = buildRemediationReport(plan, pullNumber);
@@ -385,8 +552,15 @@ async function main() {
     path.resolve(".reports", "remediation-plan.md"),
     `${report}\n`
   );
+  await fs.writeFile(
+    path.resolve(".reports", "remediation-plan.json"),
+    `${JSON.stringify(plan, null, 2)}\n`
+  );
   await Promise.all([
     output("available", String(plan.available)),
+    output("autonomous_executable", String(plan.autonomous.executable)),
+    output("base_ref", plan.baseRef || ""),
+    output("branch", plan.autonomous.branch || ""),
     output("datasource", plan.datasource || ""),
     output("fallback_version", plan.fallbackVersion || ""),
     output("package_name", plan.packageName || "")

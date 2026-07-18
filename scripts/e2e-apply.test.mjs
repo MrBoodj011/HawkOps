@@ -3,7 +3,9 @@ import test from "node:test";
 
 import {
   buildApplyComment,
-  buildPollDispatch
+  buildPollDispatch,
+  buildScenarioComment,
+  parseScenarios
 } from "./e2e-apply.mjs";
 
 test("E2E creates the exact GitHub-native Hawk apply comment", () => {
@@ -21,4 +23,17 @@ test("E2E dispatches the central GitHub event processor immediately", () => {
       ref: "main"
     }
   );
+});
+
+test("E2E scenario suite deduplicates and validates commands", () => {
+  assert.deepEqual(parseScenarios("status,doctor,apply,retry,status"), [
+    "status",
+    "doctor",
+    "apply",
+    "retry"
+  ]);
+  assert.deepEqual(buildScenarioComment("doctor"), {
+    body: "/hawk doctor"
+  });
+  assert.throws(() => parseScenarios("status,rollback"), /must contain/);
 });

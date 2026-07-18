@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   buildAutonomousRemediationPlan,
   buildRemediationReport,
+  collectPullEvidence,
   parseRemediationRequest,
   planRemediation,
   selectFallbackVersion
@@ -91,4 +92,80 @@ test("autonomous remediation turns failure evidence into a guarded plan", () => 
     "schema-migration"
   ]);
   assert.match(value.rollback, /18\.3\.0/);
+});
+
+test("autonomous remediation refuses execution without failed-check evidence", () => {
+  const value = buildAutonomousRemediationPlan({
+    failedChecks: [],
+    plan: {
+      available: true,
+      current: "18.3.0",
+      datasource: "npm",
+      fallbackVersion: "18.3.2",
+      packageName: "react"
+    }
+  });
+  assert.equal(value.executable, false);
+  assert.match(value.reason, /No failed check/);
+});
+
+test("pull evidence combines failed checks, annotations, statuses, and files", async () => {
+  const request = async (_token, endpoint) => {
+    if (endpoint.includes("/check-runs/7/annotations")) {
+      return [
+        {
+          annotation_level: "failure",
+          message: "Type mismatch",
+          path: "src/app.ts",
+          start_line: 4
+        }
+      ];
+    }
+    if (endpoint.includes("/check-runs?")) {
+      return {
+        check_runs: [
+          {
+            conclusion: "failure",
+            id: 7,
+            name: "validate",
+            output: { summary: "Tests failed" }
+          },
+          {
+            conclusion: "success",
+            id: 8,
+            name: "lint"
+          }
+        ]
+      };
+    }
+    if (endpoint.endsWith("/status")) {
+      return {
+        statuses: [
+          {
+            context: "deployment",
+            description: "Canary failed",
+            state: "error"
+          }
+        ]
+      };
+    }
+    return {
+      tree: [
+        { path: "package.json", type: "blob" },
+        { path: "src", type: "tree" }
+      ]
+    };
+  };
+  const value = await collectPullEvidence({
+    pull: {
+      base: { ref: "main" },
+      head: { sha: "abc" }
+    },
+    repository: "Example/app",
+    request,
+    token: "token"
+  });
+  assert.equal(value.failedChecks.length, 2);
+  assert.match(value.failedChecks[0].log, /Type mismatch/);
+  assert.deepEqual(value.repositoryFiles, ["package.json"]);
 });

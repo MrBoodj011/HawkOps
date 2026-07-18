@@ -340,18 +340,26 @@ Skipped reasons are written to the Actions job summary. Manual runs default to
   failing critical workflow and can relay it to Slack.
 - **Hawk installation audit** checks every App installation, permission, and
   repository selection.
-- **Hawk apply E2E** posts a real `/hawk apply` comment, dispatches the GitHub
-  event workflow, and waits for the resulting targeted maintenance workflow.
+- **Hawk command E2E** posts real `/hawk status`, `/hawk doctor`,
+  `/hawk apply`, and `/hawk retry` comments, dispatches the GitHub event
+  workflow, verifies App-authored replies, and waits for targeted maintenance.
 
 Use `/hawk retry` after correcting a transient failure. Use `/hawk cancel`
 before permission changes, key rotation, or an emergency stop. The commands are
 idempotent and remain restricted to trusted dashboards and users with write,
 maintain, or admin access.
 
-Use `/hawk remediate <PR>` when a Hawk dependency branch is behind or its
-generated state is stale. Use `/hawk rollback <PR>` only after a merged
-dependency update causes a regression. Rollback always opens a new pull request
-and never bypasses repository checks or human review.
+Use `/hawk remediate <PR>` when a trusted dependency update has failed checks.
+Hawk collects check-run annotations and commit statuses, chooses a lower-risk
+stable version, and can execute npm or Composer lockfile regeneration with
+install scripts disabled. Only dependency manifests and lockfiles may change.
+The resulting branch must pass guarded local checks before Hawk opens a new
+review-gated pull request. Other ecosystems remain on the targeted Renovate
+fallback until a reviewed executor adapter exists.
+
+Use `/hawk rollback <PR>` only after a merged dependency update causes a
+regression. Rollback always opens a new pull request and never bypasses
+repository checks or human review.
 
 ## Releases
 

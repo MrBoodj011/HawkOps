@@ -6,6 +6,38 @@ export function buildApplyComment() {
   return { body: "/hawk apply" };
 }
 
+const responseMarkers = {
+  apply: "## Hawk apply requested",
+  doctor: "## Hawk doctor:",
+  retry: "## Hawk retry requested",
+  status: "## Hawk repository status"
+};
+
+export function parseScenarios(value = "status,doctor,apply,retry") {
+  const scenarios = [...new Set(
+    String(value)
+      .split(",")
+      .map((entry) => entry.trim().toLowerCase())
+      .filter(Boolean)
+  )];
+  if (
+    scenarios.length === 0 ||
+    scenarios.some((scenario) => !Object.hasOwn(responseMarkers, scenario))
+  ) {
+    throw new Error(
+      "HAWK_E2E_SCENARIOS must contain status, doctor, apply, or retry."
+    );
+  }
+  return scenarios;
+}
+
+export function buildScenarioComment(scenario) {
+  if (!Object.hasOwn(responseMarkers, scenario)) {
+    throw new Error(`Unsupported Hawk E2E scenario: ${scenario}.`);
+  }
+  return { body: `/hawk ${scenario}` };
+}
+
 export function buildPollDispatch(repository) {
   return {
     inputs: {
@@ -56,6 +88,7 @@ export async function main() {
     "Cybrense-IT-Services/CBS_WorkSpace";
   const token = process.env.HAWK_APP_TOKEN;
   const workflowToken = process.env.HAWK_WORKFLOW_TOKEN;
+  const scenarios = parseScenarios(process.env.HAWK_E2E_SCENARIOS);
   if (!token || !workflowToken) {
     throw new Error("HAWK_APP_TOKEN and HAWK_WORKFLOW_TOKEN are required.");
   }
@@ -74,67 +107,69 @@ export async function main() {
   ) {
     throw new Error("The E2E target is not an open Hawk Dependency Dashboard.");
   }
-  const startedAt = new Date().toISOString();
-  const commandComment = await githubRequest(
-    token,
-    `/repos/${encodedRepository}/issues/${issueNumber}/comments`,
-    {
-      body: JSON.stringify(buildApplyComment()),
-      method: "POST"
-    }
-  );
-  if (!commandComment?.id) {
-    throw new Error("GitHub did not return the created command comment.");
-  }
-
-  await githubRequest(
-    workflowToken,
-    "/repos/Cybrense-IT-Services/Hawk/actions/workflows/github-events.yml/dispatches",
-    {
-      body: JSON.stringify(buildPollDispatch(repository)),
-      method: "POST"
-    }
-  );
-
-  await waitFor(async () => {
-    const comments = await githubRequest(
+  for (const scenario of scenarios) {
+    const startedAt = new Date().toISOString();
+    const commandComment = await githubRequest(
       token,
-      `/repos/${encodedRepository}/issues/${issueNumber}/comments?per_page=100`
+      `/repos/${encodedRepository}/issues/${issueNumber}/comments`,
+      {
+        body: JSON.stringify(buildScenarioComment(scenario)),
+        method: "POST"
+      }
     );
-    return comments.find(
-      (comment) =>
-        comment.id !== commandComment.id &&
-        comment.body?.includes("Hawk apply requested") &&
-        comment.body?.includes(repository)
-    );
-  }, "the GitHub-native dashboard confirmation");
-
-  const run = await waitFor(async () => {
-    const result = await githubRequest(
+    if (!commandComment?.id) {
+      throw new Error("GitHub did not return the created command comment.");
+    }
+    await githubRequest(
       workflowToken,
-      "/repos/Cybrense-IT-Services/Hawk/actions/workflows/renovate.yml/runs?event=workflow_dispatch&per_page=30"
+      "/repos/Cybrense-IT-Services/Hawk/actions/workflows/github-events.yml/dispatches",
+      {
+        body: JSON.stringify(buildPollDispatch(repository)),
+        method: "POST"
+      }
     );
-    return result.workflow_runs.find(
-      (workflowRun) =>
-        workflowRun.created_at >= startedAt &&
-        workflowRun.display_title?.includes(repository)
-    );
-  }, "the targeted Hawk workflow");
-
-  const completed = await waitFor(async () => {
-    const result = await githubRequest(
-      workflowToken,
-      `/repos/Cybrense-IT-Services/Hawk/actions/runs/${run.id}`
-    );
-    return result.status === "completed" ? result : null;
-  }, "the targeted Hawk workflow to finish", 1_800_000);
-
-  if (completed.conclusion !== "success") {
-    throw new Error(
-      `Targeted Hawk run concluded with ${completed.conclusion}: ${completed.html_url}`
+    await waitFor(async () => {
+      const comments = await githubRequest(
+        token,
+        `/repos/${encodedRepository}/issues/${issueNumber}/comments?per_page=100`
+      );
+      return comments.find(
+        (comment) =>
+          comment.id > commandComment.id &&
+          comment.body?.includes(responseMarkers[scenario])
+      );
+    }, `the GitHub-native ${scenario} confirmation`);
+    if (!["apply", "retry"].includes(scenario)) {
+      console.log(`GitHub-native ${scenario} scenario passed.`);
+      continue;
+    }
+    const run = await waitFor(async () => {
+      const result = await githubRequest(
+        workflowToken,
+        "/repos/Cybrense-IT-Services/Hawk/actions/workflows/renovate.yml/runs?event=workflow_dispatch&per_page=30"
+      );
+      return result.workflow_runs.find(
+        (workflowRun) =>
+          workflowRun.created_at >= startedAt &&
+          workflowRun.display_title?.includes(repository)
+      );
+    }, `the targeted Hawk ${scenario} workflow`);
+    const completed = await waitFor(async () => {
+      const result = await githubRequest(
+        workflowToken,
+        `/repos/Cybrense-IT-Services/Hawk/actions/runs/${run.id}`
+      );
+      return result.status === "completed" ? result : null;
+    }, `the targeted Hawk ${scenario} workflow to finish`, 1_800_000);
+    if (completed.conclusion !== "success") {
+      throw new Error(
+        `Targeted Hawk ${scenario} concluded with ${completed.conclusion}: ${completed.html_url}`
+      );
+    }
+    console.log(
+      `GitHub-native ${scenario} scenario passed: ${completed.html_url}`
     );
   }
-  console.log(`GitHub-native end-to-end apply passed: ${completed.html_url}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
