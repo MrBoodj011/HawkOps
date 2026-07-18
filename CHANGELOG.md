@@ -4,6 +4,13 @@ All notable Hawk changes are documented here.
 
 ## Unreleased
 
+## [1.7.0](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.6.2...v1.7.0) (2026-07-18)
+
+
+### Features
+
+* add guarded autonomous remediation ([#41](https://github.com/Cybrense-IT-Services/Hawk/issues/41)) ([22d89df](https://github.com/Cybrense-IT-Services/Hawk/commit/22d89df8065d8145b065cbdbd3ce8759658df5fa))
+
 ## [1.6.2](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.6.1...v1.6.2) (2026-07-18)
 
 
