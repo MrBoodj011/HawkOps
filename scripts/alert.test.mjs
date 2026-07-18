@@ -7,11 +7,11 @@ test("alert body contains a stable source marker", () => {
   const body = buildAlertBody({
     details: "The workflow exited with status 1.",
     detectedAt: "2026-07-17T12:00:00.000Z",
-    source: "Deploy Hawk webhook",
+    source: "Hawk GitHub events",
     sourceUrl: "https://github.com/example/run"
   });
-  assert.match(body, /Deploy Hawk webhook/);
-  assert.match(body, /hawk-alert:deploy-hawk-webhook/);
+  assert.match(body, /Hawk GitHub events/);
+  assert.match(body, /hawk-alert:hawk-github-events/);
   assert.match(body, /Operator checklist/);
 });
 

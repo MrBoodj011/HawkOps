@@ -12,7 +12,7 @@ test("doctor reports missing installation and repository controls", () => {
     permissions: { contents: "read" },
     repository: "Cybrense-IT-Services/example",
     security: { dependabot: false, secretScanning: false },
-    webhookActive: true,
+    automationActive: true,
     workflows: []
   });
   assert.match(report, /Attention required/);

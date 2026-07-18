@@ -49,14 +49,13 @@ for (const file of [
   ".github/workflows/health.yml",
   ".github/workflows/chatops.yml",
   ".github/workflows/codeql.yml",
-  ".github/workflows/deploy-webhook.yml",
   ".github/workflows/e2e-apply.yml",
   ".github/workflows/failure-alerts.yml",
+  ".github/workflows/github-events.yml",
   ".github/workflows/impact.yml",
   ".github/workflows/incident.yml",
   ".github/workflows/validate.yml",
   ".github/workflows/installation-audit.yml",
-  ".github/workflows/monitor.yml",
   ".github/workflows/merge-queue.yml",
   ".github/workflows/migrate-dashboards.yml",
   ".github/workflows/provenance.yml",
@@ -72,9 +71,6 @@ for (const file of [
   "CHANGELOG.md",
   "config.js",
   "default.json",
-  "deploy/hawk-webhook.service",
-  "deploy/install-webhook.sh",
-  "deploy/nginx-hawk-webhook.conf",
   "docs/MIGRATION.md",
   "docs/BENCHMARK.md",
   "docs/INTELLIGENCE.md",
@@ -97,18 +93,16 @@ for (const file of [
   "scripts/audit-trail.test.mjs",
   "scripts/chatops.mjs",
   "scripts/chatops.test.mjs",
-  "scripts/build-webhook-bundle.mjs",
-  "scripts/build-webhook-bundle.test.mjs",
   "scripts/benchmark-report.mjs",
   "scripts/benchmark-report.test.mjs",
-  "scripts/configure-webhook.mjs",
-  "scripts/configure-webhook.test.mjs",
   "scripts/dependency-intelligence.mjs",
   "scripts/dependency-intelligence.test.mjs",
   "scripts/dependency-graph.mjs",
   "scripts/dependency-graph.test.mjs",
   "scripts/e2e-apply.mjs",
   "scripts/e2e-apply.test.mjs",
+  "scripts/github-events.mjs",
+  "scripts/github-events.test.mjs",
   "scripts/hawk-cli.mjs",
   "scripts/hawk-cli.test.mjs",
   "scripts/impact-report.mjs",
@@ -123,6 +117,8 @@ for (const file of [
   "scripts/onboard.test.mjs",
   "scripts/platform-controls.mjs",
   "scripts/platform-controls.test.mjs",
+  "scripts/poll-github.mjs",
+  "scripts/poll-github.test.mjs",
   "scripts/policy-profiles.mjs",
   "scripts/policy-profiles.test.mjs",
   "scripts/pull-operations.mjs",
@@ -153,8 +149,6 @@ for (const file of [
   "scripts/verify-report.test.mjs",
   "scripts/verify-audit.mjs",
   "scripts/verify-audit.test.mjs",
-  "scripts/webhook.mjs",
-  "scripts/webhook.test.mjs",
   "sdk/index.mjs",
   "examples/plugins/example-analyzer.mjs",
   "policy-profiles.json",
@@ -181,6 +175,46 @@ for (const entry of fs.readdirSync(path.join(root, ".github/workflows"))) {
 
 if (fs.existsSync(path.join(root, "site"))) {
   failures.push("site/: public web UI must stay removed; Hawk is GitHub-only");
+}
+
+for (const retiredPath of [
+  ".github/workflows/deploy-webhook.yml",
+  ".github/workflows/monitor.yml",
+  "deploy/hawk-webhook.service",
+  "deploy/install-webhook.sh",
+  "deploy/nginx-hawk-webhook.conf",
+  "scripts/build-webhook-bundle.mjs",
+  "scripts/configure-webhook.mjs",
+  "scripts/webhook.mjs"
+]) {
+  if (fs.existsSync(path.join(root, retiredPath))) {
+    failures.push(`${retiredPath}: external Hawk runtime must stay removed`);
+  }
+}
+
+for (const documentationPath of [
+  "README.md",
+  "SECURITY.md",
+  "docs/MIGRATION.md",
+  "docs/OPERATIONS.md",
+  "docs/ROADMAP.md",
+  "docs/SETUP.md"
+]) {
+  forbidText(
+    documentationPath,
+    "mail.cybrense.com/hawk",
+    "external Hawk health and event routes must not be documented"
+  );
+  forbidText(
+    documentationPath,
+    "HAWK_JOURNAL_KEY",
+    "external delivery-journal secrets must stay retired"
+  );
+  forbidText(
+    documentationPath,
+    "HAWK_WEBHOOK_",
+    "external receiver secrets and variables must stay retired"
+  );
 }
 
 const preset = JSON.parse(fs.readFileSync(path.join(root, "default.json"), "utf8"));
@@ -341,59 +375,19 @@ requireText(
   "ChatOps must declare only the workflow-dispatch permission it needs"
 );
 requireText(
-  ".github/workflows/deploy-webhook.yml",
-  "HAWK_WEBHOOK_DEPLOY_KEY",
-  "webhook deployments must use the restricted production key"
+  ".github/workflows/github-events.yml",
+  'cron: "*/5 * * * *"',
+  "GitHub event processing must run on a bounded schedule"
 );
 requireText(
-  ".github/workflows/deploy-webhook.yml",
-  "HAWK_WEBHOOK_SECRET",
-  "webhook deployments must source the signing secret from GitHub Secrets"
+  ".github/workflows/github-events.yml",
+  "node scripts/poll-github.mjs",
+  "GitHub event processing must use the tested central poller"
 );
 requireText(
-  ".github/workflows/deploy-webhook.yml",
-  "node scripts/configure-webhook.mjs",
-  "webhook deployments must update the signed GitHub App delivery configuration"
-);
-requireText(
-  ".github/workflows/deploy-webhook.yml",
-  "scripts/dependency-intelligence.mjs",
-  "webhook deployments must bundle the dependency command engine"
-);
-requireText(
-  ".github/workflows/deploy-webhook.yml",
-  "node scripts/build-webhook-bundle.mjs",
-  "webhook deployments must support a self-contained first upgrade"
-);
-requireText(
-  "deploy/install-webhook.sh",
-  "nginx -t",
-  "webhook deployment must validate Nginx before reload"
-);
-requireText(
-  "deploy/install-webhook.sh",
-  "scripts/dependency-intelligence.mjs",
-  "webhook installation must deploy the dependency command engine"
-);
-requireText(
-  "deploy/hawk-webhook.service",
-  "StateDirectory=cybrense-hawk",
-  "systemd must create the persistent webhook state directory before sandboxing"
-);
-requireText(
-  "deploy/install-webhook.sh",
-  'if [[ -L "${state_dir}" ]]',
-  "webhook installation must replace a legacy state-directory symlink"
-);
-requireText(
-  ".github/workflows/deploy-webhook.yml",
-  "secrets.HAWK_JOURNAL_KEY",
-  "webhook deployment must use a stable repository journal key"
-);
-requireText(
-  "deploy/install-webhook.sh",
-  "bootstrap_journal_key",
-  "webhook installation must migrate the bootstrap journal key into a protected file"
+  ".github/workflows/github-events.yml",
+  "permission-actions: write",
+  "Hawk must use a short-lived App token for workflow dispatch"
 );
 requireText(
   ".github/workflows/chatops.yml",
@@ -481,16 +475,6 @@ requireText(
   "the guarded merge queue must reject stale approvals"
 );
 requireText(
-  ".github/workflows/monitor.yml",
-  "Reconcile production availability",
-  "the production monitor must resolve recovered availability alerts"
-);
-requireText(
-  ".github/workflows/monitor.yml",
-  "HAWK_ALERT_CONCLUSION: ${{ steps.probe.outcome }}",
-  "the production monitor must report both healthy and unhealthy outcomes"
-);
-requireText(
   "package.json",
   '"verify-report": "node scripts/verify-report.mjs"',
   "signed compliance bundles must expose a standalone verification command"
@@ -511,12 +495,12 @@ requireText(
   "the guarded merge queue must exclude security updates"
 );
 requireText(
-  "scripts/webhook.mjs",
+  "scripts/github-events.mjs",
   "createSnoozeRecord",
   "dashboard snoozes must be written as auditable Hawk records"
 );
 requireText(
-  "scripts/webhook.mjs",
+  "scripts/github-events.mjs",
   "buildDependencyExplanation",
   "dashboard explain commands must use the tested risk engine"
 );
@@ -542,18 +526,28 @@ requireText(
 );
 requireText(
   "scripts/register-github-app.mjs",
-  'default_events: ["issue_comment", "pull_request"]',
-  "new GitHub Apps must subscribe to dashboard commands and pull request checks"
+  'actions: "write"',
+  "new GitHub Apps must be able to dispatch approved workflows"
 );
 requireText(
-  "scripts/webhook.mjs",
+  "scripts/register-github-app.mjs",
+  "default_events: []",
+  "new GitHub Apps must not require external webhook deliveries"
+);
+requireText(
+  "scripts/register-github-app.mjs",
+  "active: false",
+  "new GitHub Apps must keep webhook delivery disabled"
+);
+requireText(
+  "scripts/github-events.mjs",
   "processPullRequestEvent",
-  "the webhook must publish Hawk PR checks"
+  "GitHub event automation must publish Hawk PR checks"
 );
 requireText(
-  "scripts/webhook.mjs",
-  "HAWK_GLOBAL_KILL_SWITCH",
-  "the production webhook must support the secure global kill switch"
+  "scripts/github-events.mjs",
+  "HAWK_KILL_SWITCH",
+  "GitHub event automation must support the secure global kill switch"
 );
 requireText(
   ".github/workflows/remediate.yml",
@@ -571,29 +565,19 @@ requireText(
   "dependency maintenance must honor the global kill switch"
 );
 requireText(
-  "scripts/webhook.mjs",
-  "verifyWebhookSignature",
-  "dashboard commands must verify the GitHub webhook signature"
-);
-requireText(
-  "scripts/webhook.mjs",
+  "scripts/github-events.mjs",
   "createMaintainerClient",
   "dashboard commands must relay through the trusted Hawk ChatOps workflow"
 );
 requireText(
-  "scripts/webhook.mjs",
+  "scripts/github-events.mjs",
   '["admin", "maintain", "write"].includes',
   "dashboard apply commands must require repository write access"
 );
 forbidText(
-  "scripts/webhook.mjs",
+  "scripts/github-events.mjs",
   "HAWK_DASHBOARD_TOKEN",
-  "the GitHub-only webhook must not expose dashboard snapshot credentials"
-);
-forbidText(
-  ".github/workflows/deploy-webhook.yml",
-  "HAWK_DASHBOARD_TOKEN",
-  "deployments must not restore the removed web dashboard"
+  "GitHub event automation must not expose dashboard snapshot credentials"
 );
 forbidText(
   ".github/workflows/renovate.yml",
@@ -713,24 +697,14 @@ requireText(
   "incident containment must require the protected production environment"
 );
 requireText(
-  "scripts/webhook.mjs",
+  "scripts/github-events.mjs",
   "fetchKnownExploitedCves",
   "PR intelligence must enrich findings with CISA KEV evidence"
 );
 requireText(
-  "scripts/webhook.mjs",
+  "scripts/github-events.mjs",
   "queryOsvPackages",
   "PR intelligence must enrich changed packages with OSV evidence"
-);
-requireText(
-  "scripts/webhook.mjs",
-  "EncryptedDeliveryJournal",
-  "production webhooks must use durable encrypted delivery storage"
-);
-requireText(
-  "scripts/webhook.mjs",
-  "replayDeliveries",
-  "production webhooks must retry pending signed deliveries"
 );
 requireText(
   "package.json",

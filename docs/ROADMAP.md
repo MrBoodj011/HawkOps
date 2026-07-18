@@ -20,7 +20,7 @@ workflow verification.
 - Risk-ranked priority queue.
 - Markdown, JSON, CSV, and responsive HTML reports.
 - Threshold-based Slack notifications.
-- Workflow failure alerts and production service monitoring.
+- Workflow failure alerts and GitHub-native event monitoring.
 - Permission-checked ChatOps for apply, retry, cancel, repository status,
   health refresh, and onboarding dry runs.
 - Package risk explanations with `/hawk explain <package>`.
@@ -32,14 +32,14 @@ workflow verification.
 - Weekly GitHub digest issues and Ed25519-signed compliance bundles.
 - Guarded low-risk merge queue requiring green checks and approval.
 - GitHub App permission and installation audits.
-- Signed `/hawk apply` end-to-end verification.
+- GitHub-native `/hawk apply` end-to-end verification.
 - Dependabot, conditional CodeQL, repository hardening automation, and
   mandatory Action SHA pinning where the GitHub plan supports them.
 - Automatic changelog, version, tag, and release pull requests.
 - Strict, balanced, and fast repository policy profiles.
 - Package reputation evidence and vulnerability priority scoring.
 - Guarded dependency remediation and rollback ChatOps commands.
-- Webhook delivery and failure telemetry in GitHub Actions summaries.
+- Command processing and failure telemetry in GitHub Actions summaries.
 - App-authored Hawk PR Check with Safe, Review, or Blocked verdicts.
 - Direct and transitive SPDX dependency graph analysis.
 - Multi-ecosystem canaries for npm, Composer/PHP, Docker, GitHub Actions,
@@ -55,8 +55,8 @@ workflow verification.
 - OpenSSF Scorecard workflow and line-level GitHub check annotations.
 - SLSA v1 provenance, SPDX SBOM, OpenVEX, and Ed25519 DSSE verification.
 - Cross-repository SBOM impact ranking with explicit inspection errors.
-- Durable encrypted webhook journal, idempotency, retries, circuit breaking,
-  rate limiting, automatic replay, and dead-letter retention.
+- App-authored idempotency markers, bounded retries, circuit breaking, rate
+  limiting, manual workflow replay, and actionable failure issues.
 - Per-organization encrypted tenant envelopes and strict organization
   allowlists.
 - Policy-as-code for packages, registries, risk, reachability, Scorecard,

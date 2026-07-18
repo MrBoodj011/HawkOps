@@ -19,10 +19,22 @@ test("GitHub poller recognizes exact Hawk commands", () => {
   assert.equal(isHawkCommandComment({ body: "/hawk apply" }), false);
 });
 
-test("GitHub poller uses bot reactions as an idempotency claim", () => {
+test("GitHub poller retries interrupted claims and keeps terminal reactions idempotent", () => {
   assert.equal(
     wasClaimedByHawk([
       { content: "eyes", user: { login: "cybrense-hawk[bot]" } }
+    ]),
+    false
+  );
+  assert.equal(
+    wasClaimedByHawk([
+      { content: "rocket", user: { login: "cybrense-hawk[bot]" } }
+    ]),
+    true
+  );
+  assert.equal(
+    wasClaimedByHawk([
+      { content: "confused", user: { login: "cybrense-hawk[bot]" } }
     ]),
     true
   );

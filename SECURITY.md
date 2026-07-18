@@ -10,53 +10,50 @@ Use the repository's private **Security advisory** reporting flow.
 ## Credential handling
 
 - Never commit a GitHub App private key.
-- Store the App ID as an Actions variable.
+- Store the App ID and client ID as Actions variables.
 - Store the PEM private key as an Actions secret.
 - Use short-lived installation tokens generated during each workflow run.
 - Restrict the GitHub App installation to approved repositories.
-- Review permission changes before accepting them.
-- Keep normal dependency releases behind the configured stability window.
-- Keep automerge restricted to updates covered by passing repository checks.
-- Treat an unavailable Dependabot alert count as unknown, not as zero.
-- Keep ChatOps commands restricted to exact command names, trusted repository
-  context, and organization member or collaborator associations.
-- Keep workflow dispatch and App-authored comments on separate scoped tokens.
-- Allow webhook commands only for organizations listed in
-  `HAWK_ALLOWED_ORGANIZATIONS`.
-- Use separate short-lived tokens for target-organization inspection and
-  central report publication.
+- Review every permission change before accepting it.
+- Use separate short-lived tokens for target inspection and central reporting.
 - Keep Actions restricted to reviewed publishers and immutable commit SHAs.
 - Require pull requests, passing checks, and resolved conversations on the
-  default branch where the GitHub repository plan supports rulesets.
-- Keep `HAWK_KILL_SWITCH` and `HAWK_GLOBAL_KILL_SWITCH` false during normal
-  operation and require an organization owner to change them.
+  default branch where the repository plan supports rulesets.
+- Keep `HAWK_KILL_SWITCH` false during normal operation and require an
+  organization owner to change it.
+
+## Command security
+
+- Hawk has no public event receiver or health endpoint.
+- The scheduled **Hawk GitHub events** workflow reads comments and dependency
+  pull requests directly through the GitHub API.
+- Commands are accepted only on trusted Hawk dashboards, with exact command
+  names, an allowed organization, and write, maintain, or admin access.
+- App-authored reactions and check-run identifiers provide idempotency so the
+  same comment or pull request is not processed twice.
+- Workflow dispatch and App-authored comments use separate scoped tokens.
 - Treat Hawk PR verdicts as policy evidence, not as a replacement for
   repository CI or human review.
+
+## Evidence and tenant boundaries
+
 - Verify exported sensitive decision comments with `npm run verify-audit`.
 - Keep tenant identifiers in authenticated GitHub installation context and
-  reject any cross-organization decryption or repository target.
-- Keep `/etc/cybrense-hawk/journal.key` outside the repository, readable only
-  by the service account, and backed up with the encrypted delivery journal.
+  reject cross-organization repository targets.
 - Treat reachability, semantic-surface, and exploit evidence as untrusted until
   it comes from a protected branch or reviewed workflow.
+- Treat an unavailable Dependabot alert count as unknown, not as zero.
 - Never use a `Safe` verdict to bypass required checks, review, or a protected
   production environment.
+
+Hawk keeps approvals, reports, run history, alerts, commands, checks, and pull
+requests inside GitHub. Report artifacts use GitHub Actions retention and
+signed manifests; Hawk does not maintain an external server, database, delivery
+journal, or dashboard snapshot store.
 
 If a private key may have been exposed, revoke it immediately in the GitHub App
 settings, generate a new key, replace the Actions secret, and inspect recent
 workflow and audit logs.
-
-## GitHub-only data
-
-Hawk keeps approvals, reports, run history, alerts, and pull requests inside
-GitHub. The deployed service exposes only the signed webhook and a minimal
-health endpoint. It does not expose repository reports or persist dashboard
-snapshots.
-
-Accepted webhook deliveries are persisted only in the encrypted operational
-journal required for idempotency, retry, replay, and dead-letter recovery.
-Payload envelopes are tenant-scoped and authenticated; report snapshots remain
-GitHub-only.
 
 ## Platform limitations
 

@@ -86,7 +86,7 @@ export function createAppJwt(appId, privateKey, now = Date.now()) {
   return `${unsigned}.${signature}`;
 }
 
-export function parseWebhookCommand(body = "") {
+export function parseGitHubCommand(body = "") {
   return parseDashboardCommand(body);
 }
 
@@ -126,7 +126,7 @@ export function isTrustedCommandEvent(
   const actor = payload.comment?.user?.login;
   return (
     payload.action === "created" &&
-    Boolean(parseWebhookCommand(payload.comment?.body)) &&
+    Boolean(parseGitHubCommand(payload.comment?.body)) &&
     allowedOrganizations.has(owner) &&
     payload.repository?.full_name?.startsWith(`${owner}/`) &&
     !payload.issue?.pull_request &&
@@ -144,7 +144,7 @@ export function isTrustedApplyEvent(
   organization = defaultOrganization
 ) {
   return (
-    parseWebhookCommand(payload.comment?.body)?.name === "apply" &&
+    parseGitHubCommand(payload.comment?.body)?.name === "apply" &&
     isTrustedCommandEvent(payload, [organization])
   );
 }
@@ -177,7 +177,7 @@ class GitHubClient {
                 Accept: "application/vnd.github+json",
                 Authorization: `Bearer ${this.token}`,
                 "Content-Type": "application/json",
-                "User-Agent": "cybrense-hawk-webhook",
+                "User-Agent": "cybrense-hawk-github-events",
                 "X-GitHub-Api-Version": apiVersion,
                 ...options.headers
               }
@@ -820,7 +820,7 @@ async function doctorMessage(client, repository, installationPermissions) {
       secretScanning:
         metadata.security_and_analysis?.secret_scanning?.status !== "disabled"
     },
-    webhookActive: true,
+    automationActive: true,
     workflows
   });
 }
@@ -876,7 +876,7 @@ async function latestMergedDependencyPull(client, repository) {
   );
 }
 
-export async function processWebhookCommand({
+export async function processGitHubCommand({
   allowedOrganizations = [defaultOrganization],
   appId,
   deliveryId,
@@ -890,7 +890,7 @@ export async function processWebhookCommand({
     return { status: "ignored" };
   }
 
-  const command = parseWebhookCommand(payload.comment.body);
+  const command = parseGitHubCommand(payload.comment.body);
   const targetRepository = payload.repository.full_name;
   const appClient = new GitHubClient(
     createAppJwt(appId, privateKey),
@@ -1152,8 +1152,8 @@ export async function processWebhookCommand({
   };
 }
 
-export function processWebhookApply(options) {
-  return processWebhookCommand(options);
+export function processGitHubApply(options) {
+  return processGitHubCommand(options);
 }
 
 export async function processGitHubActionsEvent({
@@ -1183,12 +1183,12 @@ export async function processGitHubActionsEvent({
     payload.comment?.id || payload.pull_request?.number || "event"
   ].join(":");
   if (eventName === "issue_comment") {
-    return processWebhookCommand({
+    return processGitHubCommand({
       allowedOrganizations,
       appId,
       deliveryId,
       globalKillSwitch:
-        String(process.env.HAWK_GLOBAL_KILL_SWITCH || "").toLowerCase() ===
+        String(process.env.HAWK_KILL_SWITCH || "").toLowerCase() ===
         "true",
       payload: eventPayload,
       privateKey
