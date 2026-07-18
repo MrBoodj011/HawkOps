@@ -4,10 +4,14 @@ All notable Hawk changes are documented here.
 
 ## Unreleased
 
-### Fixed
+## [1.6.1](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.6.0...v1.6.1) (2026-07-18)
 
-- Read hyphenated GitHub Action inputs using GitHub's exact environment naming
-  and moved the reusable Action to the supported Node 24 runtime.
+
+### Bug Fixes
+
+* pin the corrected real-time Action ([243e675](https://github.com/Cybrense-IT-Services/Hawk/commit/243e67507efdbc199bd65e7e37dd2aa0a0c66094))
+* read GitHub Action inputs correctly ([56950c4](https://github.com/Cybrense-IT-Services/Hawk/commit/56950c47a7180a9fcf1bf37aa1613d5f4d78fa81))
+* read real-time Action inputs correctly ([cc51658](https://github.com/Cybrense-IT-Services/Hawk/commit/cc516584da837080c663c9232496c56fbd9228e5))
 
 ## [1.6.0](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.5.0...v1.6.0) (2026-07-18)
 
