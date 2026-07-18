@@ -47,7 +47,7 @@ while the organization-owned Hawk control repository remains private:
   uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
   with:
     repository: Cybrense-IT-Services/Hawk
-    ref: 56950c47a7180a9fcf1bf37aa1613d5f4d78fa81
+    ref: 69a3e07ac62a3933cdcc0174f6021252dcb606dd
     token: ${{ steps.hawk-source-token.outputs.token }}
     path: .hawk-action
     persist-credentials: false

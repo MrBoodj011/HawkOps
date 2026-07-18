@@ -365,7 +365,7 @@ requireText(
 );
 requireText(
   "scripts/onboard.mjs",
-  "56950c47a7180a9fcf1bf37aa1613d5f4d78fa81",
+  "69a3e07ac62a3933cdcc0174f6021252dcb606dd",
   "the real-time Hawk Action must use the reviewed immutable commit"
 );
 requireText(
