@@ -9,3 +9,17 @@ export function readActionInput(name, { env = process.env, required = false } = 
 
   return value;
 }
+
+export function readAppIdentifier({ env = process.env } = {}) {
+  const clientId = readActionInput("client-id", { env });
+  const legacyAppId = readActionInput("app-id", { env });
+  const value = clientId || legacyAppId;
+
+  if (!value) {
+    throw new Error(
+      'Hawk Action input "client-id" is required (legacy "app-id" is also accepted).'
+    );
+  }
+
+  return value;
+}

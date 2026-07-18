@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 
-import { readActionInput } from "./action-input.mjs";
+import { readActionInput, readAppIdentifier } from "./action-input.mjs";
 import { processGitHubActionsEvent } from "./github-events.mjs";
 
 function input(name, required = false) {
@@ -25,7 +25,7 @@ export async function main() {
   const payload = JSON.parse(await fs.readFile(eventPath, "utf8"));
   const result = await processGitHubActionsEvent({
     allowedOrganizations: input("allowed-organizations") || undefined,
-    appId: input("app-id", true),
+    appId: readAppIdentifier(),
     eventName,
     globalKillSwitch: input("kill-switch").toLowerCase() === "true",
     maintainerRepository:

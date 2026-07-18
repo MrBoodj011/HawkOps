@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 const DEFAULT_ORGANIZATION = "Cybrense-IT-Services";
 const DEFAULT_BRANCH = "hawk/onboarding-v2";
 const DEFAULT_ACTION_REPOSITORY = "Cybrense-IT-Services/Hawk";
-const DEFAULT_ACTION_REF = "69a3e07ac62a3933cdcc0174f6021252dcb606dd";
+const DEFAULT_ACTION_REF = "b286310af031577c31f5d3e4fd662439b3ed9566";
 const CANARY_PATH = ".github/workflows/hawk-canary.yml";
 const REALTIME_PATH = ".github/workflows/hawk-realtime.yml";
 const POLICY_PATH = ".github/hawk-policy.json";
@@ -83,7 +83,7 @@ concurrency:
 jobs:
   process:
     if: >-
-      vars.HAWK_APP_ID != '' &&
+      vars.HAWK_CLIENT_ID != '' &&
       ((github.event_name == 'issue_comment' &&
         startsWith(github.event.comment.body, '/hawk')) ||
        github.event_name == 'pull_request_target')
@@ -95,7 +95,7 @@ jobs:
         id: hawk-source-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          app-id: \${{ vars.HAWK_APP_ID }}
+          client-id: \${{ vars.HAWK_CLIENT_ID }}
           private-key: \${{ secrets.HAWK_PRIVATE_KEY }}
           owner: ${actionOwner}
           repositories: ${actionName}
@@ -116,7 +116,7 @@ jobs:
         uses: ./.hawk-action
         with:
           allowed-organizations: ${allowedOrganizations}
-          app-id: \${{ vars.HAWK_APP_ID }}
+          client-id: \${{ vars.HAWK_CLIENT_ID }}
           kill-switch: \${{ vars.HAWK_KILL_SWITCH || 'false' }}
           maintainer-repository: ${maintainerRepository}
           private-key: \${{ secrets.HAWK_PRIVATE_KEY }}
