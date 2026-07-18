@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 const DEFAULT_ORGANIZATION = "Cybrense-IT-Services";
 const DEFAULT_BRANCH = "hawk/onboarding-v2";
 const DEFAULT_ACTION_REPOSITORY = "Cybrense-IT-Services/Hawk";
-const DEFAULT_ACTION_REF = "b286310af031577c31f5d3e4fd662439b3ed9566";
+const DEFAULT_ACTION_REF = "3ee473f6f396cdd651868f9523a377904167a182";
 const CANARY_PATH = ".github/workflows/hawk-canary.yml";
 const REALTIME_PATH = ".github/workflows/hawk-realtime.yml";
 const POLICY_PATH = ".github/hawk-policy.json";

@@ -56,7 +56,7 @@ test("createRealtimeWorkflow is instant, secret-scoped, and commit-pinned", () =
   );
   assert.match(workflow, /uses: actions\/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0/);
   assert.match(workflow, /repository: Cybrense-IT-Services\/Hawk/);
-  assert.match(workflow, /ref: b286310af031577c31f5d3e4fd662439b3ed9566/);
+  assert.match(workflow, /ref: 3ee473f6f396cdd651868f9523a377904167a182/);
   assert.match(workflow, /token: \$\{\{ steps\.hawk-source-token\.outputs\.token \}\}/);
   assert.match(workflow, /uses: \.\/\.hawk-action/);
   assert.match(workflow, /vars\.HAWK_CLIENT_ID != ''/);
