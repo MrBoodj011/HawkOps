@@ -5,6 +5,7 @@ import {
   buildAutonomousRemediationPlan,
   buildRemediationReport,
   collectPullEvidence,
+  inferRemediationRequestFromFiles,
   parseRemediationRequest,
   planRemediation,
   selectFallbackVersion
@@ -45,6 +46,64 @@ test("remediation request parses trusted Renovate-style metadata", () => {
       packageName: "react",
       target: "19.1.0"
     }
+  );
+});
+
+test("remediation request reads exact npm versions from a manifest patch", () => {
+  const files = [
+    {
+      filename: "package.json",
+      patch: [
+        "@@ -73,7 +73,7 @@",
+        '-    "recharts": "^2.15.4",',
+        '+    "recharts": "^3.0.0",'
+      ].join("\n"),
+      status: "modified"
+    }
+  ];
+  assert.deepEqual(
+    inferRemediationRequestFromFiles(
+      { title: "fix(deps): update dependency recharts to v3" },
+      files
+    ),
+    {
+      current: "2.15.4",
+      datasource: "npm",
+      packageName: "recharts",
+      target: "3.0.0"
+    }
+  );
+  assert.deepEqual(
+    parseRemediationRequest(
+      { title: "fix(deps): update dependency recharts to v3" },
+      files
+    ),
+    {
+      current: "2.15.4",
+      datasource: "npm",
+      packageName: "recharts",
+      target: "3.0.0"
+    }
+  );
+});
+
+test("manifest inference refuses ambiguous multi-package patches", () => {
+  assert.equal(
+    inferRemediationRequestFromFiles(
+      { title: "fix(deps): update dependencies" },
+      [
+        {
+          filename: "package.json",
+          patch: [
+            '-    "alpha": "^1.0.0",',
+            '+    "alpha": "^2.0.0",',
+            '-    "beta": "^3.0.0",',
+            '+    "beta": "^4.0.0",'
+          ].join("\n")
+        }
+      ]
+    ),
+    null
   );
 });
 
@@ -111,6 +170,15 @@ test("autonomous remediation refuses execution without failed-check evidence", (
 
 test("pull evidence combines failed checks, annotations, statuses, and files", async () => {
   const request = async (_token, endpoint) => {
+    if (endpoint.includes("/pulls/7/files")) {
+      return [
+        {
+          filename: "package.json",
+          patch: '-    "react": "^18.3.0"\n+    "react": "^19.1.0"',
+          status: "modified"
+        }
+      ];
+    }
     if (endpoint.includes("/check-runs/7/annotations")) {
       return [
         {
@@ -159,7 +227,8 @@ test("pull evidence combines failed checks, annotations, statuses, and files", a
   const value = await collectPullEvidence({
     pull: {
       base: { ref: "main" },
-      head: { sha: "abc" }
+      head: { sha: "abc" },
+      number: 7
     },
     repository: "Example/app",
     request,
@@ -167,5 +236,6 @@ test("pull evidence combines failed checks, annotations, statuses, and files", a
   });
   assert.equal(value.failedChecks.length, 2);
   assert.match(value.failedChecks[0].log, /Type mismatch/);
+  assert.equal(value.changedFiles[0].filename, "package.json");
   assert.deepEqual(value.repositoryFiles, ["package.json"]);
 });

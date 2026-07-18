@@ -86,7 +86,13 @@ export async function collectPullEvidence({
   if (!headSha || !baseRef) {
     throw new Error("The dependency pull request is missing a head SHA or base branch.");
   }
-  const [checkResult, statusResult, treeResult] = await Promise.all([
+  const pullFilesRequest = Number.isInteger(pull.number)
+    ? request(
+        token,
+        `/repos/${encoded}/pulls/${encodeURIComponent(pull.number)}/files?per_page=100`
+      )
+    : Promise.resolve([]);
+  const [checkResult, statusResult, treeResult, pullFilesResult] = await Promise.all([
     request(
       token,
       `/repos/${encoded}/commits/${encodeURIComponent(headSha)}/check-runs?per_page=100`
@@ -98,7 +104,8 @@ export async function collectPullEvidence({
     request(
       token,
       `/repos/${encoded}/git/trees/${encodeURIComponent(baseRef)}?recursive=1`
-    )
+    ),
+    pullFilesRequest
   ]);
   const failedChecks = [];
   for (const check of (checkResult.check_runs || []).filter((entry) =>
@@ -151,6 +158,13 @@ export async function collectPullEvidence({
   }
   return {
     baseRef,
+    changedFiles: (Array.isArray(pullFilesResult) ? pullFilesResult : [])
+      .filter((file) => typeof file?.filename === "string")
+      .map((file) => ({
+        filename: boundedText(file.filename, 500),
+        patch: boundedText(file.patch, 120_000),
+        status: boundedText(file.status, 50)
+      })),
     failedChecks,
     headSha,
     repositoryFiles: (treeResult.tree || [])
@@ -190,7 +204,69 @@ export function selectFallbackVersion({ current, target, versions = [] }) {
   return candidates.sort(compare).at(-1)?.value || null;
 }
 
-export function parseRemediationRequest(pull = {}) {
+function manifestDatasource(filename = "") {
+  const normalized = String(filename).replaceAll("\\", "/");
+  if (/(^|\/)package\.json$/i.test(normalized)) {
+    return "npm";
+  }
+  if (/(^|\/)composer\.json$/i.test(normalized)) {
+    return "composer";
+  }
+  return null;
+}
+
+function versionFromConstraint(value = "") {
+  return String(value).match(
+    /(?:^|[^0-9])v?(\d+\.\d+(?:\.\d+)?(?:\.\d+)?(?:[-+][0-9A-Za-z.-]+)?)(?:$|[^0-9])/
+  )?.[1] || null;
+}
+
+export function inferRemediationRequestFromFiles(pull = {}, changedFiles = []) {
+  const titlePackage = String(pull.title || "").match(
+    /(?:update|replace|bump)\s+(?:dependency\s+)?((?:@[A-Za-z0-9_.-]+\/)?[A-Za-z0-9_.:\/-]+)/i
+  )?.[1];
+  for (const file of changedFiles) {
+    const datasource = manifestDatasource(file?.filename);
+    if (!datasource || !file?.patch) {
+      continue;
+    }
+    const removed = new Map();
+    const added = new Map();
+    for (const line of String(file.patch).split(/\r?\n/)) {
+      const match = line.match(
+        /^([+-])\s*"([^"]+)"\s*:\s*"([^"]+)"\s*,?\s*$/
+      );
+      if (!match) {
+        continue;
+      }
+      const version = versionFromConstraint(match[3]);
+      if (!version) {
+        continue;
+      }
+      (match[1] === "-" ? removed : added).set(match[2], version);
+    }
+    const candidates = [...removed.keys()].filter(
+      (packageName) =>
+        added.has(packageName) &&
+        removed.get(packageName) !== added.get(packageName)
+    );
+    const packageName =
+      candidates.find((candidate) => candidate === titlePackage) ||
+      (candidates.length === 1 ? candidates[0] : null);
+    if (!packageName) {
+      continue;
+    }
+    return {
+      current: removed.get(packageName),
+      datasource,
+      packageName,
+      target: added.get(packageName)
+    };
+  }
+  return null;
+}
+
+export function parseRemediationRequest(pull = {}, changedFiles = []) {
   const text = `${pull.title || ""}\n${pull.body || ""}`;
   const packageMatch = text.match(
     /(?:update|replace|bump)\s+(?:dependency\s+)?((?:@[A-Za-z0-9_.-]+\/)?[A-Za-z0-9_.:\/-]+)\s+(?:from\s+v?([0-9][^\s|]*)\s+)?to\s+v?([0-9][^\s|)]*)/i
@@ -200,7 +276,7 @@ export function parseRemediationRequest(pull = {}) {
   );
   const match = packageMatch || tableMatch;
   if (!match) {
-    return null;
+    return inferRemediationRequestFromFiles(pull, changedFiles);
   }
   const datasourceLabel = (pull.labels || [])
     .map((label) => String(typeof label === "string" ? label : label?.name || ""))
@@ -224,7 +300,7 @@ export function parseRemediationRequest(pull = {}) {
     !supportedDatasources.has(datasource) ||
     !/^[A-Za-z0-9@._:\/-]+$/.test(match[1])
   ) {
-    return null;
+    return inferRemediationRequestFromFiles(pull, changedFiles);
   }
   return {
     current: current.replace(/^v/i, ""),
@@ -297,10 +373,11 @@ export async function fetchRegistryVersions(
 }
 
 export async function planRemediation({
+  changedFiles = [],
   fetchImplementation = fetch,
   pull
 }) {
-  const request = parseRemediationRequest(pull);
+  const request = parseRemediationRequest(pull, changedFiles);
   if (!request) {
     return {
       available: false,
@@ -527,7 +604,10 @@ async function main() {
     repository,
     token
   });
-  const basePlan = await planRemediation({ pull });
+  const basePlan = await planRemediation({
+    changedFiles: evidence.changedFiles,
+    pull
+  });
   const plan = {
     ...basePlan,
     baseRef: evidence.baseRef,

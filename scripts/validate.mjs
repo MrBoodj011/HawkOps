@@ -648,6 +648,11 @@ requireText(
   "verified dependency changes must open a review-gated pull request"
 );
 requireText(
+  ".github/workflows/remediate.yml",
+  "include-hidden-files: true",
+  "remediation evidence stored in the hidden report directory must be uploaded"
+);
+requireText(
   ".github/workflows/e2e-apply.yml",
   "status,doctor,apply,retry",
   "the command E2E must cover diagnostics and failure recovery"
