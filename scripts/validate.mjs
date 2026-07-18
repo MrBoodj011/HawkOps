@@ -340,6 +340,16 @@ requireText(
 );
 requireText(
   "action.yml",
+  "client-id:",
+  "the reusable Hawk Action must accept the current GitHub App client ID"
+);
+requireText(
+  "action.yml",
+  "Deprecated legacy GitHub App ID",
+  "the reusable Hawk Action must preserve explicit legacy App ID compatibility"
+);
+requireText(
+  "action.yml",
   "using: node24",
   "the reusable Hawk Action must use the supported Node 24 runtime"
 );
@@ -377,6 +387,16 @@ requireText(
   "scripts/onboard.mjs",
   "uses: ./.hawk-action",
   "the real-time workflow must run the reviewed locally checked-out Hawk Action"
+);
+requireText(
+  "scripts/onboard.mjs",
+  "vars.HAWK_CLIENT_ID != ''",
+  "the real-time workflow must require the current GitHub App client ID"
+);
+requireText(
+  "scripts/onboard.mjs",
+  "client-id: \\${{ vars.HAWK_CLIENT_ID }}",
+  "the real-time workflow must use the current GitHub App client ID"
 );
 requireText(
   ".github/workflows/renovate.yml",

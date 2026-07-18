@@ -13,7 +13,7 @@ an external server, webhook receiver, database, or dashboard.
    `HAWK_CLIENT_ID`, and `HAWK_BOT_USER_ID`.
 5. Configure the control repository secrets `HAWK_PRIVATE_KEY` and
    `HAWK_REPORT_SIGNING_KEY`.
-6. Share `HAWK_APP_ID` as an organization Actions variable and
+6. Share `HAWK_CLIENT_ID` as an organization Actions variable and
    `HAWK_PRIVATE_KEY` as an organization Actions secret only with repositories
    that require real-time Hawk commands and PR checks.
 7. Run **Onboard repositories** in dry-run mode, then in apply mode.
@@ -37,7 +37,7 @@ while the organization-owned Hawk control repository remains private:
   id: hawk-source-token
   uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
   with:
-    app-id: ${{ vars.HAWK_APP_ID }}
+    client-id: ${{ vars.HAWK_CLIENT_ID }}
     private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
     owner: Cybrense-IT-Services
     repositories: Hawk
@@ -56,7 +56,7 @@ while the organization-owned Hawk control repository remains private:
   uses: ./.hawk-action
   with:
     allowed-organizations: Cybrense-IT-Services
-    app-id: ${{ vars.HAWK_APP_ID }}
+    client-id: ${{ vars.HAWK_CLIENT_ID }}
     maintainer-repository: Cybrense-IT-Services/Hawk
     private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
 ```

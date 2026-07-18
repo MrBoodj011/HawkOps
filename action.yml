@@ -7,9 +7,12 @@ branding:
   icon: shield
 
 inputs:
+  client-id:
+    description: GitHub App client ID for the organization-owned Hawk installation.
+    required: false
   app-id:
-    description: GitHub App ID for the organization-owned Hawk installation.
-    required: true
+    description: Deprecated legacy GitHub App ID. Use client-id for new workflows.
+    required: false
   private-key:
     description: PEM private key for the Hawk GitHub App.
     required: true
