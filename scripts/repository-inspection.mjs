@@ -11,7 +11,7 @@ export function buildDoctorReport({
   permissions = {},
   repository,
   security = {},
-  webhookActive = true,
+  automationActive = true,
   workflows = []
 }) {
   const requiredPermissions = {
@@ -38,7 +38,7 @@ export function buildDoctorReport({
     ...permissionFindings,
     ...workflowFindings,
     ...(!branchProtection ? ["Default branch protection is not visible"] : []),
-    ...(!webhookActive ? ["The current webhook delivery is not active"] : []),
+    ...(!automationActive ? ["The GitHub event workflow is not active"] : []),
     ...(security.secretScanning === false ? ["Secret scanning is disabled"] : []),
     ...(security.dependabot === false ? ["Dependabot alerts are disabled"] : [])
   ];
@@ -50,7 +50,7 @@ export function buildDoctorReport({
     `**Status:** ${findings.length ? "[REVIEW] Attention required" : "[SAFE] Healthy"}`,
     "",
     `- Ecosystems: ${ecosystemSummary(detected)}`,
-    `- Webhook: ${webhookActive ? "active" : "inactive"}`,
+    `- GitHub event workflow: ${automationActive ? "active" : "inactive"}`,
     `- Branch protection: ${branchProtection ? "visible" : "missing or unavailable"}`,
     `- Secret scanning: ${security.secretScanning === false ? "disabled" : "enabled or unavailable on the current plan"}`,
     `- Dependabot alerts: ${security.dependabot === false ? "disabled" : "enabled or unavailable on the current plan"}`,

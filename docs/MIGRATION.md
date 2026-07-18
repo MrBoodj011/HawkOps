@@ -48,7 +48,7 @@ Use the following repository variables:
 Use the following repository secrets:
 
 - `HAWK_PRIVATE_KEY`
-- `HAWK_JOURNAL_KEY` when durable webhook delivery is deployed
+- `HAWK_REPORT_SIGNING_KEY` for signed compliance reports
 - `HAWK_SLACK_WEBHOOK` when Slack alerts are enabled
 
 The workflows fall back to the previous names while migration is in progress.
@@ -61,7 +61,8 @@ Run these workflows from the Actions page:
 
 1. `Validate`
 2. `Hawk Health Audit`
-3. `Hawk` in dry-run mode
+3. `Hawk GitHub events`
+4. `Hawk` in dry-run mode
 
 Then comment `/hawk status` on an issue in the Hawk repository. The response
 must be authored by the Cybrense Hawk GitHub App.

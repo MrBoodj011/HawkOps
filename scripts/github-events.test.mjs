@@ -6,10 +6,10 @@ import {
   createAppJwt,
   isTrustedApplyEvent,
   isSupportedPullRequestEvent,
-  parseWebhookCommand,
+  parseGitHubCommand,
   processGitHubActionsEvent,
   processPullRequestEvent,
-  processWebhookApply
+  processGitHubApply
 } from "./github-events.mjs";
 
 function payload(overrides = {}) {
@@ -35,52 +35,52 @@ function payload(overrides = {}) {
   };
 }
 
-test("parseWebhookCommand accepts only exact documented dashboard commands", () => {
-  assert.deepEqual(parseWebhookCommand("/hawk apply"), { name: "apply" });
-  assert.deepEqual(parseWebhookCommand("  /HAWK   APPLY  "), { name: "apply" });
-  assert.deepEqual(parseWebhookCommand("/hawk retry"), { name: "retry" });
-  assert.deepEqual(parseWebhookCommand("/hawk cancel"), { name: "cancel" });
-  assert.deepEqual(parseWebhookCommand("/hawk status"), { name: "status" });
-  assert.deepEqual(parseWebhookCommand("/hawk doctor"), { name: "doctor" });
-  assert.deepEqual(parseWebhookCommand("/hawk freeze"), { name: "freeze" });
-  assert.deepEqual(parseWebhookCommand("/hawk unfreeze"), {
+test("parseGitHubCommand accepts only exact documented dashboard commands", () => {
+  assert.deepEqual(parseGitHubCommand("/hawk apply"), { name: "apply" });
+  assert.deepEqual(parseGitHubCommand("  /HAWK   APPLY  "), { name: "apply" });
+  assert.deepEqual(parseGitHubCommand("/hawk retry"), { name: "retry" });
+  assert.deepEqual(parseGitHubCommand("/hawk cancel"), { name: "cancel" });
+  assert.deepEqual(parseGitHubCommand("/hawk status"), { name: "status" });
+  assert.deepEqual(parseGitHubCommand("/hawk doctor"), { name: "doctor" });
+  assert.deepEqual(parseGitHubCommand("/hawk freeze"), { name: "freeze" });
+  assert.deepEqual(parseGitHubCommand("/hawk unfreeze"), {
     name: "unfreeze"
   });
-  assert.deepEqual(parseWebhookCommand("/hawk rollback-last"), {
+  assert.deepEqual(parseGitHubCommand("/hawk rollback-last"), {
     name: "rollback-last"
   });
-  assert.deepEqual(parseWebhookCommand("/hawk preview react"), {
+  assert.deepEqual(parseGitHubCommand("/hawk preview react"), {
     name: "preview",
     packageName: "react"
   });
-  assert.deepEqual(parseWebhookCommand("/hawk explain @scope/package"), {
+  assert.deepEqual(parseGitHubCommand("/hawk explain @scope/package"), {
     name: "explain",
     packageName: "@scope/package"
   });
-  assert.deepEqual(parseWebhookCommand("/hawk snooze react 14"), {
+  assert.deepEqual(parseGitHubCommand("/hawk snooze react 14"), {
     days: 14,
     name: "snooze",
     packageName: "react"
   });
-  assert.deepEqual(parseWebhookCommand("/hawk unsnooze react"), {
+  assert.deepEqual(parseGitHubCommand("/hawk unsnooze react"), {
     name: "unsnooze",
     packageName: "react"
   });
-  assert.deepEqual(parseWebhookCommand("/hawk rollback 12"), {
+  assert.deepEqual(parseGitHubCommand("/hawk rollback 12"), {
     name: "rollback",
     pullNumber: 12
   });
-  assert.deepEqual(parseWebhookCommand("/hawk remediate 8"), {
+  assert.deepEqual(parseGitHubCommand("/hawk remediate 8"), {
     name: "remediate",
     pullNumber: 8
   });
-  assert.equal(parseWebhookCommand("/hawk apply now"), null);
-  assert.equal(parseWebhookCommand("/hawk snooze react 365"), null);
-  assert.equal(parseWebhookCommand("/cybrense apply"), null);
-  assert.equal(parseWebhookCommand("hello"), null);
+  assert.equal(parseGitHubCommand("/hawk apply now"), null);
+  assert.equal(parseGitHubCommand("/hawk snooze react 365"), null);
+  assert.equal(parseGitHubCommand("/cybrense apply"), null);
+  assert.equal(parseGitHubCommand("hello"), null);
 });
 
-test("processWebhookApply explains a package from open dependency pull requests", async () => {
+test("processGitHubApply explains a package from open dependency pull requests", async () => {
   const { privateKey } = crypto.generateKeyPairSync("rsa", {
     modulusLength: 2048
   });
@@ -114,7 +114,7 @@ test("processWebhookApply explains a package from open dependency pull requests"
     };
   };
 
-  const result = await processWebhookApply({
+  const result = await processGitHubApply({
     appId: 4323504,
     fetchImplementation,
     payload: payload({
@@ -138,7 +138,7 @@ test("processWebhookApply explains a package from open dependency pull requests"
   assert.match(JSON.parse(comment.options.body).body, /high \(80\/100\)/);
 });
 
-test("processWebhookApply records an auditable package snooze", async () => {
+test("processGitHubApply records an auditable package snooze", async () => {
   const { privateKey } = crypto.generateKeyPairSync("rsa", {
     modulusLength: 2048
   });
@@ -161,7 +161,7 @@ test("processWebhookApply records an auditable package snooze", async () => {
     };
   };
 
-  const result = await processWebhookApply({
+  const result = await processGitHubApply({
     appId: 4323504,
     fetchImplementation,
     payload: payload({
@@ -321,7 +321,7 @@ test("processGitHubActionsEvent rejects an invalid installation identifier", asy
   );
 });
 
-test("processWebhookApply dispatches one targeted apply and confirms it", async () => {
+test("processGitHubApply dispatches one targeted apply and confirms it", async () => {
   const { privateKey } = crypto.generateKeyPairSync("rsa", {
     modulusLength: 2048
   });
@@ -355,7 +355,7 @@ test("processWebhookApply dispatches one targeted apply and confirms it", async 
     };
   };
 
-  const result = await processWebhookApply({
+  const result = await processGitHubApply({
     appId: 4323504,
     deliveryId: "delivery-1",
     fetchImplementation,
@@ -545,9 +545,9 @@ test("pull request checks survive a temporarily unavailable PR comment API", asy
   assert.equal(result.verdict, "Safe");
 });
 
-test("processWebhookApply ignores unrelated issue comments", async () => {
+test("processGitHubApply ignores unrelated issue comments", async () => {
   let called = false;
-  const result = await processWebhookApply({
+  const result = await processGitHubApply({
     appId: 4323504,
     fetchImplementation: async () => {
       called = true;
@@ -567,7 +567,7 @@ test("processWebhookApply ignores unrelated issue comments", async () => {
   assert.equal(called, false);
 });
 
-test("processWebhookApply refuses users without repository write access", async () => {
+test("processGitHubApply refuses users without repository write access", async () => {
   const { privateKey } = crypto.generateKeyPairSync("rsa", {
     modulusLength: 2048
   });
@@ -589,7 +589,7 @@ test("processWebhookApply refuses users without repository write access", async 
     };
   };
 
-  const result = await processWebhookApply({
+  const result = await processGitHubApply({
     appId: 4323504,
     deliveryId: "delivery-denied",
     fetchImplementation,

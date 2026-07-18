@@ -24,11 +24,11 @@ All notable Hawk changes are documented here.
 - Added three-wave sandbox, staging, and production-review canaries.
 - Added guarded `/hawk remediate` and `/hawk rollback` workflows that operate
   only on trusted dependency pull requests.
-- Added webhook delivery, duplicate, signature-failure, processing-failure,
-  and uptime telemetry to the production monitor.
-- Added signed dashboard commands for `/hawk cancel`, `/hawk retry`, and
+- Added GitHub event processing, duplicate-command protection, workflow failure
+  alerts, and Actions job summaries.
+- Added auditable dashboard commands for `/hawk cancel`, `/hawk retry`, and
   `/hawk status` alongside the existing one-click `/hawk apply` flow.
-- Added organization-scoped webhook processing and separate target/reporting
+- Added organization-scoped GitHub event processing and separate target/reporting
   installation tokens for multi-organization isolation.
 - Added automated release management with Release Please.
 - Added repository-setting automation for branch protection, security
@@ -38,6 +38,12 @@ All notable Hawk changes are documented here.
 
 ### Changed
 
+- Moved command and pull-request event processing entirely into GitHub Actions
+  and short-lived GitHub App tokens.
+- Disabled GitHub App webhook delivery and retired the external receiver,
+  deployment workflow, server service, delivery journal, and health endpoint.
+- Replaced server delivery state with App-authored idempotency markers, GitHub
+  check identifiers, bounded API retries, and workflow failure alerts.
 - Action validation now accepts any immutable 40-character SHA and verifies
   related CodeQL steps use the same release, allowing safe action upgrades.
 - Runtime policy format v2 combines repository profiles with auditable package
@@ -46,7 +52,7 @@ All notable Hawk changes are documented here.
   maintenance for the rest of the organization.
 - Moved the complete operator experience to GitHub issues, Actions, checks,
   reports, and pull requests.
-- Reduced the deployed backend to a signed webhook and minimal health endpoint.
+- Removed the deployed backend; Hawk now has no external runtime.
 - Removed the unnecessary GitHub App Actions permission; Hawk's own workflow
   token now handles workflow inspection and dispatch.
 - Updated the GitHub App manifest for public installation.
@@ -55,9 +61,9 @@ All notable Hawk changes are documented here.
 
 ### Security
 
-- Added webhook delivery deduplication, request-size limits, exact command
-  parsing, and tenant checks.
-- Added workflow failure reporting and scheduled production health monitoring.
+- Added exact command parsing, trusted dashboard checks, tenant validation, and
+  App-authored command claims.
+- Added workflow failure reporting and scheduled GitHub event processing.
 - Removed the public dashboard, snapshot API, persistent report history, and
   dashboard bearer secret.
 

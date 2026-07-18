@@ -117,7 +117,7 @@ Repository dependency dashboards also accept:
 - `/hawk rollback-last` to select the latest merged trusted dependency update
   automatically.
 
-The GitHub App webhook accepts that command only on an open
+The **Hawk GitHub events** workflow accepts that command only on an open
 `Hawk Dependency Dashboard` carrying both `hawk` and `dependencies` labels.
 During migration it also accepts the exact legacy `Cybrense Maintainer
 Dashboard` with its `cybrense-maintainer` and `dependencies` labels; the
@@ -150,33 +150,28 @@ The migration:
 - closes only the redundant legacy dashboard; and
 - publishes a migration audit in the Actions job summary.
 
-### Webhook operations
+### GitHub event operations
 
-- Health endpoint: `https://mail.cybrense.com/hawk/health`
-- Webhook endpoint: `https://mail.cybrense.com/hawk/webhooks/github`
-- GitHub control plane: `https://github.com/Cybrense-IT-Services/Hawk`
-- Service status: `systemctl status hawk-webhook`
-- Service logs: `journalctl -u hawk-webhook`
-- Deployment: run the **Deploy Hawk webhook** workflow
+- Control plane: `https://github.com/Cybrense-IT-Services/Hawk`
+- Workflow: **Hawk GitHub events**
+- Schedule: every five minutes
+- Manual mode: `all`, `commands`, or `pull-requests`
+- Optional scope: a comma-separated repository list
 
-Rotate the webhook secret independently from the GitHub App private key.
-GitHub signs every delivery with HMAC SHA-256; unsigned or invalid payloads
-receive HTTP 401 and are never processed.
+The workflow uses a short-lived GitHub App installation token to read trusted
+dashboard comments and open dependency pull requests. It claims each command
+with an App-authored reaction before processing it. Completed and failed
+reactions prevent duplicate execution; an interrupted in-progress claim is
+retried by the next non-overlapping workflow run. Pull request checks use the
+head SHA as their stable idempotency key.
 
-The service journals accepted deliveries in
-`/var/lib/cybrense-hawk`. Records are tenant-scoped, AES-256-GCM encrypted,
-HMAC authenticated, written atomically, and keyed by GitHub delivery ID.
-Pending deliveries use bounded exponential backoff. Repeated failures enter a
-dead-letter state instead of being discarded. The health response reports
-pending, completed, dead-lettered, duplicate, replayed, and failed delivery
-counts. Keep `/etc/cybrense-hawk/journal.key` readable only by the service
-account and back up the state directory and key together.
+Use **Run workflow** when a command must be handled immediately. Scheduled
+polling remains the fallback. Workflow failures are reported by
+**Hawk workflow failure alerts** and remain visible in GitHub Actions.
 
-Journal encryption keys are derived independently for every allowed
-organization. Completed receipts are retained for 30 days and dead-letter
-records for 90 days by default. Set `HAWK_COMPLETED_RETENTION_DAYS` and
-`HAWK_DEAD_LETTER_RETENTION_DAYS` in the protected service environment to
-change those periods. Hawk prunes expired state at startup and hourly.
+There is no public listener, server process, health route, database, or
+delivery journal to operate. GitHub Actions logs, job summaries, checks,
+issues, comments, and artifacts are the operational record.
 
 ## Credentials
 
@@ -187,13 +182,10 @@ installation token. The token is revoked automatically after each job.
 - Bot user ID variable: `HAWK_BOT_USER_ID`
 - Client ID variable: `HAWK_CLIENT_ID`
 - Private key secret: `HAWK_PRIVATE_KEY`
-- Durable journal bootstrap secret: `HAWK_JOURNAL_KEY`
 - Compliance signing key secret: `HAWK_REPORT_SIGNING_KEY`
 - Optional Slack webhook secret: `HAWK_SLACK_WEBHOOK`
 
 Never store a secret value in an issue, pull request, workflow log, or chat.
-The deployment migrates `HAWK_JOURNAL_KEY` into the service-only journal key
-file and removes the bootstrap value from the installed environment.
 
 ## Slack reporting
 
@@ -203,8 +195,8 @@ critical/high alerts, security SLA breaches, or inspection errors. Healthy runs
 stay quiet. Dry runs never publish the central issue or send Slack
 notifications.
 
-The webhook is optional. A missing webhook does not affect dependency
-maintenance or report generation.
+Slack is optional. A missing Slack secret does not affect dependency
+maintenance, event processing, or report generation.
 
 ## Update policy
 
@@ -233,8 +225,7 @@ Use one of these controls:
 1. Use `/hawk freeze` on one repository dashboard.
 2. Set the `HAWK_KILL_SWITCH` Actions variable to `true` to block maintenance,
    remediation, guarded rollback, and merge-queue jobs globally.
-3. Set `HAWK_GLOBAL_KILL_SWITCH=true` in the production webhook environment and
-   redeploy to reject new mutating commands at the webhook boundary.
+3. Disable the **Hawk GitHub events** workflow to stop command processing.
 4. Suspend the GitHub App installation to revoke repository access immediately.
 
 Do not delete the app unless credentials are compromised and recovery is not
@@ -343,15 +334,14 @@ Skipped reasons are written to the Actions job summary. Manual runs default to
 
 ## Monitoring and recovery
 
-- **Hawk production monitor** checks the live health endpoint every 15 minutes
-  and records delivery, duplicate, signature-failure, processing-failure, and
-  uptime telemetry in the GitHub job summary.
+- **Hawk GitHub events** runs every five minutes, processes trusted commands and
+  dependency pull requests, and records its result in the GitHub job summary.
 - **Hawk workflow failure alerts** creates or updates one actionable issue per
   failing critical workflow and can relay it to Slack.
 - **Hawk installation audit** checks every App installation, permission, and
   repository selection.
-- **Hawk apply E2E** sends a signed synthetic `/hawk apply` event and waits for
-  the resulting targeted maintenance workflow.
+- **Hawk apply E2E** posts a real `/hawk apply` comment, dispatches the GitHub
+  event workflow, and waits for the resulting targeted maintenance workflow.
 
 Use `/hawk retry` after correcting a transient failure. Use `/hawk cancel`
 before permission changes, key rotation, or an emergency stop. The commands are

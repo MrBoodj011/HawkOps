@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { createAppJwt } from "./webhook.mjs";
+import { createAppJwt } from "./github-events.mjs";
 
 const apiVersion = "2022-11-28";
 const expectedPermissions = {

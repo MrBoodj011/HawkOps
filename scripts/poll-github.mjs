@@ -2,15 +2,15 @@ import fs from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
 import {
-  parseWebhookCommand,
+  parseGitHubCommand,
   processPullRequestEvent,
-  processWebhookCommand
+  processGitHubCommand
 } from "./github-events.mjs";
 
 const apiVersion = "2022-11-28";
 const defaultOrganization = "Cybrense-IT-Services";
 const hawkBotLogin = "cybrense-hawk[bot]";
-const processedReactions = new Set(["confused", "eyes", "rocket"]);
+const processedReactions = new Set(["confused", "rocket"]);
 
 function encodeRepository(repository) {
   return repository.split("/").map(encodeURIComponent).join("/");
@@ -19,7 +19,7 @@ function encodeRepository(repository) {
 export function isHawkCommandComment(comment) {
   return Boolean(
     Number.isInteger(comment?.id) &&
-      parseWebhookCommand(comment?.body || "")
+      parseGitHubCommand(comment?.body || "")
   );
 }
 
@@ -128,12 +128,12 @@ async function processComment({
   try {
     const issuePath = new URL(comment.issue_url).pathname;
     const issue = await client.request(issuePath);
-    const result = await processWebhookCommand({
+    const result = await processGitHubCommand({
       allowedOrganizations: [repository.owner.login],
       appId,
       deliveryId: `github-poll:${comment.id}`,
       globalKillSwitch:
-        String(process.env.HAWK_GLOBAL_KILL_SWITCH || "").toLowerCase() ===
+        String(process.env.HAWK_KILL_SWITCH || "").toLowerCase() ===
         "true",
       payload: {
         action: "created",

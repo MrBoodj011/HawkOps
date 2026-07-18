@@ -72,13 +72,13 @@ It is designed around four rules:
 | --- | --- |
 | Automated tests | Run by the pinned `Validate` workflow |
 | Runtime dependency audit | 0 known vulnerabilities |
-| Signed webhook commands | Apply, retry, cancel, status, explain, preview, doctor, snooze, freeze, remediate, and rollback |
+| GitHub-native commands | Apply, retry, cancel, status, explain, preview, doctor, snooze, freeze, remediate, and rollback |
 | Pull request intelligence | Dependabot + OSV, EPSS, CISA KEV, reachability, semantic breaking changes, Scorecard, licences, and Safe/Review/Blocked verdict |
 | Tenant boundary | Explicit organization allowlist, scoped tokens, and tenant-derived encryption |
-| Delivery reliability | Durable encrypted journal, idempotency, retry, replay, rate limiting, circuit breaking, and dead-letter retention |
+| Event reliability | App-authored idempotency markers, bounded retries, rate limiting, circuit breaking, and workflow failure alerts |
 | Release evidence | SPDX, OpenVEX, SLSA provenance, and verified Ed25519 DSSE envelope |
 | Installation audit | Permission and repository-scope validation |
-| Production monitor | Every 15 minutes |
+| GitHub event worker | Every 5 minutes and on manual dispatch |
 | Report exports | HTML, Markdown, JSON, and CSV |
 | Operator interface | GitHub issues, Actions, checks, and pull requests |
 
@@ -122,7 +122,7 @@ The GitHub issue and report artifacts include:
 | ChatOps | Permission-checked apply, retry, cancel, status, explain, preview, doctor, snooze, freeze, remediation, and guarded rollback |
 | Pull request checks | Professional App-authored summary with risk, licences, vulnerabilities, tests, rollback plan, and signed audit evidence |
 | Authentication | Scoped, short-lived GitHub App installation tokens |
-| Operations | Installation audits, production monitoring, failure alerts, and signed end-to-end verification |
+| Operations | Installation audits, GitHub workflow monitoring, failure alerts, and signed end-to-end verification |
 | Releases | Automated version, changelog, tag, and release pull requests |
 | Extensibility | Offline CLI and capability-declared analyzer Plugin SDK for reviewed code |
 
@@ -189,9 +189,9 @@ flowchart LR
 | `remediate.yml` | Trusted ChatOps dispatch | Select a stable lower-risk fallback, refresh the lockfile, and rerun targeted maintenance | Dependency PR only |
 | `rollback.yml` | Trusted ChatOps dispatch | Open a reviewed revert PR for a merged dependency update | Never auto-merges |
 | `chatops.yml` | Trusted issue comment | Dispatch approved operational workflows | Exact commands only |
-| `monitor.yml` | Every 15 minutes | Verify the production Hawk service | Alert on failure |
+| `github-events.yml` | Every 5 minutes or manual | Process trusted dashboard commands and dependency pull requests | App-scoped writes only |
 | `installation-audit.yml` | Daily or manual | Audit App installations and permissions | Report and alert |
-| `e2e-apply.yml` | Manual or scheduled | Verify the complete signed apply path | Test target only |
+| `e2e-apply.yml` | Manual or scheduled | Verify the complete GitHub-native apply path | Test target only |
 | `release.yml` | Push to `main` | Maintain the release pull request and publish releases | Release PR or release |
 
 Concurrency controls prevent overlapping maintenance, onboarding, health, or
@@ -272,6 +272,7 @@ governance inspection, reporting, and bot-authored pull requests.
 | Permission | Access | Used for |
 | --- | --- | --- |
 | Administration | Read | Inspect default-branch protection |
+| Actions | Read and write | Dispatch approved Hawk workflows and inspect their state |
 | Checks | Read and write | Read CI state and maintain update checks |
 | Commit statuses | Read and write | Read and publish update status |
 | Contents | Read and write | Inspect manifests and create update branches |
@@ -287,9 +288,10 @@ governance inspection, reporting, and bot-authored pull requests.
 | --- | --- | --- |
 | Members | Read | Trusted organization-member authorization |
 
-Subscribe to **Issue comment** and **Pull request**. Scheduled runs still
-operate independently. The signed webhook powers repository dashboard commands
-and the App-authored **Hawk PR Check**.
+The App does not require webhook subscriptions. The central
+**Hawk GitHub events** workflow reads trusted issue comments and dependency
+pull requests through the GitHub API, then powers dashboard commands and the
+App-authored **Hawk PR Check**.
 
 ## ChatOps
 
@@ -321,10 +323,10 @@ repository and the comment author's GitHub association before dispatching a
 workflow. Workflow dispatch and App-authored replies use separate scoped
 tokens.
 
-Repository commands are handled by the signed GitHub App webhook. They work
-only on an official open Hawk dependency dashboard, require repository write
-access, and target the repository containing that dashboard. Check the updates
-you want, post `/hawk apply`, and follow Hawk's confirmation.
+Repository commands are handled by the scheduled GitHub event workflow. They
+work only on an official open Hawk dependency dashboard, require repository
+write access, and target the repository containing that dashboard. Check the
+updates you want, post `/hawk apply`, and follow Hawk's confirmation.
 
 Exact legacy `Cybrense Maintainer Dashboard` issues remain supported during
 migration. The targeted run renames and relabels them as Hawk dashboards before
@@ -419,9 +421,9 @@ Slack. Healthy runs remain quiet. Notifications are sent only for high-risk
 repositories, failed checks, critical/high alerts, SLA breaches, or inspection
 errors.
 
-Hawk has no public web dashboard and stores no report snapshots on its webhook
-server. GitHub remains the source of truth for approvals, run history, reports,
-alerts, and pull requests.
+Hawk has no public web dashboard, public event receiver, health endpoint, or
+external runtime. GitHub remains the source of truth for approvals, run
+history, reports, alerts, commands, and pull requests.
 
 ## Operating policy
 
@@ -453,16 +455,14 @@ The reusable dependency policy lives in [`default.json`](default.json).
 |   `-- workflows/
 |       |-- chatops.yml
 |       |-- codeql.yml
-|       |-- deploy-webhook.yml
 |       |-- e2e-apply.yml
 |       |-- failure-alerts.yml
+|       |-- github-events.yml
 |       |-- health.yml
 |       |-- installation-audit.yml
-|       |-- monitor.yml
 |       |-- release.yml
 |       |-- renovate.yml
 |       `-- validate.yml
-|-- deploy/
 |-- docs/
 |-- scripts/
 |-- config.js
@@ -500,17 +500,18 @@ included in the Docker command line.
 ## Installing for another organization
 
 Hawk supports organization-scoped installations. An organization owner installs
-the public GitHub App, and the platform operator adds the exact organization
-name to `HAWK_ALLOWED_ORGANIZATIONS`. Each run creates a short-lived token for
-the selected organization and a separate central reporting token.
+the public GitHub App, and the organization configures its GitHub Actions
+variables, secrets, repository scope, and allowed organization name. Each run
+creates a short-lived token for the selected organization and a separate
+central reporting token.
 
 Before enabling writes:
 
 1. review the App permission request and repository selection;
-2. add the organization to the service allowlist;
+2. add the organization to the workflow allowlist;
 3. run the installation audit;
 4. run onboarding and Renovate in dry-run mode;
-5. run the signed `/hawk apply` E2E against a test dashboard.
+5. run the GitHub-native `/hawk apply` E2E against a test dashboard.
 
 Do not reuse Cybrense credentials, App IDs, installation IDs, Slack webhooks, or
 private keys.
@@ -531,7 +532,7 @@ private keys.
   an approving review for that exact head commit; security, elevated-risk, and
   stale-approved updates are refused.
 - ChatOps uses exact commands and trusted author associations.
-- The public webhook exposes only signed commands and a minimal health route.
+- Hawk exposes no public receiver or health route; commands stay inside GitHub.
 - Target inspection and central report publication use different tokens.
 - Unavailable security visibility is reported as `N/A`, never as zero.
 - Every health and weekly compliance artifact is signed with Ed25519 and
@@ -546,12 +547,12 @@ Read [SECURITY.md](SECURITY.md) before reporting.
 ## Roadmap
 
 The current platform includes GitHub-only operations, multi-organization
-isolation, signed commands and attestations, reachability-aware vulnerability
-intelligence, semantic compatibility checks, cross-repository impact, durable
-delivery recovery, package research, incident containment, an offline CLI, and
-a restricted Plugin SDK. Planned work focuses on language-native evidence
-producers, independent benchmark datasets, hardware-backed signing, and
-reviewed external integrations.
+isolation, auditable commands and signed attestations, reachability-aware
+vulnerability intelligence, semantic compatibility checks, cross-repository
+impact, GitHub-native event idempotency, package research, incident
+containment, an offline CLI, and a restricted Plugin SDK. Planned work focuses
+on language-native evidence producers, independent benchmark datasets,
+hardware-backed signing, and reviewed external integrations.
 
 Only tested and live-verified capabilities are documented as available. See
 [docs/ROADMAP.md](docs/ROADMAP.md) for delivery rules and the complete roadmap.

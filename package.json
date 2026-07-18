@@ -11,9 +11,9 @@
     "alert": "node scripts/alert.mjs",
     "audit-installations": "node scripts/audit-installations.mjs",
     "check": "node scripts/validate.mjs && node --test scripts/*.test.mjs",
-    "configure-webhook": "node scripts/configure-webhook.mjs",
     "dry-run": "node scripts/dry-run.mjs",
     "e2e-apply": "node scripts/e2e-apply.mjs",
+    "github-events": "node scripts/github-events.mjs",
     "onboard": "node scripts/onboard.mjs",
     "merge-queue": "node scripts/merge-queue.mjs",
     "provenance": "node scripts/provenance.mjs",
@@ -25,7 +25,7 @@
     "verify-report": "node scripts/verify-report.mjs",
     "verify-audit": "node scripts/verify-audit.mjs",
     "repository-settings": "node scripts/repository-settings.mjs",
-    "webhook": "node scripts/webhook.mjs"
+    "poll-github": "node scripts/poll-github.mjs"
   },
   "engines": {
     "node": ">=20"
