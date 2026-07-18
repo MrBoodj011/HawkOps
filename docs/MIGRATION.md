@@ -18,10 +18,10 @@ intact.
 
 ## Compatibility window
 
-Hawk continues to recognize the previous ChatOps prefix, Actions variables and
-secrets, central preset, repository name, issue title, and report label. This
-allows teams to migrate without interrupting scheduled maintenance or existing
-pull requests.
+Hawk continues to recognize the previous ChatOps prefix, central preset,
+repository name, issue title, and report label so existing dashboards and pull
+requests can be migrated safely. Actions workflows now require the canonical
+`HAWK_*` variables and secrets.
 
 Before every apply run, Hawk migrates open legacy dependency dashboards. When
 both an old and a new dashboard exist, checked approvals are copied to the Hawk
@@ -34,7 +34,8 @@ idempotent, so approved major updates are not lost during the product rename.
 2. Replace `/cybrense` commands with `/hawk`.
 3. Create the matching `HAWK_*` Actions variables and secrets.
 4. Confirm the `Hawk`, `Hawk Health Audit`, and `Hawk ChatOps` workflows pass.
-5. Remove legacy variables only after every workflow uses the Hawk names.
+5. Remove legacy variables after `Validate` and `Hawk installation audit`
+   succeed with the Hawk names.
 
 ## Actions configuration
 
@@ -51,9 +52,9 @@ Use the following repository secrets:
 - `HAWK_REPORT_SIGNING_KEY` for signed compliance reports
 - `HAWK_SLACK_WEBHOOK` when Slack alerts are enabled
 
-The workflows fall back to the previous names while migration is in progress.
-GitHub secrets cannot be copied automatically, so add `HAWK_PRIVATE_KEY`
-manually before eventually removing `CYBRENSE_MAINTAINER_PRIVATE_KEY`.
+GitHub secrets cannot be copied automatically. Add `HAWK_PRIVATE_KEY`
+manually, confirm the installation audit succeeds, then remove
+`CYBRENSE_MAINTAINER_PRIVATE_KEY` and the old Actions variables.
 
 ## Verification
 

@@ -5,6 +5,7 @@ import {
   GitHubClient,
   createCanaryWorkflow,
   createConfig,
+  createRealtimeWorkflow,
   createRepositoryPolicy,
   selectRepositories
 } from "./onboard.mjs";
@@ -43,6 +44,27 @@ test("createRepositoryPolicy uses the balanced reviewed default", () => {
     reviewers: [],
     securityReviewers: []
   });
+});
+
+test("createRealtimeWorkflow is instant, secret-scoped, and commit-pinned", () => {
+  const workflow = createRealtimeWorkflow();
+  assert.match(workflow, /issue_comment:/);
+  assert.match(workflow, /pull_request_target:/);
+  assert.match(
+    workflow,
+    /uses: Cybrense-IT-Services\/Hawk@b83c06daaa27e4ac4dd41a806d9201e012cf42c6/
+  );
+  assert.match(workflow, /private-key: \$\{\{ secrets\.HAWK_PRIVATE_KEY \}\}/);
+  assert.match(workflow, /permissions:\n  contents: read/);
+  assert.match(workflow, /never checks out or executes pull-request code/);
+  assert.doesNotMatch(workflow, /actions\/checkout/);
+});
+
+test("createRealtimeWorkflow rejects mutable action references", () => {
+  assert.throws(
+    () => createRealtimeWorkflow({ actionRef: "main" }),
+    /immutable 40-character commit SHA/
+  );
 });
 
 test("createConfig is self-contained for external organizations", () => {

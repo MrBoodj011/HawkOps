@@ -1,9 +1,36 @@
 {
   "name": "cybrense-hawk",
   "version": "1.5.0",
-  "private": true,
   "description": "Hawk: security-conscious dependency maintenance and governance automation for Cybrense repositories.",
   "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/Cybrense-IT-Services/Hawk#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Cybrense-IT-Services/Hawk.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Cybrense-IT-Services/Hawk/issues"
+  },
+  "keywords": [
+    "dependencies",
+    "github-action",
+    "github-app",
+    "governance",
+    "renovate",
+    "security",
+    "supply-chain"
+  ],
+  "files": [
+    "action.yml",
+    "config.js",
+    "default.json",
+    "policy-profiles.json",
+    "scripts/",
+    "sdk/",
+    "security/",
+    "LICENSE",
+    "README.md"
+  ],
   "bin": {
     "hawk": "scripts/hawk-cli.mjs"
   },
@@ -29,5 +56,9 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

@@ -23,7 +23,7 @@ jobs:
         run: node scripts/audit-installations.mjs
         env:
           HAWK_APP_ID: ${{ vars.HAWK_APP_ID }}
-          HAWK_PRIVATE_KEY: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
+          HAWK_PRIVATE_KEY: ${{ secrets.HAWK_PRIVATE_KEY }}
 
       - name: Upload installation audit
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -37,8 +37,8 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ vars.HAWK_CLIENT_ID || vars.CYBRENSE_MAINTAINER_CLIENT_ID }}
-          private-key: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
+          client-id: ${{ vars.HAWK_CLIENT_ID }}
+          private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
           owner: Cybrense-IT-Services
           repositories: Hawk
           permission-issues: write

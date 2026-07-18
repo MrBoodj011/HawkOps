@@ -64,6 +64,7 @@ for (const file of [
   ".github/workflows/remediate.yml",
   ".github/workflows/rollback.yml",
   ".github/workflows/scorecard.yml",
+  ".github/workflows/secret-scan.yml",
   ".github/workflows/weekly-digest.yml",
   ".github/repository-settings.json",
   ".release-please-manifest.json",
@@ -74,6 +75,7 @@ for (const file of [
   "default.json",
   "docs/MIGRATION.md",
   "docs/BENCHMARK.md",
+  "docs/DISTRIBUTION.md",
   "docs/INTELLIGENCE.md",
   "docs/OPERATIONS.md",
   "docs/PLUGIN_SDK.md",
@@ -335,6 +337,26 @@ requireText(
   "action.yml",
   "private-key:",
   "the reusable Hawk Action must require the caller's protected App key"
+);
+requireText(
+  ".github/workflows/secret-scan.yml",
+  "ghcr.io/trufflesecurity/trufflehog@sha256:977f8eb3c0172ece02bd41875656ed67b955ed595c472a42f819cc8ce9eec3ff",
+  "secret scanning must use the reviewed immutable scanner image"
+);
+requireText(
+  ".github/workflows/secret-scan.yml",
+  "--only-verified",
+  "secret scanning must fail only on verified credentials"
+);
+requireText(
+  "scripts/onboard.mjs",
+  ".github/workflows/hawk-realtime.yml",
+  "repository onboarding must install the real-time Hawk workflow"
+);
+requireText(
+  "scripts/onboard.mjs",
+  "b83c06daaa27e4ac4dd41a806d9201e012cf42c6",
+  "the real-time Hawk Action must use the reviewed immutable commit"
 );
 requireText(
   ".github/workflows/renovate.yml",
@@ -682,6 +704,11 @@ requireText(
   "README.md",
   "docs/PLUGIN_SDK.md",
   "the project README must document the plugin SDK"
+);
+requireText(
+  "README.md",
+  "docs/DISTRIBUTION.md",
+  "the project README must link to GitHub-only distribution guidance"
 );
 requireText(
   ".github/workflows/provenance.yml",
