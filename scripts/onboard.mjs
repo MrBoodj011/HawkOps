@@ -57,6 +57,7 @@ export function createRealtimeWorkflow({
       throw new Error("Hawk repositories must use the owner/name format.");
     }
   }
+  const [actionOwner, actionName] = actionRepository.split("/");
   return `name: Hawk real-time governance
 
 on:
@@ -90,9 +91,29 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      # The pinned Action never checks out or executes pull-request code.
+      - name: Create short-lived Hawk source token
+        id: hawk-source-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          app-id: \${{ vars.HAWK_APP_ID }}
+          private-key: \${{ secrets.HAWK_PRIVATE_KEY }}
+          owner: ${actionOwner}
+          repositories: ${actionName}
+          permission-contents: read
+
+      # Public repositories cannot reference a private organization Action
+      # directly. Check out only the immutable Hawk source, never PR code.
+      - name: Checkout reviewed Hawk Action
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          repository: ${actionRepository}
+          ref: ${actionRef}
+          token: \${{ steps.hawk-source-token.outputs.token }}
+          path: .hawk-action
+          persist-credentials: false
+
       - name: Process trusted Hawk event
-        uses: ${actionRepository}@${actionRef}
+        uses: ./.hawk-action
         with:
           allowed-organizations: ${allowedOrganizations}
           app-id: \${{ vars.HAWK_APP_ID }}

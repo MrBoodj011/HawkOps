@@ -369,6 +369,16 @@ requireText(
   "the real-time Hawk Action must use the reviewed immutable commit"
 );
 requireText(
+  "scripts/onboard.mjs",
+  "Create short-lived Hawk source token",
+  "public repositories must obtain short-lived access to the private Hawk source"
+);
+requireText(
+  "scripts/onboard.mjs",
+  "uses: ./.hawk-action",
+  "the real-time workflow must run the reviewed locally checked-out Hawk Action"
+);
+requireText(
   ".github/workflows/renovate.yml",
   "HAWK_PRIVATE_KEY",
   "private key must come from GitHub Secrets"

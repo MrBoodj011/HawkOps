@@ -27,12 +27,33 @@ The onboarding pull request installs:
 
 ## Reusable Action
 
-The real-time workflow invokes the root Action using a full 40-character
-commit SHA:
+The real-time workflow obtains a repository-scoped installation token, checks
+out only the Hawk Action at a full 40-character commit SHA, and runs that
+reviewed local copy. This works for both private and public target repositories
+while the organization-owned Hawk control repository remains private:
 
 ```yaml
+- name: Create short-lived Hawk source token
+  id: hawk-source-token
+  uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
+  with:
+    app-id: ${{ vars.HAWK_APP_ID }}
+    private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
+    owner: Cybrense-IT-Services
+    repositories: Hawk
+    permission-contents: read
+
+- name: Checkout reviewed Hawk Action
+  uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+  with:
+    repository: Cybrense-IT-Services/Hawk
+    ref: 56950c47a7180a9fcf1bf37aa1613d5f4d78fa81
+    token: ${{ steps.hawk-source-token.outputs.token }}
+    path: .hawk-action
+    persist-credentials: false
+
 - name: Process trusted Hawk event
-  uses: Cybrense-IT-Services/Hawk@56950c47a7180a9fcf1bf37aa1613d5f4d78fa81
+  uses: ./.hawk-action
   with:
     allowed-organizations: Cybrense-IT-Services
     app-id: ${{ vars.HAWK_APP_ID }}
@@ -41,14 +62,15 @@ commit SHA:
 ```
 
 Do not replace the SHA with `main`, a floating major tag, or an unreviewed
-branch. The Action does not check out or execute pull-request code. It reads
-the GitHub event, obtains a short-lived repository-scoped installation token,
-and processes only trusted `/hawk` commands and supported dependency pull
-requests.
+branch. The workflow checks out Hawk itself, never pull-request code. The
+Action reads the GitHub event, obtains a short-lived repository-scoped
+installation token, and processes only trusted `/hawk` commands and supported
+dependency pull requests.
 
 ## Repository access
 
-Private Hawk repositories must enable organization access for Actions. External
+The Hawk GitHub App must have read access to the private Hawk control repository
+so public target repositories can bootstrap the pinned local Action. External
 organizations should use their own Hawk fork and GitHub App so credentials,
 policies, audit records, and repositories remain tenant-owned.
 
