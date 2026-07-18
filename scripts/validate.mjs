@@ -678,6 +678,11 @@ requireText(
   "OpenSSF Scorecard analysis must be enabled"
 );
 requireText(
+  ".github/workflows/scorecard.yml",
+  "if: ${{ !github.event.repository.private }}",
+  "private repositories must preserve Scorecard SARIF without attempting unavailable code-scanning uploads"
+);
+requireText(
   ".github/workflows/impact.yml",
   "node scripts/impact-report.mjs",
   "cross-repository impact must use the tested impact analyzer"
