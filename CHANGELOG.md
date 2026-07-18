@@ -4,6 +4,14 @@ All notable Hawk changes are documented here.
 
 ## Unreleased
 
+## [1.7.1](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.7.0...v1.7.1) (2026-07-18)
+
+
+### Bug Fixes
+
+* infer remediation targets from manifest diffs ([#46](https://github.com/Cybrense-IT-Services/Hawk/issues/46)) ([78b807b](https://github.com/Cybrense-IT-Services/Hawk/commit/78b807b074257b8993503b16a57c30ddd1e6af42))
+* keep repository onboarding pinned to current Hawk ([#44](https://github.com/Cybrense-IT-Services/Hawk/issues/44)) ([3ca3f34](https://github.com/Cybrense-IT-Services/Hawk/commit/3ca3f34339e28936934b3256d8e4f5fd1f2a5a04))
+
 ## [1.7.0](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.6.2...v1.7.0) (2026-07-18)
 
 
