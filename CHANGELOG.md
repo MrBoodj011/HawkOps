@@ -4,12 +4,17 @@ All notable Hawk changes are documented here.
 
 ## Unreleased
 
-### Fixed
+## [1.6.2](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.6.1...v1.6.2) (2026-07-18)
 
-- Bootstrap the private Hawk Action with a short-lived installation token so
-  real-time commands work in both public and private target repositories.
-- Use the current GitHub App client ID in generated real-time workflows while
-  preserving the legacy App ID input for existing Hawk integrations.
+
+### Bug Fixes
+
+* bootstrap Hawk in public repositories ([69a3e07](https://github.com/Cybrense-IT-Services/Hawk/commit/69a3e07ac62a3933cdcc0174f6021252dcb606dd))
+* pin client ID realtime bootstrap ([da1617b](https://github.com/Cybrense-IT-Services/Hawk/commit/da1617b8858ca257e6e5e8ca9ec11fcf581c3767))
+* pin public repository bootstrap ([80096f8](https://github.com/Cybrense-IT-Services/Hawk/commit/80096f850bce98c2702753a10c48336df38e076a))
+* support Hawk in public repositories ([899ce69](https://github.com/Cybrense-IT-Services/Hawk/commit/899ce696e8dbac16f6119c9f7ad2b68703866a63))
+* use GitHub App client ID in realtime workflows ([8a405d5](https://github.com/Cybrense-IT-Services/Hawk/commit/8a405d5d332b65bb58543705e47220459808e4a3))
+* use GitHub App client ID in realtime workflows ([b286310](https://github.com/Cybrense-IT-Services/Hawk/commit/b286310af031577c31f5d3e4fd662439b3ed9566))
 
 ## [1.6.1](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.6.0...v1.6.1) (2026-07-18)
 
