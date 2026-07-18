@@ -163,6 +163,21 @@ Rotate the webhook secret independently from the GitHub App private key.
 GitHub signs every delivery with HMAC SHA-256; unsigned or invalid payloads
 receive HTTP 401 and are never processed.
 
+The service journals accepted deliveries in
+`/var/lib/cybrense-hawk`. Records are tenant-scoped, AES-256-GCM encrypted,
+HMAC authenticated, written atomically, and keyed by GitHub delivery ID.
+Pending deliveries use bounded exponential backoff. Repeated failures enter a
+dead-letter state instead of being discarded. The health response reports
+pending, completed, dead-lettered, duplicate, replayed, and failed delivery
+counts. Keep `/etc/cybrense-hawk/journal.key` readable only by the service
+account and back up the state directory and key together.
+
+Journal encryption keys are derived independently for every allowed
+organization. Completed receipts are retained for 30 days and dead-letter
+records for 90 days by default. Set `HAWK_COMPLETED_RETENTION_DAYS` and
+`HAWK_DEAD_LETTER_RETENTION_DAYS` in the protected service environment to
+change those periods. Hawk prunes expired state at startup and hourly.
+
 ## Credentials
 
 The workflow exchanges the GitHub App private key for a short-lived
@@ -249,6 +264,64 @@ The command verifies `compliance-manifest.sig` with
 `security/hawk-report-signing-public-key.pub`, checks every SHA-256 digest and
 size, and rejects missing or unsigned extra files. A missing or invalid
 signature fails the workflow before upload.
+
+## Supply-chain attestations
+
+The **Signed supply-chain provenance** workflow runs for releases or manually.
+It creates:
+
+- an SPDX SBOM;
+- OpenVEX statements;
+- an in-toto SLSA provenance statement; and
+- an Ed25519 DSSE envelope whose subjects cover the SBOM and VEX digests.
+
+The workflow verifies the envelope before uploading a 90-day artifact. Use the
+local CLI to verify a downloaded envelope:
+
+```bash
+hawk verify --envelope hawk-provenance.dsse.json \
+  --key security/hawk-report-signing-public-key.pub
+```
+
+## Security intelligence and impact
+
+The Hawk PR Check combines Dependabot, OSV, EPSS, CISA KEV, repository
+reachability traces, semantic API-surface diffs, SPDX licences, and OpenSSF
+Scorecard. Evidence schemas and trust boundaries are documented in
+[`INTELLIGENCE.md`](INTELLIGENCE.md).
+
+Run **Cross-repository impact** with a comma-separated package list before a
+high-blast-radius migration. It downloads visible organization SBOMs, ranks
+affected repositories, services, and images, and keeps inaccessible SBOMs in
+an explicit error list.
+
+The **OpenSSF Scorecard** workflow publishes SARIF findings to GitHub code
+scanning and retains the source result as an artifact.
+
+## Incident containment
+
+Run **Hawk incident containment** only through the protected `production`
+environment. It accepts a vulnerability, packages, repositories, and optional
+owners. It freezes matching updates, closes only trusted open Hawk/Renovate
+pull requests for those packages, notifies the repository dashboard, and
+uploads a 90-day audit. It never merges, rewrites history, or unfreezes a
+repository automatically.
+
+## Local CLI and plugins
+
+The local CLI works without GitHub credentials for offline evidence:
+
+```bash
+hawk scan --sbom sbom.spdx.json --offline
+hawk impact --input impact.json
+hawk research --input package-metadata.json
+hawk benchmark --input benchmark.json
+hawk incident --input incident.json
+```
+
+Online `hawk scan` queries OSV. Plugin development is documented in
+[`PLUGIN_SDK.md`](PLUGIN_SDK.md). Public benchmark rules are documented in
+[`BENCHMARK.md`](BENCHMARK.md).
 
 ## Guarded merge queue
 

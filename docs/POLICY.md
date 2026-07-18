@@ -8,11 +8,23 @@ Hawk rejects unknown fields instead of silently ignoring them.
 
 ```json
 {
+  "approvedRegistries": [
+    "https://registry.npmjs.org"
+  ],
   "dashboardRequired": true,
+  "deniedPackages": [
+    "unmaintained-package"
+  ],
+  "maintenanceWindows": [
+    "after 04:00 and before 07:00 on monday"
+  ],
+  "maximumRiskScore": 75,
   "profile": "balanced",
+  "reachabilityRequired": false,
   "reviewers": [
     "maintainer"
   ],
+  "scorecardMinimum": 6,
   "securityReviewers": [
     "team:security"
   ]
@@ -29,6 +41,26 @@ Hawk limits each reviewer list to ten entries.
 | `strict` | 14 days | Block | AGPL 3, BUSL 1.1, SSPL 1.0 |
 | `balanced` | 3 days | Warn | BUSL 1.1, SSPL 1.0 |
 | `fast` | 1 day | Allow | SSPL 1.0 |
+
+## Repository fields
+
+| Field | Purpose |
+| --- | --- |
+| `profile` | Selects `strict`, `balanced`, or `fast` defaults |
+| `dashboardRequired` | Reports a missing Dependency Dashboard when true |
+| `reviewers` | Routes normal updates to users or `team:<slug>` |
+| `securityReviewers` | Routes major updates to security reviewers |
+| `approvedRegistries` | Restricts Renovate registry URLs to reviewed HTTPS endpoints |
+| `deniedPackages` | Prevents matching packages from receiving update branches |
+| `maintenanceWindows` | Applies reviewed Renovate schedules to this repository |
+| `maximumRiskScore` | Blocks a Hawk PR verdict above this 0-100 score |
+| `reachabilityRequired` | Requires useful reachability evidence for elevated vulnerability risk |
+| `scorecardMinimum` | Blocks an available OpenSSF Scorecard below this 0-10 score |
+| `incidentMode` | Freezes policy approval while incident containment is active |
+
+The profile supplies defaults for maximum risk, reachability, Scorecard, release
+age, and licence handling. A repository can tighten those controls without
+weakening global branch protection, checks, or review requirements.
 
 All profiles keep major updates behind explicit approval. Global automerge
 remains disabled. The guarded merge queue still requires a low-risk label,
@@ -55,3 +87,6 @@ continue normally, and the compliance report records the validation error.
 The onboarding pull request installs the `balanced` profile, a three-wave
 canary, SPDX SBOM generation, and the license gate. A repository can switch
 profiles later through a reviewed pull request.
+
+Security evidence contracts are documented in
+[`INTELLIGENCE.md`](INTELLIGENCE.md).

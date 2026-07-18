@@ -143,6 +143,11 @@ permissions and repository scope. Then run **Hawk apply E2E** against a test
 Dependency Dashboard to verify signing, authorization, dispatch, and workflow
 completion.
 
+Enable the **OpenSSF Scorecard** workflow and confirm its SARIF upload is
+visible in GitHub code scanning. Run **Signed supply-chain provenance** and
+verify that the release artifact contains the SPDX SBOM, OpenVEX, in-toto
+statement, and DSSE envelope.
+
 The first successful apply run creates the central **Cybrense Organization
 Dependency Health** issue in the bot repository. Confirm that it lists every
 expected active repository and that the workflow includes a downloadable
@@ -155,6 +160,12 @@ canary required on `renovate/**` branches. It also adds
 `.github/hawk-policy.json`, generates an SPDX SBOM for npm projects, enforces
 the selected license profile, and promotes updates through sandbox, staging,
 and production-review gates.
+
+Repositories that require call-level vulnerability prioritization should
+generate `.github/hawk-reachability.json`. Repositories that require semantic
+compatibility checks should generate `.github/hawk-api-surface.json` on both
+the base and pull request revisions. See
+[`INTELLIGENCE.md`](INTELLIGENCE.md) for schemas and trust requirements.
 
 ## 6. Optional Slack summary
 

@@ -1,0 +1,53 @@
+name: Cross-repository impact
+
+on:
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: Comma-separated package names
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout Hawk
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "20"
+
+      - name: Create organization-scoped App token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.HAWK_CLIENT_ID || vars.CYBRENSE_MAINTAINER_CLIENT_ID }}
+          private-key: ${{ secrets.HAWK_PRIVATE_KEY || secrets.CYBRENSE_MAINTAINER_PRIVATE_KEY }}
+          owner: Cybrense-IT-Services
+          permission-contents: read
+          permission-metadata: read
+
+      - name: Build impact graph
+        env:
+          HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          HAWK_CHANGED_PACKAGES: ${{ inputs.packages }}
+          HAWK_ORGANIZATION: Cybrense-IT-Services
+        run: node scripts/impact-report.mjs
+
+      - name: Upload impact evidence
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: hawk-cross-repository-impact
+          path: reports/impact/
+          if-no-files-found: error
+          retention-days: 30

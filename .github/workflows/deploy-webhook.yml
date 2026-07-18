@@ -59,6 +59,10 @@ jobs:
             printf 'HAWK_ALLOWED_ORGANIZATIONS=Cybrense-IT-Services\n'
             printf 'HAWK_WEBHOOK_HOST=127.0.0.1\n'
             printf 'HAWK_WEBHOOK_PORT=8790\n'
+            printf 'HAWK_STATE_DIRECTORY=/var/lib/cybrense-hawk\n'
+            printf 'HAWK_JOURNAL_KEY_PATH=/etc/cybrense-hawk/journal.key\n'
+            printf 'HAWK_COMPLETED_RETENTION_DAYS=30\n'
+            printf 'HAWK_DEAD_LETTER_RETENTION_DAYS=90\n'
             printf 'HAWK_GLOBAL_KILL_SWITCH=%s\n' \
               "${{ vars.HAWK_KILL_SWITCH || 'false' }}"
           } > "$RUNNER_TEMP/hawk-payload/secrets/webhook.env"

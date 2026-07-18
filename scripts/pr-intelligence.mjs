@@ -7,6 +7,13 @@ import {
   classifyVulnerabilityPriority,
   evaluateLicensePolicy
 } from "./supply-chain.mjs";
+import {
+  buildGitHubAnnotations,
+  calculateExploitRisk,
+  detectSemanticBreakingChanges,
+  enrichVulnerabilityFindings,
+  normalizeScorecard
+} from "./advanced-intelligence.mjs";
 
 export const prCommentMarker = "<!-- hawk-pr-intelligence:v1 -->";
 
@@ -34,7 +41,7 @@ function intelligencePullText(pull = {}) {
   return [pull.title, pull.body, ...labels(pull)].filter(Boolean).join("\n");
 }
 
-function changedPackageNames(pull = {}) {
+export function changedPackageNames(pull = {}) {
   const values = new Set();
   const title = String(pull.title || "");
   for (const match of title.matchAll(
@@ -67,10 +74,16 @@ function clamp(value) {
 
 export function assessPullRequest({
   alerts = [],
+  epss = {},
   files = [],
+  knownExploited = [],
   licensePolicy = { denied: [], unknown: "warn" },
   pull = {},
-  sbom = {}
+  reachabilityEvidence = {},
+  sbom = {},
+  scorecard = null,
+  securityPolicy = {},
+  semanticDiff = {}
 }) {
   const text = intelligencePullText(pull);
   const type = updateType(text);
@@ -78,17 +91,50 @@ export function assessPullRequest({
   const graph = summarizeSpdxGraph(sbom);
   const tests = buildTestPlan(files);
   const license = evaluateLicensePolicy(sbom.packages || [], licensePolicy);
-  const vulnerabilities = relevantAlerts(alerts, packages).map((alert) => ({
-    alert,
-    priority: classifyVulnerabilityPriority(alert)
-  }));
+  const vulnerabilities = enrichVulnerabilityFindings({
+    alerts: relevantAlerts(alerts, packages),
+    epss,
+    graph,
+    knownExploited,
+    reachabilityEvidence
+  }).map((finding) => {
+    const priority = classifyVulnerabilityPriority(finding.alert);
+    return {
+      ...finding,
+      exploitRisk: calculateExploitRisk({
+        baseScore: priority.score,
+        epss: finding.epss?.probability,
+        knownExploited: finding.alert.cisaKev,
+        reachability: finding.reachability
+      }),
+      priority
+    };
+  });
   const highestVulnerability = vulnerabilities.reduce(
-    (highest, item) => Math.max(highest, item.priority.score),
+    (highest, item) => Math.max(highest, item.exploitRisk),
     0
   );
+  const semantic = detectSemanticBreakingChanges(semanticDiff);
+  const evidenceChanges = files
+    .map((file) => file.filename || file)
+    .filter((fileName) =>
+      /^\.github\/hawk-(?:api-surface|reachability|scorecard|security-evidence)\.json$/i.test(
+        String(fileName)
+      )
+    );
+  const scorecardResult =
+    scorecard && Object.keys(scorecard).length
+      ? normalizeScorecard(scorecard)
+      : {
+          checks: [],
+          highRiskChecks: [],
+          score: null,
+          status: "unavailable"
+        };
   const breaking =
     type === "major" ||
-    /\b(?:breaking changes?|migration required|incompatible)\b/i.test(text);
+    /\b(?:breaking changes?|migration required|incompatible)\b/i.test(text) ||
+    semantic.breaking.length > 0;
   const explicitScore = labels(pull)
     .map((label) => Number(label.match(/^risk-score:(\d{1,3})$/i)?.[1]))
     .filter(Number.isFinite);
@@ -110,14 +156,53 @@ export function assessPullRequest({
   if (highestVulnerability) {
     riskScore = Math.max(riskScore, highestVulnerability);
   }
+  if (scorecardResult.score !== null && scorecardResult.score < 5) {
+    riskScore = Math.max(riskScore, 75);
+  } else if (scorecardResult.score !== null && scorecardResult.score < 7) {
+    riskScore = Math.max(riskScore, 55);
+  }
   if (!tests.supported) {
     riskScore = Math.max(riskScore, 60);
   }
+  if (evidenceChanges.length) {
+    riskScore = Math.max(riskScore, 70);
+  }
   riskScore = clamp(riskScore);
+  const deniedPackages = new Set(
+    (securityPolicy.deniedPackages || []).map(String).map((entry) =>
+      entry.toLowerCase()
+    )
+  );
+  const blockedPackages = packages.filter((packageName) =>
+    deniedPackages.has(packageName.toLowerCase())
+  );
+  const reachabilityMissing =
+    securityPolicy.reachabilityRequired === true &&
+    vulnerabilities.some((finding) =>
+      ["unknown", "possible"].includes(finding.reachability.status)
+    );
+  const scorecardBlocked =
+    Number.isFinite(Number(securityPolicy.scorecardMinimum)) &&
+    analysisScorecardAvailable(scorecardResult) &&
+    scorecardResult.score < Number(securityPolicy.scorecardMinimum);
+  const maximumRiskScore = Number.isFinite(
+    Number(securityPolicy.maximumRiskScore)
+  )
+    ? Number(securityPolicy.maximumRiskScore)
+    : 100;
+  const policyBlocked =
+    securityPolicy.incidentMode === true ||
+    blockedPackages.length > 0 ||
+    riskScore > maximumRiskScore ||
+    scorecardBlocked ||
+    (reachabilityMissing && riskScore >= 70);
   const verdict =
-    license.blocked.length || riskScore >= 90
+    license.blocked.length || riskScore >= 90 || policyBlocked
       ? "Blocked"
-      : riskScore >= 55 || breaking || license.violations.length
+      : riskScore >= 55 ||
+          breaking ||
+          license.violations.length ||
+          reachabilityMissing
         ? "Review"
         : "Safe";
   const level =
@@ -129,19 +214,108 @@ export function assessPullRequest({
           ? "moderate"
           : "low";
 
+  const findings = [
+    ...semantic.breaking.map((finding) => ({
+      message: `${finding.category} ${finding.name}: ${finding.change}`,
+      path:
+        finding.category === "database"
+          ? files.find((file) =>
+              /(?:migration|schema|prisma)/i.test(file.filename || file)
+            )?.filename
+          : undefined,
+      severity: "breaking",
+      title: "Semantic breaking change"
+    })),
+    ...vulnerabilities
+      .filter(
+        (finding) =>
+          finding.alert.cisaKev ||
+          finding.exploitRisk >= 70 ||
+          finding.reachability.status === "reachable"
+      )
+      .map((finding) => ({
+        message: [
+          `${finding.packageName || "dependency"} has exploit risk ${finding.exploitRisk}/100`,
+          `reachability: ${finding.reachability.status}`,
+          finding.cveIds.length ? `identifiers: ${finding.cveIds.join(", ")}` : ""
+        ]
+          .filter(Boolean)
+          .join("; "),
+        path: files.find((file) =>
+          /(?:package|lock|composer|requirements|pom|docker)/i.test(
+            file.filename || file
+          )
+        )?.filename,
+        severity: finding.exploitRisk >= 90 ? "breaking" : "warning",
+        title: "Reachable vulnerability"
+      })),
+    ...license.blocked.map((finding) => ({
+      blocked: true,
+      message: `${finding.package}: licence ${finding.license} is blocked by policy`,
+      path: files.find((file) =>
+        /(?:package|lock|composer|requirements|pom)/i.test(
+          file.filename || file
+        )
+      )?.filename,
+      title: "Blocked licence"
+    })),
+    ...scorecardResult.highRiskChecks.map((finding) => ({
+      message: `${finding.name}: ${finding.reason || `score ${finding.score}/10`}`,
+      severity: "warning",
+      title: "OpenSSF Scorecard weakness"
+    })),
+    ...blockedPackages.map((packageName) => ({
+      blocked: true,
+      message: `${packageName} is denied by repository policy`,
+      title: "Blocked dependency"
+    })),
+    ...evidenceChanges.map((fileName) => ({
+      message:
+        "Security evidence changed in this pull request and requires protected-workflow or maintainer review",
+      path: fileName,
+      severity: "warning",
+      title: "Security evidence changed"
+    })),
+    ...(riskScore > maximumRiskScore
+      ? [
+          {
+            blocked: true,
+            message: `Risk ${riskScore}/100 exceeds policy maximum ${maximumRiskScore}/100`,
+            title: "Risk policy exceeded"
+          }
+        ]
+      : [])
+  ];
+  const annotations = buildGitHubAnnotations({ files, findings });
+
   return {
+    annotations,
     breaking,
     ecosystems: tests.ecosystems,
+    findings,
     graph,
     license,
     packages,
+    policy: {
+      blockedPackages,
+      maximumRiskScore,
+      reachabilityMissing,
+      scorecardBlocked
+    },
+    evidenceChanges,
     riskLevel: level,
     riskScore,
+    scorecard: scorecardResult,
+    semantic,
     tests,
     updateType: type,
     verdict,
     vulnerabilities
   };
+}
+
+function analysisScorecardAvailable(scorecard) {
+  return scorecard.score !== null;
 }
 
 function verdictIcon(verdict) {
@@ -190,8 +364,12 @@ export function renderPullRequestComment({
       `${inlineCode(violation.package)} - ${escapeMarkdownText(violation.license)} (${escapeMarkdownText(violation.action)})`
   );
   const vulnerabilityRows = analysis.vulnerabilities.map(
-    ({ alert, priority }) =>
-      `${inlineCode(alert.dependency?.package?.name || alert.security_vulnerability?.package?.name || "unknown")} - ${escapeMarkdownText(priority.severity)}, score ${priority.score}/100`
+    ({ alert, cveIds, epss, exploitRisk, priority, reachability }) =>
+      `${inlineCode(alert.dependency?.package?.name || alert.security_vulnerability?.package?.name || "unknown")} - ${escapeMarkdownText(priority.severity)}, exploit risk ${exploitRisk}/100, reachability **${reachability.status}**${epss ? `, EPSS ${(epss.probability * 100).toFixed(1)}%` : ""}${cveIds.length ? `, ${cveIds.map(inlineCode).join(" ")}` : ""}`
+  );
+  const semanticRows = analysis.semantic.breaking.map(
+    (finding) =>
+      `${inlineCode(finding.category)} ${inlineCode(finding.name)} - ${escapeMarkdownText(finding.change)}`
   );
   const reviewers =
     analysis.verdict === "Safe"
@@ -213,7 +391,10 @@ export function renderPullRequestComment({
     `| Ecosystems | ${ecosystemSummary(analysis.ecosystems)} |`,
     `| Dependency graph | ${analysis.graph.direct.length} direct, ${analysis.graph.transitive.length} transitive, ${analysis.graph.unknown.length} unclassified |`,
     `| Licences | ${analysis.license.compliant ? "Policy compliant" : "Policy blocked"}; ${analysis.license.unknown} unknown |`,
-    `| Vulnerabilities | ${analysis.vulnerabilities.length} relevant visible alert(s) |`,
+    `| Vulnerabilities | ${analysis.vulnerabilities.length} relevant alert(s); reachability and exploit evidence included when available |`,
+    `| Semantic compatibility | ${analysis.semantic.breaking.length ? `${analysis.semantic.breaking.length} breaking signal(s)` : "No breaking surface change detected"} |`,
+    `| OpenSSF Scorecard | ${analysis.scorecard.score === null ? "Evidence unavailable" : `${analysis.scorecard.score}/10 (${analysis.scorecard.status})`} |`,
+    `| Policy gate | max risk ${analysis.policy.maximumRiskScore}/100; ${analysis.policy.blockedPackages.length ? `${analysis.policy.blockedPackages.length} blocked package(s)` : "package allowlist passed"} |`,
     "",
     "<details><summary><strong>Required tests</strong></summary>",
     "",
@@ -226,6 +407,8 @@ export function renderPullRequestComment({
     `**Licence findings**<br>${listOrNone(licenseViolations)}`,
     "",
     `**Security findings**<br>${listOrNone(vulnerabilityRows)}`,
+    "",
+    `**Semantic breaking changes**<br>${listOrNone(semanticRows)}`,
     "",
     "</details>",
     "",
@@ -252,12 +435,15 @@ export function buildCheckRun(analysis) {
     conclusion,
     name: "Hawk PR Check",
     output: {
+      annotations: analysis.annotations || [],
       summary: [
         `Verdict: ${analysis.verdict}`,
         `Risk: ${analysis.riskLevel} (${analysis.riskScore}/100)`,
         `Update type: ${analysis.updateType}`,
         `Licences blocked: ${analysis.license.blocked.length}`,
         `Relevant vulnerabilities: ${analysis.vulnerabilities.length}`,
+        `Semantic breaking signals: ${analysis.semantic.breaking.length}`,
+        `OpenSSF Scorecard: ${analysis.scorecard.score === null ? "unavailable" : `${analysis.scorecard.score}/10`}`,
         `Dependency graph: ${analysis.graph.direct.length} direct / ${analysis.graph.transitive.length} transitive`
       ].join("\n"),
       title: `${analysis.verdict}: dependency risk ${analysis.riskScore}/100`

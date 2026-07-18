@@ -39,11 +39,13 @@ export function bundleWebhookSources(
 }
 
 export async function buildWebhookBundle({
+  advancedIntelligencePath = "scripts/advanced-intelligence.mjs",
   auditPath = "scripts/audit-trail.mjs",
   dependencyGraphPath = "scripts/dependency-graph.mjs",
   dependencyPath = "scripts/dependency-intelligence.mjs",
   outputPath,
   prIntelligencePath = "scripts/pr-intelligence.mjs",
+  reliabilityPath = "scripts/reliability.mjs",
   repositoryInspectionPath = "scripts/repository-inspection.mjs",
   supplyPath = "scripts/supply-chain.mjs",
   webhookPath = "scripts/webhook.mjs"
@@ -58,7 +60,9 @@ export async function buildWebhookBundle({
     dependencyGraphSource,
     auditSource,
     prIntelligenceSource,
-    repositoryInspectionSource
+    repositoryInspectionSource,
+    advancedIntelligenceSource,
+    reliabilitySource
   ] = await Promise.all([
     fs.readFile(webhookPath, "utf8"),
     fs.readFile(dependencyPath, "utf8"),
@@ -66,7 +70,9 @@ export async function buildWebhookBundle({
     fs.readFile(dependencyGraphPath, "utf8"),
     fs.readFile(auditPath, "utf8"),
     fs.readFile(prIntelligencePath, "utf8"),
-    fs.readFile(repositoryInspectionPath, "utf8")
+    fs.readFile(repositoryInspectionPath, "utf8"),
+    fs.readFile(advancedIntelligencePath, "utf8"),
+    fs.readFile(reliabilityPath, "utf8")
   ]);
   const bundle = bundleWebhookSources(
     webhookSource,
@@ -75,6 +81,8 @@ export async function buildWebhookBundle({
     [
       dependencyGraphSource,
       auditSource,
+      advancedIntelligenceSource,
+      reliabilitySource,
       prIntelligenceSource,
       repositoryInspectionSource
     ]

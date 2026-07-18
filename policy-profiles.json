@@ -3,8 +3,11 @@
   "defaultProfile": "balanced",
   "profiles": {
     "strict": {
+      "maximumRiskScore": 60,
       "minimumReleaseAge": "14 days",
       "majorApproval": true,
+      "reachabilityRequired": true,
+      "scorecardMinimum": 8,
       "licensePolicy": {
         "denied": [
           "AGPL-3.0",
@@ -17,8 +20,11 @@
       }
     },
     "balanced": {
+      "maximumRiskScore": 75,
       "minimumReleaseAge": "3 days",
       "majorApproval": true,
+      "reachabilityRequired": false,
+      "scorecardMinimum": 6,
       "licensePolicy": {
         "denied": [
           "BUSL-1.1",
@@ -28,8 +34,11 @@
       }
     },
     "fast": {
+      "maximumRiskScore": 90,
       "minimumReleaseAge": "1 day",
       "majorApproval": true,
+      "reachabilityRequired": false,
+      "scorecardMinimum": 5,
       "licensePolicy": {
         "denied": [
           "SSPL-1.0"

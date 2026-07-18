@@ -5,6 +5,8 @@ umask 077
 
 app_dir="/opt/cybrense-hawk"
 config_dir="/etc/cybrense-hawk"
+journal_key="${config_dir}/journal.key"
+state_dir="/var/lib/cybrense-hawk"
 service_file="/etc/systemd/system/hawk-webhook.service"
 forced_installer="/usr/local/sbin/hawk-webhook-deploy"
 snippet_file="/etc/nginx/snippets/hawk-webhook.conf"
@@ -67,6 +69,12 @@ fi
 install -d -o root -g root -m 0755 "${app_dir}"
 install -d -o root -g root -m 0755 "${app_dir}/scripts"
 install -d -o root -g root -m 0755 "${config_dir}"
+install -d -o hawk-webhook -g hawk-webhook -m 0700 "${state_dir}"
+if [[ ! -s "${journal_key}" ]]; then
+  openssl rand -hex 32 > "${journal_key}"
+fi
+chown hawk-webhook:hawk-webhook "${journal_key}"
+chmod 0400 "${journal_key}"
 
 # Remove only the known files from the retired public dashboard deployment.
 for legacy_file in \
@@ -82,8 +90,7 @@ for legacy_file in \
 do
   rm -f "${legacy_file}"
 done
-rmdir "${app_dir}/site/assets" "${app_dir}/site" \
-  "/var/lib/cybrense-hawk" 2>/dev/null || true
+rmdir "${app_dir}/site/assets" "${app_dir}/site" 2>/dev/null || true
 
 install -o root -g root -m 0644 \
   "${temporary_directory}/scripts/webhook.mjs" \

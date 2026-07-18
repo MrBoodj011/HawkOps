@@ -108,3 +108,62 @@ test("PR intelligence escapes untrusted pull request Markdown", () => {
   assert.match(comment, /\]\(#\) using pull request metadata/);
   assert.doesNotMatch(comment, /\]\(javascript:/);
 });
+
+test("PR intelligence enforces risk, reachability, Scorecard, and package policy", () => {
+  const analysis = assessPullRequest({
+    alerts: [
+      {
+        dependency: { package: { name: "react" } },
+        security_advisory: {
+          identifiers: [{ type: "CVE", value: "CVE-2026-12345" }],
+          severity: "high"
+        }
+      }
+    ],
+    files: [{ filename: "package-lock.json" }],
+    pull: {
+      labels: [{ name: "risk-score:20" }],
+      title: "chore(deps): update dependency react to v20"
+    },
+    sbom,
+    scorecard: { score: 4 },
+    securityPolicy: {
+      deniedPackages: ["react"],
+      maximumRiskScore: 60,
+      reachabilityRequired: true,
+      scorecardMinimum: 7
+    }
+  });
+  assert.equal(analysis.verdict, "Blocked");
+  assert.deepEqual(analysis.policy.blockedPackages, ["react"]);
+  assert.equal(analysis.policy.reachabilityMissing, true);
+  assert.equal(analysis.policy.scorecardBlocked, true);
+});
+
+test("pull request evidence changes require review", () => {
+  const analysis = assessPullRequest({
+    files: [
+      {
+        filename: ".github/hawk-reachability.json",
+        patch: "@@ -1 +1 @@"
+      }
+    ],
+    pull: {
+      body: "patch",
+      labels: ["dependencies"],
+      title: "chore(deps): update dependency example to v1.0.1"
+    },
+    sbom: {
+      packages: []
+    }
+  });
+  assert.equal(analysis.verdict, "Review");
+  assert.equal(analysis.riskScore, 70);
+  assert.deepEqual(analysis.evidenceChanges, [
+    ".github/hawk-reachability.json"
+  ]);
+  assert.match(
+    analysis.findings.at(-1).message,
+    /requires protected-workflow or maintainer review/
+  );
+});

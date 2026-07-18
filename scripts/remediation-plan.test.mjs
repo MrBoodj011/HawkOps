@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  buildAutonomousRemediationPlan,
   buildRemediationReport,
   parseRemediationRequest,
   planRemediation,
@@ -66,4 +67,28 @@ test("planRemediation obtains registry versions and explains the fallback", asyn
   assert.equal(plan.available, true);
   assert.equal(plan.fallbackVersion, "18.3.2");
   assert.match(buildRemediationReport(plan, 7), /lower-risk fallback/);
+});
+
+test("autonomous remediation turns failure evidence into a guarded plan", () => {
+  const value = buildAutonomousRemediationPlan({
+    failedChecks: [
+      "ERESOLVE peer dependency conflict",
+      "Database migration validation failed"
+    ],
+    plan: {
+      available: true,
+      current: "18.3.0",
+      datasource: "npm",
+      fallbackVersion: "18.3.2",
+      packageName: "react"
+    },
+    repositoryFiles: ["package.json", "package-lock.json"]
+  });
+  assert.equal(value.executable, true);
+  assert.match(value.lockfileCommand, /--ignore-scripts/);
+  assert.deepEqual(value.evidence.failureSignals, [
+    "dependency-resolution",
+    "schema-migration"
+  ]);
+  assert.match(value.rollback, /18\.3\.0/);
 });

@@ -48,16 +48,33 @@ workflow verification.
 - `/hawk doctor`, `/hawk preview`, repository freeze, rollback-last, and
   secure global emergency controls.
 - RS256 signed, independently verifiable decision audit markers.
+- Dependabot and OSV vulnerability correlation with EPSS probability, CISA KEV
+  evidence, repository reachability traces, and explicit unknown states.
+- Semantic compatibility checks for generated API, database, type, Docker, and
+  environment surfaces.
+- OpenSSF Scorecard workflow and line-level GitHub check annotations.
+- SLSA v1 provenance, SPDX SBOM, OpenVEX, and Ed25519 DSSE verification.
+- Cross-repository SBOM impact ranking with explicit inspection errors.
+- Durable encrypted webhook journal, idempotency, retries, circuit breaking,
+  rate limiting, automatic replay, and dead-letter retention.
+- Per-organization encrypted tenant envelopes and strict organization
+  allowlists.
+- Policy-as-code for packages, registries, risk, reachability, Scorecard,
+  reviewers, maintenance windows, and incident freeze.
+- Local offline CLI, restricted Plugin SDK, package security research mode,
+  reproducible synthetic benchmark, and protected incident containment.
 
 ## Next improvements
 
 These improvements keep GitHub as the only operator interface and preserve
 Hawk's least-privileged design.
 
-- Third-party scanner plugins and external ticket integrations.
-- CISA KEV and EPSS enrichment through reviewed optional data providers.
-- Organization-specific policy profiles and delegated tenant administration.
-- Cross-organization delegated policy administration.
+- Language-native API-surface producers for additional ecosystems.
+- Independently maintained public benchmark corpora with redacted production
+  evidence.
+- Hardware-backed or keyless signing for attestations.
+- External ticket and SIEM plugins through reviewed capabilities.
+- Cross-organization delegated policy administration and retention controls.
 
 ## Delivery rules
 
