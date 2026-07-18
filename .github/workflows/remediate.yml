@@ -28,10 +28,12 @@ jobs:
   remediate:
     if: ${{ vars.HAWK_KILL_SWITCH != 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 35
     steps:
       - name: Checkout Hawk
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
 
       - name: Create repository-scoped GitHub App token
         id: app-token
@@ -41,10 +43,13 @@ jobs:
           private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
           owner: Cybrense-IT-Services
           repositories: ${{ inputs.repository_name }}
+          permission-actions: read
+          permission-checks: read
           permission-contents: write
           permission-issues: write
           permission-metadata: read
           permission-pull-requests: write
+          permission-statuses: read
 
       - name: Plan a stable lower-risk fallback
         id: plan
@@ -63,8 +68,104 @@ jobs:
           --method POST
           -f body="$(cat .reports/remediation-plan.md)"
 
-      - name: Rebase trusted dependency pull request when no fallback exists
-        if: ${{ steps.plan.outputs.available != 'true' }}
+      - name: Checkout the target base branch
+        if: ${{ steps.plan.outputs.autonomous_executable == 'true' }}
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          repository: ${{ inputs.repository }}
+          ref: ${{ steps.plan.outputs.base_ref }}
+          token: ${{ steps.app-token.outputs.token }}
+          path: target
+          persist-credentials: false
+
+      - name: Create an isolated remediation branch
+        if: ${{ steps.plan.outputs.autonomous_executable == 'true' }}
+        id: branch
+        shell: bash
+        working-directory: target
+        env:
+          HAWK_BRANCH_PREFIX: ${{ steps.plan.outputs.branch }}
+        run: |
+          set -euo pipefail
+          branch="${HAWK_BRANCH_PREFIX}-${GITHUB_RUN_ID}"
+          if [[ ! "$branch" =~ ^hawk/remediate-[A-Za-z0-9._-]+$ ]]; then
+            echo "Unsafe remediation branch name." >&2
+            exit 1
+          fi
+          git switch -c "$branch"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
+      - name: Execute guarded remediation and repository tests
+        if: ${{ steps.plan.outputs.autonomous_executable == 'true' }}
+        id: execute
+        continue-on-error: true
+        run: node scripts/remediation-executor.mjs
+        env:
+          HAWK_PLAN_PATH: ${{ github.workspace }}/.reports/remediation-plan.json
+          HAWK_TARGET_WORKSPACE: ${{ github.workspace }}/target
+
+      - name: Commit and push verified dependency files
+        if: >-
+          ${{ steps.plan.outputs.autonomous_executable == 'true' &&
+              steps.execute.outcome == 'success' }}
+        shell: bash
+        working-directory: target
+        env:
+          HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          HAWK_BOT_USER_ID: ${{ vars.HAWK_BOT_USER_ID }}
+        run: |
+          set -euo pipefail
+          git config user.name "Hawk"
+          git config user.email "${HAWK_BOT_USER_ID}+cybrense-hawk[bot]@users.noreply.github.com"
+          git add --all
+          git diff --cached --quiet && {
+            echo "The guarded remediation produced no dependency change." >&2
+            exit 1
+          }
+          git commit -m "fix(deps): apply Hawk lower-risk remediation"
+          auth="$(printf 'x-access-token:%s' "$HAWK_APP_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push --set-upstream origin HEAD
+
+      - name: Open a review-gated remediation pull request
+        if: >-
+          ${{ steps.plan.outputs.autonomous_executable == 'true' &&
+              steps.execute.outcome == 'success' }}
+        run: node scripts/remediation-publish.mjs
+        env:
+          HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          HAWK_BASE_REF: ${{ steps.plan.outputs.base_ref }}
+          HAWK_BRANCH: ${{ steps.branch.outputs.branch }}
+          HAWK_EXECUTION_REPORT: .reports/remediation-execution.md
+          HAWK_PACKAGE: ${{ steps.plan.outputs.package_name }}
+          HAWK_REPOSITORY: ${{ inputs.repository }}
+          HAWK_SOURCE_PULL: ${{ inputs.pull_number }}
+          HAWK_VERSION: ${{ steps.plan.outputs.fallback_version }}
+
+      - name: Publish guarded execution failure
+        if: >-
+          ${{ steps.plan.outputs.autonomous_executable == 'true' &&
+              steps.execute.outcome == 'failure' }}
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          report=".reports/remediation-execution.md"
+          if [[ -f "$report" ]]; then
+            body="$(cat "$report")"
+          else
+            body="## Hawk autonomous remediation failed
+
+          Execution stopped before a complete evidence report could be produced. Review the attached workflow logs and remediation plan."
+          fi
+          gh api \
+            "repos/${{ inputs.repository }}/issues/${{ inputs.pull_number }}/comments" \
+            --method POST \
+            -f body="$body"
+
+      - name: Refresh trusted dependency pull request when autonomous execution is unavailable
+        if: ${{ steps.plan.outputs.autonomous_executable != 'true' }}
         run: node scripts/pull-operations.mjs
         env:
           HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -72,7 +173,8 @@ jobs:
           HAWK_PULL_NUMBER: ${{ inputs.pull_number }}
           HAWK_REPOSITORY: ${{ inputs.repository }}
 
-      - name: Rerun targeted Hawk maintenance
+      - name: Rerun targeted Hawk maintenance through the reviewed adapter
+        if: ${{ steps.plan.outputs.autonomous_executable != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
@@ -88,9 +190,16 @@ jobs:
           -f remediation_datasource="${{ steps.plan.outputs.datasource }}"
 
       - name: Upload remediation evidence
+        if: ${{ always() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: hawk-remediation-${{ inputs.repository_name }}-${{ inputs.pull_number }}
-          path: .reports/remediation-plan.md
+          path: .reports/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Fail when guarded execution failed
+        if: >-
+          ${{ steps.plan.outputs.autonomous_executable == 'true' &&
+              steps.execute.outcome == 'failure' }}
+        run: exit 1

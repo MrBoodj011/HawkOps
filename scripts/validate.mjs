@@ -135,6 +135,10 @@ for (const file of [
   "scripts/reliability.test.mjs",
   "scripts/remediation-plan.mjs",
   "scripts/remediation-plan.test.mjs",
+  "scripts/remediation-executor.mjs",
+  "scripts/remediation-executor.test.mjs",
+  "scripts/remediation-publish.mjs",
+  "scripts/remediation-publish.test.mjs",
   "scripts/report.mjs",
   "scripts/report.test.mjs",
   "scripts/repository-settings.mjs",
@@ -627,6 +631,36 @@ requireText(
   ".github/workflows/remediate.yml",
   "node scripts/remediation-plan.mjs",
   "dependency remediation must plan a stable fallback before changing branches"
+);
+requireText(
+  ".github/workflows/remediate.yml",
+  "node scripts/remediation-executor.mjs",
+  "dependency remediation must use the guarded shell-free executor"
+);
+requireText(
+  ".github/workflows/remediate.yml",
+  "node scripts/remediation-publish.mjs",
+  "verified dependency changes must open a review-gated pull request"
+);
+requireText(
+  ".github/workflows/e2e-apply.yml",
+  "status,doctor,apply,retry",
+  "the command E2E must cover diagnostics and failure recovery"
+);
+requireText(
+  "scripts/remediation-executor.mjs",
+  "shell: false",
+  "remediation commands must not execute through a shell"
+);
+requireText(
+  "scripts/remediation-executor.mjs",
+  "Guarded remediation changed unexpected files",
+  "remediation must reject application source changes"
+);
+requireText(
+  "scripts/remediation-executor.mjs",
+  "changes outside the requested dependency",
+  "remediation must reject unrelated dependency manifest changes"
 );
 requireText(
   ".github/workflows/renovate.yml",

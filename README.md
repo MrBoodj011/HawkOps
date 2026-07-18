@@ -78,6 +78,7 @@ It is designed around four rules:
 | Pull request intelligence | Dependabot + OSV, EPSS, CISA KEV, reachability, semantic breaking changes, Scorecard, licences, and Safe/Review/Blocked verdict |
 | Tenant boundary | Explicit organization allowlist, scoped tokens, and tenant-derived encryption |
 | Event reliability | App-authored idempotency markers, bounded retries, rate limiting, circuit breaking, and workflow failure alerts |
+| Autonomous remediation | Failed-check evidence, stable fallback selection, shell-free npm/Composer adapters, isolated branches, repository tests, and review-gated PRs |
 | Release evidence | SPDX, OpenVEX, SLSA provenance, and verified Ed25519 DSSE envelope |
 | Installation audit | Permission and repository-scope validation |
 | GitHub event worker | Immediate repository events with a five-minute idempotent recovery poller |
@@ -188,13 +189,13 @@ flowchart LR
 | `incident.yml` | Manual with protected environment | Freeze affected packages and close trusted risky PRs | Explicit production approval |
 | `provenance.yml` | Release or manual | Produce SPDX, OpenVEX, SLSA, and DSSE evidence | Artifact only |
 | `merge-queue.yml` | Every 15 minutes or manual | Merge approved, green, low-risk updates | Guarded squash merge only |
-| `remediate.yml` | Trusted ChatOps dispatch | Select a stable lower-risk fallback, refresh the lockfile, and rerun targeted maintenance | Dependency PR only |
+| `remediate.yml` | Trusted ChatOps dispatch | Collect failed-check evidence, select a stable fallback, run a guarded npm/Composer adapter, and open a reviewed PR; other ecosystems use targeted Renovate fallback | Never auto-merges |
 | `rollback.yml` | Trusted ChatOps dispatch | Open a reviewed revert PR for a merged dependency update | Never auto-merges |
 | `chatops.yml` | Trusted issue comment | Dispatch approved operational workflows | Exact commands only |
 | `github-events.yml` | Every 5 minutes or manual | Process trusted dashboard commands and dependency pull requests | App-scoped writes only |
 | `secret-scan.yml` | Push, pull request, schedule, or manual | Scan verified committed secrets with an immutable scanner image | None |
 | `installation-audit.yml` | Daily or manual | Audit App installations and permissions | Report and alert |
-| `e2e-apply.yml` | Manual or scheduled | Verify the complete GitHub-native apply path | Test target only |
+| `e2e-apply.yml` | Manual | Verify status, doctor, apply, and retry through real GitHub dashboard comments and workflows | Test target only |
 | `release.yml` | Push to `main` | Maintain the release pull request and publish releases | Release PR or release |
 
 Concurrency controls prevent overlapping maintenance, onboarding, health, or
@@ -316,7 +317,7 @@ maintainer from an issue comment in this repository.
 | `/hawk snooze <package> <days>` | Pauses one package for 1 to 90 days with an auditable expiry |
 | `/hawk unsnooze <package>` | Removes the package pause for the next run |
 | `/hawk freeze` / `/hawk unfreeze` | Stops or resumes new dependency branches for that repository |
-| `/hawk remediate <PR>` on a repository dashboard | Selects a safe fallback when possible, refreshes dependency state, and reruns targeted maintenance |
+| `/hawk remediate <PR>` on a repository dashboard | Uses failed checks to select and test a lower-risk npm/Composer fallback in an isolated branch, then opens a review-gated PR; unsupported adapters stay on targeted Renovate |
 | `/hawk rollback <PR>` on a repository dashboard | Opens a guarded rollback PR for a merged Hawk update |
 | `/hawk rollback-last` | Finds the latest merged trusted dependency PR and opens the guarded rollback flow |
 | `/hawk help` | Lists the accepted commands |

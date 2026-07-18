@@ -52,7 +52,8 @@
     "verify-report": "node scripts/verify-report.mjs",
     "verify-audit": "node scripts/verify-audit.mjs",
     "repository-settings": "node scripts/repository-settings.mjs",
-    "poll-github": "node scripts/poll-github.mjs"
+    "poll-github": "node scripts/poll-github.mjs",
+    "remediation-executor": "node scripts/remediation-executor.mjs"
   },
   "engines": {
     "node": ">=20"
