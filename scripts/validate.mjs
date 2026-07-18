@@ -44,6 +44,7 @@ function requirePinnedAction(relativePath, action, message) {
 for (const file of [
   ".gitattributes",
   ".github/workflows/renovate.yml",
+  ".github/workflows/benchmark.yml",
   ".github/workflows/onboard.yml",
   ".github/workflows/health.yml",
   ".github/workflows/chatops.yml",
@@ -51,13 +52,18 @@ for (const file of [
   ".github/workflows/deploy-webhook.yml",
   ".github/workflows/e2e-apply.yml",
   ".github/workflows/failure-alerts.yml",
+  ".github/workflows/impact.yml",
+  ".github/workflows/incident.yml",
   ".github/workflows/validate.yml",
   ".github/workflows/installation-audit.yml",
   ".github/workflows/monitor.yml",
   ".github/workflows/merge-queue.yml",
+  ".github/workflows/migrate-dashboards.yml",
+  ".github/workflows/provenance.yml",
   ".github/workflows/release.yml",
   ".github/workflows/remediate.yml",
   ".github/workflows/rollback.yml",
+  ".github/workflows/scorecard.yml",
   ".github/workflows/weekly-digest.yml",
   ".github/repository-settings.json",
   ".release-please-manifest.json",
@@ -70,7 +76,10 @@ for (const file of [
   "deploy/install-webhook.sh",
   "deploy/nginx-hawk-webhook.conf",
   "docs/MIGRATION.md",
+  "docs/BENCHMARK.md",
+  "docs/INTELLIGENCE.md",
   "docs/OPERATIONS.md",
+  "docs/PLUGIN_SDK.md",
   "docs/POLICY.md",
   "docs/ROADMAP.md",
   "docs/SETUP.md",
@@ -80,6 +89,8 @@ for (const file of [
   "scripts/register-github-app.mjs",
   "scripts/alert.mjs",
   "scripts/alert.test.mjs",
+  "scripts/advanced-intelligence.mjs",
+  "scripts/advanced-intelligence.test.mjs",
   "scripts/audit-installations.mjs",
   "scripts/audit-installations.test.mjs",
   "scripts/audit-trail.mjs",
@@ -88,6 +99,8 @@ for (const file of [
   "scripts/chatops.test.mjs",
   "scripts/build-webhook-bundle.mjs",
   "scripts/build-webhook-bundle.test.mjs",
+  "scripts/benchmark-report.mjs",
+  "scripts/benchmark-report.test.mjs",
   "scripts/configure-webhook.mjs",
   "scripts/configure-webhook.test.mjs",
   "scripts/dependency-intelligence.mjs",
@@ -96,18 +109,30 @@ for (const file of [
   "scripts/dependency-graph.test.mjs",
   "scripts/e2e-apply.mjs",
   "scripts/e2e-apply.test.mjs",
+  "scripts/hawk-cli.mjs",
+  "scripts/hawk-cli.test.mjs",
+  "scripts/impact-report.mjs",
+  "scripts/impact-report.test.mjs",
+  "scripts/incident-response.mjs",
+  "scripts/incident-response.test.mjs",
   "scripts/migrate-dashboards.mjs",
   "scripts/migrate-dashboards.test.mjs",
   "scripts/merge-queue.mjs",
   "scripts/merge-queue.test.mjs",
   "scripts/onboard.mjs",
   "scripts/onboard.test.mjs",
+  "scripts/platform-controls.mjs",
+  "scripts/platform-controls.test.mjs",
   "scripts/policy-profiles.mjs",
   "scripts/policy-profiles.test.mjs",
   "scripts/pull-operations.mjs",
   "scripts/pull-operations.test.mjs",
   "scripts/pr-intelligence.mjs",
   "scripts/pr-intelligence.test.mjs",
+  "scripts/provenance.mjs",
+  "scripts/provenance.test.mjs",
+  "scripts/reliability.mjs",
+  "scripts/reliability.test.mjs",
   "scripts/remediation-plan.mjs",
   "scripts/remediation-plan.test.mjs",
   "scripts/report.mjs",
@@ -130,11 +155,28 @@ for (const file of [
   "scripts/verify-audit.test.mjs",
   "scripts/webhook.mjs",
   "scripts/webhook.test.mjs",
+  "sdk/index.mjs",
+  "examples/plugins/example-analyzer.mjs",
   "policy-profiles.json",
   "security/hawk-report-signing-public-key.pub",
   "release-please-config.json"
 ]) {
   requireFile(file);
+}
+
+for (const entry of fs.readdirSync(path.join(root, ".github/workflows"))) {
+  if (!/\.ya?ml$/i.test(entry)) {
+    continue;
+  }
+  const relativePath = `.github/workflows/${entry}`;
+  const value = fs.readFileSync(path.join(root, relativePath), "utf8");
+  for (const match of value.matchAll(/uses:\s*([^\s#]+)@([^\s#]+)/g)) {
+    if (!/^[0-9a-f]{40}$/i.test(match[2])) {
+      failures.push(
+        `${relativePath}: ${match[1]} must use an immutable 40-character SHA`
+      );
+    }
+  }
 }
 
 if (fs.existsSync(path.join(root, "site"))) {
@@ -572,6 +614,11 @@ requireText(
 );
 requireText(
   ".github/repository-settings.json",
+  '"ossf/scorecard-action@*"',
+  "repository policy must allow the reviewed OpenSSF Scorecard publisher"
+);
+requireText(
+  ".github/repository-settings.json",
   '"requiredConversationResolution": true',
   "repository policy must resolve review conversations before merge"
 );
@@ -609,6 +656,61 @@ requireText(
   "README.md",
   "docs/MIGRATION.md",
   "the project README must link to the Hawk migration guide"
+);
+requireText(
+  "README.md",
+  "docs/INTELLIGENCE.md",
+  "the project README must link to security intelligence contracts"
+);
+requireText(
+  "README.md",
+  "docs/PLUGIN_SDK.md",
+  "the project README must document the plugin SDK"
+);
+requireText(
+  ".github/workflows/provenance.yml",
+  "npm run provenance",
+  "release evidence must generate signed SLSA provenance and OpenVEX"
+);
+requireText(
+  ".github/workflows/scorecard.yml",
+  "ossf/scorecard-action@",
+  "OpenSSF Scorecard analysis must be enabled"
+);
+requireText(
+  ".github/workflows/impact.yml",
+  "node scripts/impact-report.mjs",
+  "cross-repository impact must use the tested impact analyzer"
+);
+requireText(
+  ".github/workflows/incident.yml",
+  "environment: production",
+  "incident containment must require the protected production environment"
+);
+requireText(
+  "scripts/webhook.mjs",
+  "fetchKnownExploitedCves",
+  "PR intelligence must enrich findings with CISA KEV evidence"
+);
+requireText(
+  "scripts/webhook.mjs",
+  "queryOsvPackages",
+  "PR intelligence must enrich changed packages with OSV evidence"
+);
+requireText(
+  "scripts/webhook.mjs",
+  "EncryptedDeliveryJournal",
+  "production webhooks must use durable encrypted delivery storage"
+);
+requireText(
+  "scripts/webhook.mjs",
+  "replayDeliveries",
+  "production webhooks must retry pending signed deliveries"
+);
+requireText(
+  "package.json",
+  '"hawk": "scripts/hawk-cli.mjs"',
+  "the local Hawk CLI must be exposed through the package manifest"
 );
 requireText(
   ".github/workflows/renovate.yml",

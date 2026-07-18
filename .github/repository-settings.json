@@ -4,7 +4,8 @@
     "githubOwnedAllowed": true,
     "patternsAllowed": [
       "renovatebot/github-action@*",
-      "googleapis/release-please-action@*"
+      "googleapis/release-please-action@*",
+      "ossf/scorecard-action@*"
     ],
     "shaPinningRequired": true,
     "verifiedAllowed": false

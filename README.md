@@ -73,8 +73,10 @@ It is designed around four rules:
 | Automated tests | Run by the pinned `Validate` workflow |
 | Runtime dependency audit | 0 known vulnerabilities |
 | Signed webhook commands | Apply, retry, cancel, status, explain, preview, doctor, snooze, freeze, remediate, and rollback |
-| Pull request intelligence | Risk, licences, vulnerabilities, breaking changes, dependency graph, tests, and Safe/Review/Blocked verdict |
-| Tenant boundary | Explicit organization allowlist |
+| Pull request intelligence | Dependabot + OSV, EPSS, CISA KEV, reachability, semantic breaking changes, Scorecard, licences, and Safe/Review/Blocked verdict |
+| Tenant boundary | Explicit organization allowlist, scoped tokens, and tenant-derived encryption |
+| Delivery reliability | Durable encrypted journal, idempotency, retry, replay, rate limiting, circuit breaking, and dead-letter retention |
+| Release evidence | SPDX, OpenVEX, SLSA provenance, and verified Ed25519 DSSE envelope |
 | Installation audit | Permission and repository-scope validation |
 | Production monitor | Every 15 minutes |
 | Report exports | HTML, Markdown, JSON, and CSV |
@@ -112,9 +114,9 @@ The GitHub issue and report artifacts include:
 | Repository discovery | Automatic coverage of active, non-fork organization repositories |
 | Update policy | Repository-scoped strict, balanced, or fast profiles with approval-gated majors |
 | Guarded merge queue | Low-risk updates only after canary/CI checks pass and a reviewer approves |
-| Security | Vulnerability prioritization, severity counts, remediation SLAs, and explicit unknown visibility |
+| Security | OSV/Dependabot correlation, EPSS, CISA KEV, reachability, semantic compatibility, remediation SLAs, and explicit unknown visibility |
 | Governance | Branch protection, CI, CODEOWNERS, security policy, license, contribution guide, and central policy checks |
-| Supply chain | Direct/transitive SPDX graph, immutable Action digests, multi-ecosystem canaries, enforceable license policy, and package reputation |
+| Supply chain | Direct/transitive SPDX graph, SLSA provenance, signed SBOM/VEX coverage, immutable Action digests, multi-ecosystem canaries, and package research |
 | Reporting | Daily health issue, weekly digest, signed compliance bundle, HTML, Markdown, JSON, CSV, and optional Slack alerts |
 | Onboarding | Bot-authored pull requests that connect repositories to the policy and install the secret-free canary |
 | ChatOps | Permission-checked apply, retry, cancel, status, explain, preview, doctor, snooze, freeze, remediation, and guarded rollback |
@@ -122,6 +124,7 @@ The GitHub issue and report artifacts include:
 | Authentication | Scoped, short-lived GitHub App installation tokens |
 | Operations | Installation audits, production monitoring, failure alerts, and signed end-to-end verification |
 | Releases | Automated version, changelog, tag, and release pull requests |
+| Extensibility | Offline CLI and capability-declared analyzer Plugin SDK for reviewed code |
 
 ## Architecture
 
@@ -173,10 +176,15 @@ flowchart LR
 | --- | --- | --- | --- |
 | `validate.yml` | Push and pull request | Validate policy, workflows, tests, and runtime dependencies | None |
 | `codeql.yml` | Push, pull request, and schedule | Analyze JavaScript when the repository plan supports CodeQL | Security results only |
+| `scorecard.yml` | Push, schedule, protection change, or manual | Publish OpenSSF Scorecard SARIF and evidence | Security results only |
+| `benchmark.yml` | Benchmark change or manual | Generate reproducible comparison metrics | Artifact only |
 | `onboard.yml` | Monday 03:47 UTC or manual | Open bot-authored policy onboarding pull requests | Dry run or explicit apply |
 | `renovate.yml` | Monday 04:17 UTC or manual | Discover repositories and maintain dependencies | Dry run or explicit apply |
 | `health.yml` | Daily 06:17 UTC or manual | Refresh organization health and governance intelligence | Central report issue only |
 | `weekly-digest.yml` | Monday 07:47 UTC or manual | Publish the weekly digest and signed compliance bundle | Weekly report issue only |
+| `impact.yml` | Manual | Rank cross-repository dependency blast radius from SBOMs | Artifact only |
+| `incident.yml` | Manual with protected environment | Freeze affected packages and close trusted risky PRs | Explicit production approval |
+| `provenance.yml` | Release or manual | Produce SPDX, OpenVEX, SLSA, and DSSE evidence | Artifact only |
 | `merge-queue.yml` | Every 15 minutes or manual | Merge approved, green, low-risk updates | Guarded squash merge only |
 | `remediate.yml` | Trusted ChatOps dispatch | Select a stable lower-risk fallback, refresh the lockfile, and rerun targeted maintenance | Dependency PR only |
 | `rollback.yml` | Trusted ChatOps dispatch | Open a reviewed revert PR for a merged dependency update | Never auto-merges |
@@ -342,6 +350,39 @@ profile before the pull request can become merge-queue eligible.
 
 See [docs/POLICY.md](docs/POLICY.md) for the schema and profile matrix.
 
+## Security intelligence
+
+The Hawk PR Check correlates Dependabot alerts with OSV, EPSS, CISA KEV,
+repository reachability traces, semantic API-surface diffs, SPDX policy, and
+OpenSSF Scorecard. Missing evidence remains `unknown`; a missing feed is never
+reported as a clean result.
+
+Repositories can generate protected evidence files for call-level
+reachability, API/database/type compatibility, and private exploit knowledge.
+The exact schemas, confidence rules, and trust boundaries are documented in
+[docs/INTELLIGENCE.md](docs/INTELLIGENCE.md).
+
+Use the **Cross-repository impact** workflow before a shared-package migration,
+and the protected **Hawk incident containment** workflow for an active
+dependency incident. Neither path auto-merges changes.
+
+## Local CLI and Plugin SDK
+
+Hawk can inspect portable evidence before a push:
+
+```bash
+hawk scan --sbom sbom.spdx.json --offline
+hawk impact --input impact.json
+hawk research --input package-metadata.json
+hawk verify --envelope hawk-provenance.dsse.json \
+  --key security/hawk-report-signing-public-key.pub
+```
+
+Online scans query OSV. The analyzer SDK supports reviewed community
+ecosystems through an explicit capability contract. Plugins execute in the
+Hawk process and must be trusted. Read [docs/PLUGIN_SDK.md](docs/PLUGIN_SDK.md) and the
+[public benchmark rules](docs/BENCHMARK.md).
+
 ## Reports and notifications
 
 Each health run stores the same audit in several formats:
@@ -505,10 +546,12 @@ Read [SECURITY.md](SECURITY.md) before reporting.
 ## Roadmap
 
 The current platform includes GitHub-only operations, multi-organization
-isolation, signed commands, package explain/snooze controls, isolated
-dependency canaries, weekly digests, signed compliance bundles, guarded merges,
-monitoring, and installation auditing. Planned work focuses on deeper package
-reputation, richer policy profiles, and external ticket routing.
+isolation, signed commands and attestations, reachability-aware vulnerability
+intelligence, semantic compatibility checks, cross-repository impact, durable
+delivery recovery, package research, incident containment, an offline CLI, and
+a restricted Plugin SDK. Planned work focuses on language-native evidence
+producers, independent benchmark datasets, hardware-backed signing, and
+reviewed external integrations.
 
 Only tested and live-verified capabilities are documented as available. See
 [docs/ROADMAP.md](docs/ROADMAP.md) for delivery rules and the complete roadmap.

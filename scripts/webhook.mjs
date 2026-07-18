@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import http from "node:http";
+import path from "node:path";
 import { pathToFileURL } from "node:url";
 import {
   buildDependencyExplanation,
@@ -19,6 +20,7 @@ import {
 import {
   assessPullRequest,
   buildCheckRun,
+  changedPackageNames,
   escapeMarkdownText,
   prCommentMarker,
   renderPullRequestComment
@@ -27,6 +29,22 @@ import {
   buildDoctorReport,
   buildPreviewReport
 } from "./repository-inspection.mjs";
+import {
+  extractCveIds,
+  fetchEpssScores,
+  fetchKnownExploitedCves,
+  mergeReachabilityEvidence,
+  mergeVulnerabilityAlerts,
+  osvFindingsToAlerts,
+  queryOsvPackages
+} from "./advanced-intelligence.mjs";
+import {
+  CircuitBreaker,
+  EncryptedDeliveryJournal,
+  TokenBucket,
+  replayDeliveries,
+  withRetry
+} from "./reliability.mjs";
 
 const apiVersion = "2022-11-28";
 const defaultOrganization = "Cybrense-IT-Services";
@@ -149,37 +167,65 @@ export function isTrustedApplyEvent(
 
 class GitHubClient {
   constructor(token, fetchImplementation = fetch) {
+    this.breaker = new CircuitBreaker();
     this.token = token;
     this.fetch = fetchImplementation;
+    this.rateLimiter = new TokenBucket({
+      capacity: 80,
+      refillPerSecond: 8
+    });
   }
 
   async request(endpoint, options = {}) {
-    const response = await this.fetch(`https://api.github.com${endpoint}`, {
-      ...options,
-      headers: {
-        Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${this.token}`,
-        "Content-Type": "application/json",
-        "User-Agent": "cybrense-hawk-webhook",
-        "X-GitHub-Api-Version": apiVersion,
-        ...options.headers
-      }
-    });
-    const text = await response.text();
-    if (response.status === 404 && options.allowNotFound) {
-      return null;
-    }
-    if (!response.ok) {
-      const error = new Error(
-        `${options.method || "GET"} ${endpoint}: ${response.status} ${text.slice(0, 300)}`
-      );
-      error.status = response.status;
-      throw error;
-    }
-    if (text) {
-      return JSON.parse(text);
-    }
-    return typeof response.json === "function" ? response.json() : null;
+    return this.breaker.execute(() =>
+      withRetry(
+        async () => {
+          if (!this.rateLimiter.take()) {
+            const error = new Error("Hawk GitHub API rate guard is active.");
+            error.status = 429;
+            throw error;
+          }
+          const response = await this.fetch(
+            `https://api.github.com${endpoint}`,
+            {
+              ...options,
+              headers: {
+                Accept: "application/vnd.github+json",
+                Authorization: `Bearer ${this.token}`,
+                "Content-Type": "application/json",
+                "User-Agent": "cybrense-hawk-webhook",
+                "X-GitHub-Api-Version": apiVersion,
+                ...options.headers
+              }
+            }
+          );
+          const text = await response.text();
+          if (response.status === 404 && options.allowNotFound) {
+            return null;
+          }
+          if (!response.ok) {
+            const error = new Error(
+              `${options.method || "GET"} ${endpoint}: ${response.status} ${text.slice(0, 300)}`
+            );
+            error.status = response.status;
+            throw error;
+          }
+          if (text) {
+            return JSON.parse(text);
+          }
+          return typeof response.json === "function"
+            ? response.json()
+            : null;
+        },
+        {
+          baseDelayMs: 250,
+          maximumAttempts: 4,
+          retryable: (error) =>
+            !error?.status ||
+            [408, 409, 429, 500, 502, 503, 504].includes(error.status)
+        }
+      )
+    );
   }
 
   async paginate(endpoint) {
@@ -338,6 +384,44 @@ function profileLicensePolicy(profile = "balanced") {
   return { denied: ["BUSL-1.1", "SSPL-1.0"], unknown: "warn" };
 }
 
+function profileSecurityPolicy(policy = {}) {
+  const defaults = {
+    strict: {
+      maximumRiskScore: 60,
+      reachabilityRequired: true,
+      scorecardMinimum: 8
+    },
+    balanced: {
+      maximumRiskScore: 75,
+      reachabilityRequired: false,
+      scorecardMinimum: 6
+    },
+    fast: {
+      maximumRiskScore: 90,
+      reachabilityRequired: false,
+      scorecardMinimum: 5
+    }
+  }[policy.profile] || {
+    maximumRiskScore: 75,
+    reachabilityRequired: false,
+    scorecardMinimum: 6
+  };
+  return {
+    deniedPackages: Array.isArray(policy.deniedPackages)
+      ? policy.deniedPackages
+      : [],
+    incidentMode: policy.incidentMode === true,
+    maximumRiskScore: Number.isFinite(Number(policy.maximumRiskScore))
+      ? Number(policy.maximumRiskScore)
+      : defaults.maximumRiskScore,
+    reachabilityRequired:
+      policy.reachabilityRequired ?? defaults.reachabilityRequired,
+    scorecardMinimum: Number.isFinite(Number(policy.scorecardMinimum))
+      ? Number(policy.scorecardMinimum)
+      : defaults.scorecardMinimum
+  };
+}
+
 async function repositoryPolicy(client, repository, ref) {
   const value = await safeRequest(
     client,
@@ -353,6 +437,55 @@ async function repositoryPolicy(client, repository, ref) {
     );
   } catch {
     return { profile: "strict" };
+  }
+}
+
+async function repositoryJson(
+  client,
+  repository,
+  filePath,
+  ref,
+  fallback = {}
+) {
+  const value = await safeRequest(
+    client,
+    `/repos/${encodeRepository(repository)}/contents/${filePath
+      .split("/")
+      .map(encodeURIComponent)
+      .join("/")}?ref=${encodeURIComponent(ref)}`,
+    null
+  );
+  if (!value?.content) {
+    return fallback;
+  }
+  try {
+    return JSON.parse(Buffer.from(value.content, "base64").toString("utf8"));
+  } catch {
+    return fallback;
+  }
+}
+
+async function openSsfScorecard(repository, fetchImplementation = fetch) {
+  try {
+    const response = await fetchImplementation(
+      `https://api.scorecard.dev/projects/github.com/${encodeRepository(
+        repository
+      )}`,
+      {
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "cybrense-hawk-scorecard"
+        },
+        signal: AbortSignal.timeout(4_000)
+      }
+    );
+    if (!response.ok) {
+      return {};
+    }
+    const text = await response.text();
+    return text ? JSON.parse(text) : {};
+  } catch {
+    return {};
   }
 }
 
@@ -519,22 +652,97 @@ export async function processPullRequestEvent({
     targetRepository: repository
   });
   const encoded = encodeRepository(repository);
-  const [files, sbom, alerts, policy] = await Promise.all([
+  const baseRef = payload.repository.default_branch || "main";
+  const headRef = pull.head.sha;
+  const [
+    files,
+    sbom,
+    alerts,
+    policy,
+    baseReachabilityEvidence,
+    headReachabilityEvidence,
+    scorecard,
+    semanticBefore,
+    semanticAfter,
+    securityEvidence
+  ] = await Promise.all([
     client.paginate(`/repos/${encoded}/pulls/${pull.number}/files`),
     repositorySbom(client, repository),
     safeRequest(client, `/repos/${encoded}/dependabot/alerts?state=open`, []),
-    repositoryPolicy(
+    repositoryPolicy(client, repository, baseRef),
+    repositoryJson(
       client,
       repository,
-      payload.repository.default_branch || "main"
+      ".github/hawk-reachability.json",
+      baseRef
+    ),
+    repositoryJson(
+      client,
+      repository,
+      ".github/hawk-reachability.json",
+      headRef
+    ),
+    repositoryJson(client, repository, ".github/hawk-scorecard.json", baseRef),
+    repositoryJson(
+      client,
+      repository,
+      ".github/hawk-api-surface.json",
+      baseRef
+    ),
+    repositoryJson(
+      client,
+      repository,
+      ".github/hawk-api-surface.json",
+      headRef
+    ),
+    repositoryJson(
+      client,
+      repository,
+      ".github/hawk-security-evidence.json",
+      headRef
     )
   ]);
+  const changedPackages = new Set(changedPackageNames(pull));
+  const changedSbomPackages = (sbom.packages || []).filter((entry) =>
+    changedPackages.has(String(entry.name || "").toLowerCase())
+  );
+  const [osvFindings, cisaKnownExploited] = await Promise.all([
+    queryOsvPackages(changedSbomPackages, fetchImplementation),
+    fetchKnownExploitedCves(fetchImplementation)
+  ]);
+  const vulnerabilityAlerts = mergeVulnerabilityAlerts(
+    osvFindingsToAlerts(osvFindings),
+    alerts
+  );
+  const epss = await fetchEpssScores(
+    vulnerabilityAlerts.flatMap((alert) => extractCveIds(alert)),
+    fetchImplementation
+  );
+  const scorecardEvidence = Object.keys(scorecard).length
+    ? scorecard
+    : await openSsfScorecard(repository, fetchImplementation);
+  const reachabilityEvidence = mergeReachabilityEvidence(
+    baseReachabilityEvidence,
+    headReachabilityEvidence
+  );
   const analysis = assessPullRequest({
-    alerts,
+    alerts: vulnerabilityAlerts,
+    epss,
     files,
+    knownExploited: [
+      ...cisaKnownExploited,
+      ...(securityEvidence.knownExploited || [])
+    ],
     licensePolicy: profileLicensePolicy(policy.profile),
     pull,
-    sbom
+    reachabilityEvidence,
+    sbom,
+    scorecard: scorecardEvidence,
+    securityPolicy: profileSecurityPolicy(policy),
+    semanticDiff: {
+      after: semanticAfter,
+      before: semanticBefore
+    }
   });
   const signedMarker = auditMarker({
     action: "pr-check",
@@ -963,18 +1171,33 @@ export function processWebhookApply(options) {
 
 function readBody(request, maximumBytes) {
   return new Promise((resolve, reject) => {
+    const declaredLength = Number(request.headers["content-length"]);
+    if (Number.isFinite(declaredLength) && declaredLength > maximumBytes) {
+      request.resume();
+      reject(new Error(`Request body exceeds ${maximumBytes} bytes.`));
+      return;
+    }
     const chunks = [];
     let length = 0;
+    let exceeded = false;
     request.on("data", (chunk) => {
+      if (exceeded) {
+        return;
+      }
       length += chunk.length;
       if (length > maximumBytes) {
+        exceeded = true;
+        chunks.length = 0;
         reject(new Error(`Request body exceeds ${maximumBytes} bytes.`));
-        request.destroy();
         return;
       }
       chunks.push(chunk);
     });
-    request.on("end", () => resolve(Buffer.concat(chunks)));
+    request.on("end", () => {
+      if (!exceeded) {
+        resolve(Buffer.concat(chunks));
+      }
+    });
     request.on("error", reject);
   });
 }
@@ -1003,6 +1226,7 @@ function sendJson(response, status, body) {
 export function createWebhookServer({
   allowedOrganizations = [defaultOrganization],
   appId,
+  deliveryJournal = null,
   fetchImplementation = fetch,
   globalKillSwitch = false,
   maintainerRepository = defaultMaintainerRepository,
@@ -1014,20 +1238,109 @@ export function createWebhookServer({
   const startedAt = Date.now();
   const metrics = {
     accepted: 0,
+    deadLettered: 0,
     deliveries: 0,
     duplicates: 0,
     ignored: 0,
     processingFailures: 0,
+    pruned: 0,
+    replayed: 0,
     signatureFailures: 0
   };
   let lastDeliveryAt = null;
 
-  return http.createServer(async (request, response) => {
+  const processDelivery = async ({ deliveryId, eventName, payload }) => {
+    const result =
+      eventName === "pull_request"
+        ? await processPullRequestEvent({
+            allowedOrganizations,
+            appId,
+            deliveryId,
+            fetchImplementation,
+            payload,
+            privateKey
+          })
+        : await processWebhookCommand({
+            allowedOrganizations,
+            appId,
+            deliveryId,
+            fetchImplementation,
+            globalKillSwitch,
+            maintainerRepository,
+            payload,
+            privateKey
+          });
+    console.log(
+      JSON.stringify({
+        deliveryId,
+        repository: payload.repository?.full_name,
+        result: result.status
+      })
+    );
+    return result;
+  };
+
+  const replayTimer = deliveryJournal
+    ? setInterval(async () => {
+        for (const tenant of allowedOrganizationSet) {
+          try {
+            const results = await replayDeliveries({
+              handler: processDelivery,
+              journal: deliveryJournal,
+              tenant
+            });
+            metrics.replayed += results.filter(
+              (result) => result.status === "completed"
+            ).length;
+            metrics.deadLettered += results.filter(
+              (result) => result.status === "dead-letter"
+            ).length;
+          } catch (error) {
+            console.error(
+              JSON.stringify({
+                error: error.message,
+                operation: "delivery-replay",
+                tenant
+              })
+            );
+          }
+        }
+      }, 15_000)
+    : null;
+  replayTimer?.unref();
+  const pruneTimer = deliveryJournal
+    ? setInterval(async () => {
+        for (const tenant of allowedOrganizationSet) {
+          try {
+            metrics.pruned += (await deliveryJournal.prune(tenant)).length;
+          } catch (error) {
+            console.error(
+              JSON.stringify({
+                error: error.message,
+                operation: "delivery-prune",
+                tenant
+              })
+            );
+          }
+        }
+      }, 60 * 60_000)
+    : null;
+  pruneTimer?.unref();
+
+  const server = http.createServer(async (request, response) => {
     const url = new URL(request.url || "/", "http://127.0.0.1");
     const requestPath = url.pathname;
     try {
       if (request.method === "GET" && requestPath === "/health") {
+        const journal = deliveryJournal
+          ? await Promise.all(
+              [...allowedOrganizationSet].map((tenant) =>
+                deliveryJournal.stats(tenant)
+              )
+            )
+          : [];
         sendJson(response, 200, {
+          journal,
           mode: "github-only",
           metrics,
           lastDeliveryAt,
@@ -1057,12 +1370,9 @@ export function createWebhookServer({
           sendJson(response, 401, { error: "invalid_signature" });
           return;
         }
-        const deliveryId = String(request.headers["x-github-delivery"] || "");
-        if (deliveryId && deliveries.has(deliveryId)) {
-          metrics.duplicates += 1;
-          sendJson(response, 202, { status: "duplicate_ignored" });
-          return;
-        }
+        const deliveryId =
+          String(request.headers["x-github-delivery"] || "") ||
+          `content-${crypto.createHash("sha256").update(body).digest("hex")}`;
         let payload;
         try {
           payload = JSON.parse(body.toString("utf8"));
@@ -1082,7 +1392,31 @@ export function createWebhookServer({
           sendJson(response, 202, { status: "event_ignored" });
           return;
         }
-        if (deliveryId) {
+        const tenant = String(
+          payload.repository?.owner?.login || "shared"
+        );
+        if (!allowedOrganizationSet.has(tenant)) {
+          metrics.ignored += 1;
+          sendJson(response, 202, { status: "organization_ignored" });
+          return;
+        }
+        if (deliveryJournal) {
+          const accepted = await deliveryJournal.accept({
+            deliveryId,
+            eventName,
+            payload,
+            tenant
+          });
+          if (!accepted.accepted) {
+            metrics.duplicates += 1;
+            sendJson(response, 202, { status: "duplicate_ignored" });
+            return;
+          }
+        } else if (deliveries.has(deliveryId)) {
+          metrics.duplicates += 1;
+          sendJson(response, 202, { status: "duplicate_ignored" });
+          return;
+        } else {
           deliveries.set(deliveryId, Date.now());
           for (const [id, timestamp] of deliveries) {
             if (Date.now() - timestamp > 3_600_000) {
@@ -1091,33 +1425,16 @@ export function createWebhookServer({
           }
         }
         try {
-          const result =
-            eventName === "pull_request"
-              ? await processPullRequestEvent({
-                  allowedOrganizations,
-                  appId,
-                  deliveryId,
-                  fetchImplementation,
-                  payload,
-                  privateKey
-                })
-              : await processWebhookCommand({
-                  allowedOrganizations,
-                  appId,
-                  deliveryId,
-                  fetchImplementation,
-                  globalKillSwitch,
-                  maintainerRepository,
-                  payload,
-                  privateKey
-                });
-          console.log(
-            JSON.stringify({
-              deliveryId,
-              repository: payload.repository?.full_name,
-              result: result.status
-            })
-          );
+          const result = await processDelivery({
+            deliveryId,
+            eventName,
+            payload
+          });
+          if (deliveryJournal) {
+            await deliveryJournal.complete(tenant, deliveryId, {
+              status: result.status
+            });
+          }
           if (result.status === "ignored") {
             metrics.ignored += 1;
           } else {
@@ -1126,7 +1443,18 @@ export function createWebhookServer({
           sendJson(response, 202, result);
         } catch (error) {
           metrics.processingFailures += 1;
-          if (deliveryId) {
+          let queued = false;
+          if (deliveryJournal) {
+            const failure = await deliveryJournal.fail(
+              tenant,
+              deliveryId,
+              error
+            );
+            queued = !failure.deadLettered;
+            if (failure.deadLettered) {
+              metrics.deadLettered += 1;
+            }
+          } else {
             deliveries.delete(deliveryId);
           }
           console.error(
@@ -1136,7 +1464,12 @@ export function createWebhookServer({
               repository: payload.repository?.full_name
             })
           );
-          sendJson(response, 500, { error: "webhook_processing_failed" });
+          sendJson(response, queued ? 202 : 500, {
+            error: queued
+              ? undefined
+              : "webhook_processing_failed",
+            status: queued ? "queued_for_retry" : undefined
+          });
         }
         return;
       }
@@ -1150,6 +1483,15 @@ export function createWebhookServer({
       }
     }
   });
+  server.on("close", () => {
+    if (replayTimer) {
+      clearInterval(replayTimer);
+    }
+    if (pruneTimer) {
+      clearInterval(pruneTimer);
+    }
+  });
+  return server;
 }
 
 export async function main() {
@@ -1171,9 +1513,34 @@ export async function main() {
     .filter(Boolean);
   const host = process.env.HAWK_WEBHOOK_HOST || "127.0.0.1";
   const port = Number(process.env.HAWK_WEBHOOK_PORT || 8790);
+  let deliveryJournal = null;
+  if (process.env.HAWK_STATE_DIRECTORY) {
+    const journalKey = process.env.HAWK_JOURNAL_KEY_PATH
+      ? (await fs.readFile(process.env.HAWK_JOURNAL_KEY_PATH, "utf8")).trim()
+      : process.env.HAWK_JOURNAL_KEY;
+    deliveryJournal = new EncryptedDeliveryJournal({
+      completedRetentionMs:
+        Number(process.env.HAWK_COMPLETED_RETENTION_DAYS || 30) *
+        24 *
+        60 *
+        60_000,
+      deadLetterRetentionMs:
+        Number(process.env.HAWK_DEAD_LETTER_RETENTION_DAYS || 90) *
+        24 *
+        60 *
+        60_000,
+      directory: process.env.HAWK_STATE_DIRECTORY,
+      key: journalKey
+    });
+    await deliveryJournal.initialize();
+    for (const tenant of allowedOrganizations) {
+      await deliveryJournal.prune(tenant);
+    }
+  }
   const server = createWebhookServer({
     allowedOrganizations,
     appId,
+    deliveryJournal,
     globalKillSwitch:
       String(process.env.HAWK_GLOBAL_KILL_SWITCH || "").toLowerCase() ===
       "true",

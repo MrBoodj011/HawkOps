@@ -1,0 +1,41 @@
+name: Public benchmark
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "benchmarks/**"
+      - "scripts/benchmark-report.mjs"
+      - "scripts/platform-controls.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Hawk
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "20"
+
+      - name: Calculate reproducible metrics
+        run: node scripts/benchmark-report.mjs
+
+      - name: Upload benchmark evidence
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: hawk-public-benchmark
+          path: reports/benchmark/
+          if-no-files-found: error
+          retention-days: 90

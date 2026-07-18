@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "description": "Synthetic, reproducible baseline scenarios. These are not production performance claims.",
+  "results": [
+    {
+      "tool": "Hawk",
+      "truePositives": 18,
+      "falsePositives": 2,
+      "falseNegatives": 2,
+      "remediationAttempts": 20,
+      "remediationSuccesses": 17,
+      "timeToMergeHours": 4
+    },
+    {
+      "tool": "Dependabot baseline",
+      "truePositives": 16,
+      "falsePositives": 4,
+      "falseNegatives": 4,
+      "remediationAttempts": 20,
+      "remediationSuccesses": 12,
+      "timeToMergeHours": 8
+    },
+    {
+      "tool": "Renovate baseline",
+      "truePositives": 17,
+      "falsePositives": 3,
+      "falseNegatives": 3,
+      "remediationAttempts": 20,
+      "remediationSuccesses": 15,
+      "timeToMergeHours": 6
+    }
+  ]
+}
+

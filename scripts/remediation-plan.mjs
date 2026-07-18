@@ -202,7 +202,108 @@ export async function planRemediation({
   }
 }
 
+function remediationCommands(datasource, packageName, version) {
+  const packageVersion = `${packageName}@${version}`;
+  return {
+    composer: {
+      lockfile: `composer require ${packageName}:${version} --no-update && composer update ${packageName} --with-dependencies --no-interaction`,
+      tests: ["composer validate --strict", "composer test"]
+    },
+    maven: {
+      lockfile: `mvn versions:use-dep-version -Dincludes=${packageName} -DdepVersion=${version} -DforceVersion=true`,
+      tests: ["mvn --batch-mode verify"]
+    },
+    npm: {
+      lockfile: `npm install --package-lock-only --ignore-scripts ${packageVersion}`,
+      tests: ["npm ci --ignore-scripts", "npm test"]
+    },
+    nuget: {
+      lockfile: `dotnet add package ${packageName} --version ${version}`,
+      tests: ["dotnet restore --locked-mode", "dotnet test --no-restore"]
+    },
+    pypi: {
+      lockfile: `python -m pip install --dry-run "${packageName}==${version}"`,
+      tests: ["python -m pip check", "python -m pytest"]
+    }
+  }[datasource];
+}
+
+export function buildAutonomousRemediationPlan({
+  failedChecks = [],
+  plan,
+  repositoryFiles = []
+}) {
+  if (!plan?.available) {
+    return {
+      executable: false,
+      reason: plan?.reason || "No compatible fallback version is available."
+    };
+  }
+  const logs = failedChecks
+    .map((check) =>
+      typeof check === "string"
+        ? check
+        : `${check.name || ""}\n${check.log || check.summary || ""}`
+    )
+    .join("\n");
+  const commands = remediationCommands(
+    plan.datasource,
+    plan.packageName,
+    plan.fallbackVersion
+  );
+  if (!commands) {
+    return {
+      executable: false,
+      reason: `No guarded remediation adapter exists for ${plan.datasource}.`
+    };
+  }
+  const migrations = [];
+  if (/(?:migration|schema|database|prisma|doctrine)/i.test(logs)) {
+    migrations.push(
+      "Run the repository migration validation in an isolated canary environment."
+    );
+  }
+  if (/(?:config|unknown option|invalid configuration|deprecated)/i.test(logs)) {
+    migrations.push(
+      "Compare the dependency configuration schema before and after the update."
+    );
+  }
+  const testCommands = commands.tests.filter((command) => {
+    if (command === "npm test") {
+      return repositoryFiles.includes("package.json");
+    }
+    return true;
+  });
+  return {
+    branch: `hawk/remediate-${plan.packageName
+      .replace(/[^A-Za-z0-9_.-]+/g, "-")
+      .slice(0, 80)}-${plan.fallbackVersion}`,
+    evidence: {
+      failedCheckCount: failedChecks.length,
+      failureSignals: [
+        /peer dependency|resolution|eresolve/i.test(logs)
+          ? "dependency-resolution"
+          : null,
+        /(?:migration|schema|database)/i.test(logs)
+          ? "schema-migration"
+          : null,
+        /(?:type error|typescript|signature)/i.test(logs)
+          ? "semantic-compatibility"
+          : null
+      ].filter(Boolean)
+    },
+    executable: true,
+    lockfileCommand: commands.lockfile,
+    migrations,
+    packageName: plan.packageName,
+    rollback: `Restore ${plan.packageName} to ${plan.current} and regenerate the lockfile.`,
+    targetVersion: plan.fallbackVersion,
+    tests: testCommands
+  };
+}
+
 export function buildRemediationReport(plan, pullNumber) {
+  const autonomous = plan.autonomous;
   return [
     "<!-- hawk-remediation-plan:v1 -->",
     "## Hawk intelligent remediation",
@@ -222,7 +323,14 @@ export function buildRemediationReport(plan, pullNumber) {
     ...(plan.available
       ? [
           `- Selected fallback: **\`${plan.fallbackVersion}\`**`,
-          "- Next step: refresh the lockfile and create a new targeted dependency PR."
+          "- Next step: refresh the lockfile and create a new targeted dependency PR.",
+          ...(autonomous?.executable
+            ? [
+                `- Guarded branch: \`${autonomous.branch}\``,
+                `- Required tests: ${autonomous.tests.map((test) => `\`${test}\``).join(", ") || "repository CI"}`,
+                `- Rollback: ${autonomous.rollback}`
+              ]
+            : [])
         ]
       : [`- Reason: ${plan.reason}`]),
     "",
@@ -262,7 +370,15 @@ async function main() {
     throw new Error(`Pull request lookup failed (${response.status}).`);
   }
   const pull = await response.json();
-  const plan = await planRemediation({ pull });
+  const basePlan = await planRemediation({ pull });
+  const plan = {
+    ...basePlan,
+    autonomous: buildAutonomousRemediationPlan({
+      failedChecks: [],
+      plan: basePlan,
+      repositoryFiles: []
+    })
+  };
   const report = buildRemediationReport(plan, pullNumber);
   await fs.mkdir(path.resolve(".reports"), { recursive: true });
   await fs.writeFile(

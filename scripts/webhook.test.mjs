@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
 
 import {
@@ -12,6 +15,7 @@ import {
   processWebhookApply,
   verifyWebhookSignature
 } from "./webhook.mjs";
+import { EncryptedDeliveryJournal } from "./reliability.mjs";
 
 function payload(overrides = {}) {
   return {
@@ -613,16 +617,165 @@ test("webhook server exposes health and no public dashboard routes", async () =>
     assert.equal(healthBody.status, "ok");
     assert.deepEqual(healthBody.metrics, {
       accepted: 0,
+      deadLettered: 0,
       deliveries: 0,
       duplicates: 0,
       ignored: 0,
       processingFailures: 0,
+      pruned: 0,
+      replayed: 0,
       signatureFailures: 0
     });
+    assert.deepEqual(healthBody.journal, []);
     assert.equal(healthBody.lastDeliveryAt, null);
     assert.equal(Number.isInteger(healthBody.uptimeSeconds), true);
     assert.equal(dashboard.status, 404);
     assert.equal(dashboardApi.status, 404);
+  } finally {
+    await new Promise((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve()))
+    );
+  }
+});
+
+test("webhook server returns a stable 413 for oversized deliveries", async () => {
+  const server = createWebhookServer({
+    allowedOrganizations: ["Cybrense-IT-Services"],
+    appId: "4323504",
+    privateKey: "unused",
+    webhookSecret: "webhook-secret"
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  try {
+    const response = await fetch(
+      `http://127.0.0.1:${port}/webhooks/github`,
+      {
+        body: "x".repeat(1_048_577),
+        headers: {
+          "Content-Type": "application/json",
+          "X-GitHub-Delivery": "oversized-delivery",
+          "X-GitHub-Event": "issue_comment"
+        },
+        method: "POST"
+      }
+    );
+    assert.equal(response.status, 413);
+    assert.match((await response.json()).error, /exceeds 1048576 bytes/);
+  } finally {
+    await new Promise((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve()))
+    );
+  }
+});
+
+test("webhook server persists completed deliveries and rejects durable duplicates", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "hawk-server-"));
+  const deliveryJournal = new EncryptedDeliveryJournal({
+    directory,
+    key: "integration-test-key"
+  });
+  await deliveryJournal.initialize();
+  const webhookSecret = "webhook-secret";
+  const server = createWebhookServer({
+    allowedOrganizations: ["Cybrense-IT-Services"],
+    appId: "4323504",
+    deliveryJournal,
+    privateKey: "unused",
+    webhookSecret
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  const body = JSON.stringify(
+    payload({
+      issue: {
+        labels: [],
+        number: 19,
+        state: "open",
+        title: "Regular issue"
+      }
+    })
+  );
+  const signature = `sha256=${crypto
+    .createHmac("sha256", webhookSecret)
+    .update(body)
+    .digest("hex")}`;
+  const deliver = () =>
+    fetch(`http://127.0.0.1:${port}/webhooks/github`, {
+      body,
+      headers: {
+        "Content-Type": "application/json",
+        "X-GitHub-Delivery": "durable-delivery-1",
+        "X-GitHub-Event": "issue_comment",
+        "X-Hub-Signature-256": signature
+      },
+      method: "POST"
+    });
+  try {
+    const first = await deliver();
+    const second = await deliver();
+    assert.equal((await first.json()).status, "ignored");
+    assert.equal((await second.json()).status, "duplicate_ignored");
+    assert.equal(
+      (await deliveryJournal.stats("Cybrense-IT-Services")).completed,
+      1
+    );
+  } finally {
+    await new Promise((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve()))
+    );
+  }
+});
+
+test("webhook server does not journal events from an unapproved organization", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "hawk-tenant-"));
+  const deliveryJournal = new EncryptedDeliveryJournal({
+    directory,
+    key: "tenant-test-key"
+  });
+  await deliveryJournal.initialize();
+  const webhookSecret = "webhook-secret";
+  const server = createWebhookServer({
+    allowedOrganizations: ["Cybrense-IT-Services"],
+    appId: "4323504",
+    deliveryJournal,
+    privateKey: "unused",
+    webhookSecret
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  const body = JSON.stringify(
+    payload({
+      repository: {
+        full_name: "Unapproved/example",
+        owner: { login: "Unapproved" }
+      }
+    })
+  );
+  const signature = `sha256=${crypto
+    .createHmac("sha256", webhookSecret)
+    .update(body)
+    .digest("hex")}`;
+  try {
+    const response = await fetch(
+      `http://127.0.0.1:${port}/webhooks/github`,
+      {
+        body,
+        headers: {
+          "Content-Type": "application/json",
+          "X-GitHub-Delivery": "unapproved-delivery",
+          "X-GitHub-Event": "issue_comment",
+          "X-Hub-Signature-256": signature
+        },
+        method: "POST"
+      }
+    );
+    assert.equal((await response.json()).status, "organization_ignored");
+    assert.equal(
+      (await deliveryJournal.stats("Unapproved")).completed,
+      0
+    );
+    assert.equal((await deliveryJournal.stats("Unapproved")).pending, 0);
   } finally {
     await new Promise((resolve, reject) =>
       server.close((error) => (error ? reject(error) : resolve()))
