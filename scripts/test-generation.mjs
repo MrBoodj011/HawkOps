@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { constants as fsConstants } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -290,6 +291,30 @@ async function ensureSafeDirectory(workspace, directory) {
   }
 }
 
+async function readSafeRegularFile(source) {
+  const noFollow = fsConstants.O_NOFOLLOW || 0;
+  let handle;
+  try {
+    handle = await fs.open(source.resolved, fsConstants.O_RDONLY | noFollow);
+    const stat = await handle.stat();
+    if (!stat.isFile()) {
+      throw new Error(
+        `Hawk refuses an unsafe characterization source: ${source.normalized}.`
+      );
+    }
+    return await handle.readFile("utf8");
+  } catch (error) {
+    if (["ELOOP", "EMLINK"].includes(error.code)) {
+      throw new Error(
+        `Hawk refuses a symbolic-link characterization source: ${source.normalized}.`
+      );
+    }
+    throw error;
+  } finally {
+    await handle?.close();
+  }
+}
+
 export async function generateCharacterizationTests({
   testGeneration,
   workspace
@@ -314,13 +339,7 @@ export async function generateCharacterizationTests({
       );
     }
     const destination = resolveInside(workspace, expectedTestFile);
-    const stat = await fs.lstat(source.resolved);
-    if (stat.isSymbolicLink() || !stat.isFile()) {
-      throw new Error(
-        `Hawk refuses an unsafe characterization source: ${source.normalized}.`
-      );
-    }
-    const content = await fs.readFile(source.resolved, "utf8");
+    const content = await readSafeRegularFile(source);
     const contracts = extractPublicContract(content);
     await fs.writeFile(
       destination.resolved,
