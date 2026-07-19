@@ -378,7 +378,7 @@ test("zero-day evidence escapes advisory and impact Markdown", async () => {
       call.method === "POST"
   );
   const commentBody = JSON.parse(comment.options.body).body;
-  assert.doesNotMatch(commentBody, /<script>/);
+  assert.doesNotMatch(commentBody, /<script\b/i);
   assert.match(commentBody, /Critical &#124; &lt;script&gt;/);
   assert.match(commentBody, /payments &#124; &lt;script&gt;/);
 });
