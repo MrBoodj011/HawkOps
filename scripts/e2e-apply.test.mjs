@@ -41,14 +41,28 @@ test("E2E scenario suite deduplicates and validates commands", () => {
 });
 
 test("E2E requires an unselected repository to remain inaccessible", async () => {
+  let deniedRequest;
   await assert.doesNotReject(() =>
-    assertRepositoryDenied("token", "ViperQB/private-repo", async () => ({
-      status: 404
-    }))
+    assertRepositoryDenied(
+      "token",
+      "ViperQB/public-repo",
+      async (token, endpoint, options) => {
+        deniedRequest = { endpoint, options, token };
+        return { status: 404 };
+      }
+    )
   );
+  assert.deepEqual(deniedRequest, {
+    endpoint: "/repos/ViperQB/public-repo/issues",
+    options: {
+      body: "{}",
+      method: "POST"
+    },
+    token: "token"
+  });
   await assert.rejects(
     () =>
-      assertRepositoryDenied("token", "ViperQB/private-repo", async () => ({
+      assertRepositoryDenied("token", "ViperQB/public-repo", async () => ({
         status: 200
       })),
     /Installation isolation failed/
