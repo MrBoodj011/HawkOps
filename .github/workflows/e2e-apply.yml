@@ -13,6 +13,10 @@ on:
         required: true
         default: Cybrense-IT-Services/CBS_WorkSpace
         type: string
+      denied_repository:
+        description: Optional unselected repository that the installation token must not access
+        required: false
+        type: string
       issue:
         description: Dependency Dashboard issue number
         required: true
@@ -53,6 +57,7 @@ jobs:
         run: node scripts/e2e-apply.mjs
         env:
           HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          HAWK_E2E_DENIED_REPOSITORY: ${{ inputs.denied_repository }}
           HAWK_E2E_ISSUE: ${{ inputs.issue }}
           HAWK_E2E_REPOSITORY: ${{ inputs.repository }}
           HAWK_E2E_SCENARIOS: ${{ inputs.scenarios }}

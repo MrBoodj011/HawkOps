@@ -50,8 +50,16 @@ export function buildPollDispatch(repository) {
   };
 }
 
-async function githubRequest(token, endpoint, options = {}) {
-  const response = await fetch(`https://api.github.com${endpoint}`, {
+function encodeRepository(repository) {
+  const parts = String(repository).split("/");
+  if (parts.length !== 2 || parts.some((part) => !part)) {
+    throw new Error(`Invalid GitHub repository: ${repository}.`);
+  }
+  return parts.map(encodeURIComponent).join("/");
+}
+
+async function githubResponse(token, endpoint, options = {}) {
+  return fetch(`https://api.github.com${endpoint}`, {
     ...options,
     headers: {
       Accept: "application/vnd.github+json",
@@ -62,6 +70,10 @@ async function githubRequest(token, endpoint, options = {}) {
       ...options.headers
     }
   });
+}
+
+async function githubRequest(token, endpoint, options = {}) {
+  const response = await githubResponse(token, endpoint, options);
   const text = await response.text();
   if (!response.ok) {
     throw new Error(
@@ -69,6 +81,20 @@ async function githubRequest(token, endpoint, options = {}) {
     );
   }
   return text ? JSON.parse(text) : null;
+}
+
+export async function assertRepositoryDenied(
+  token,
+  repository,
+  request = githubResponse
+) {
+  const endpoint = `/repos/${encodeRepository(repository)}`;
+  const response = await request(token, endpoint);
+  if (response.status !== 404) {
+    throw new Error(
+      `Installation isolation failed: ${repository} returned ${response.status}, expected 404.`
+    );
+  }
 }
 
 async function waitFor(check, description, timeoutMs = 600_000) {
@@ -88,6 +114,7 @@ export async function main() {
   const repository =
     process.env.HAWK_E2E_REPOSITORY ||
     "Cybrense-IT-Services/CBS_WorkSpace";
+  const deniedRepository = process.env.HAWK_E2E_DENIED_REPOSITORY?.trim();
   const token = process.env.HAWK_APP_TOKEN;
   const workflowToken = process.env.HAWK_WORKFLOW_TOKEN;
   const scenarios = parseScenarios(process.env.HAWK_E2E_SCENARIOS);
@@ -95,10 +122,14 @@ export async function main() {
     throw new Error("HAWK_APP_TOKEN and HAWK_WORKFLOW_TOKEN are required.");
   }
 
-  const encodedRepository = repository
-    .split("/")
-    .map(encodeURIComponent)
-    .join("/");
+  if (deniedRepository) {
+    await assertRepositoryDenied(token, deniedRepository);
+    console.log(
+      `Installation isolation passed: ${deniedRepository} is inaccessible.`
+    );
+  }
+
+  const encodedRepository = encodeRepository(repository);
   const issue = await githubRequest(
     token,
     `/repos/${encodedRepository}/issues/${issueNumber}`

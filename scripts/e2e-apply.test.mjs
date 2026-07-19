@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  assertRepositoryDenied,
   buildApplyComment,
   buildPollDispatch,
   buildScenarioComment,
@@ -37,4 +38,19 @@ test("E2E scenario suite deduplicates and validates commands", () => {
     body: "/hawk doctor"
   });
   assert.throws(() => parseScenarios("status,rollback"), /must contain/);
+});
+
+test("E2E requires an unselected repository to remain inaccessible", async () => {
+  await assert.doesNotReject(() =>
+    assertRepositoryDenied("token", "ViperQB/private-repo", async () => ({
+      status: 404
+    }))
+  );
+  await assert.rejects(
+    () =>
+      assertRepositoryDenied("token", "ViperQB/private-repo", async () => ({
+        status: 200
+      })),
+    /Installation isolation failed/
+  );
 });
