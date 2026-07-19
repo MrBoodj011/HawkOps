@@ -307,10 +307,6 @@ async function readSafeFile(target, maximumBytes = maximumFileBytes) {
   let handle;
   try {
     const realTarget = await resolveRealTarget(target);
-    const pathStat = await fs.lstat(realTarget);
-    if (pathStat.isSymbolicLink() || !pathStat.isFile()) {
-      throw new Error(`Unsafe migration file: ${target.normalized}.`);
-    }
     handle = await fs.open(realTarget, fsConstants.O_RDONLY | noFollow);
     const stat = await handle.stat();
     if (!stat.isFile() || stat.size > maximumBytes) {
@@ -332,10 +328,6 @@ async function writeSafeFile(target, content) {
   let handle;
   try {
     const realTarget = await resolveRealTarget(target);
-    const pathStat = await fs.lstat(realTarget);
-    if (pathStat.isSymbolicLink() || !pathStat.isFile()) {
-      throw new Error(`Unsafe migration destination: ${target.normalized}.`);
-    }
     handle = await fs.open(
       realTarget,
       fsConstants.O_RDWR | noFollow

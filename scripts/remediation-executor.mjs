@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { constants as fsConstants } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -255,18 +256,27 @@ function lockfileCommand(adapter, packageName) {
 }
 
 async function optionalJson(workspace, filename) {
+  let handle;
   try {
     const target = path.join(workspace, filename);
-    const stat = await fs.lstat(target);
-    if (stat.isSymbolicLink() || !stat.isFile()) {
+    const noFollow =
+      process.platform === "win32" ? 0 : fsConstants.O_NOFOLLOW || 0;
+    handle = await fs.open(target, fsConstants.O_RDONLY | noFollow);
+    const stat = await handle.stat();
+    if (!stat.isFile()) {
       throw new Error(`Migration verification refuses unsafe ${filename}.`);
     }
-    return JSON.parse(await fs.readFile(target, "utf8"));
+    return JSON.parse(await handle.readFile("utf8"));
   } catch (error) {
     if (error.code === "ENOENT") {
       return null;
     }
+    if (["ELOOP", "EMLINK"].includes(error.code)) {
+      throw new Error(`Migration verification refuses unsafe ${filename}.`);
+    }
     throw error;
+  } finally {
+    await handle?.close();
   }
 }
 
