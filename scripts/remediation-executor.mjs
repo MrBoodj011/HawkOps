@@ -3,6 +3,12 @@ import { constants as fsConstants } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import {
+  applyDeterministicRepairs,
+  buildToolRepairCommands,
+  isSafeRepairPath,
+  parseFailureDiagnostics
+} from "./remediation-repair.mjs";
 
 import { runFailureRepairLoop } from "./failure-repair.mjs";
 import {
@@ -180,7 +186,7 @@ function testCommands(adapter, manifest, generatedTests = []) {
         label: "clean dependency install",
         sanitizeEnvironment: true
       },
-      ...["check", "test", "build"]
+      ...["lint", "check", "test", "build"]
         .filter((name) => scripts[name])
         .map((name) => ({
           args: ["run", name],
@@ -457,13 +463,188 @@ async function assertMigrationSnapshots(workspace, snapshots) {
   }
 }
 
+async function changedLineStats(workspace, runner) {
+  const result = await runner(
+    "git",
+    ["diff", "--numstat", "--no-renames", "--", "."],
+    {
+      cwd: workspace,
+      timeoutMs: 30_000
+    }
+  );
+  return result.output
+    .split(/\r?\n/)
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => {
+      const [added, deleted, ...filenameParts] = entry.split("\t");
+      const filename = filenameParts.join("\t").replaceAll("\\", "/");
+      if (!/^\d+$/.test(added) || !/^\d+$/.test(deleted) || !filename) {
+        throw new Error(
+          `Hawk auto-fix refuses a binary or unreadable diff: ${entry}.`
+        );
+      }
+      return {
+        added: Number(added),
+        deleted: Number(deleted),
+        file: filename
+      };
+    });
+}
+
+function boundedLimit(value, fallback, minimum, maximum) {
+  const parsed = Number(value);
+  return Number.isInteger(parsed)
+    ? Math.min(maximum, Math.max(minimum, parsed))
+    : fallback;
+}
+
+function markdownInline(value) {
+  return String(value || "")
+    .split(/\r?\n/, 1)[0]
+    .replaceAll("\\", "\\\\")
+    .replaceAll("`", "'")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .slice(0, 500);
+}
+
+async function snapshotFiles(workspace, files) {
+  const snapshots = new Map();
+  for (const filename of files) {
+    if (!isSafeRepairPath(filename)) {
+      continue;
+    }
+    try {
+      snapshots.set(
+        filename,
+        await fs.readFile(path.join(workspace, filename), "utf8")
+      );
+    } catch {
+      // Missing files cannot be repaired by a diagnostic-directed tool.
+    }
+  }
+  return snapshots;
+}
+
+async function runTestWithAutoFix({
+  command,
+  commands,
+  manifest,
+  plan,
+  repairState,
+  runner,
+  workspace
+}) {
+  const settings = plan.autonomous.autoFix || {};
+  const maxAttempts = boundedLimit(settings.maxAttempts, 2, 0, 3);
+  const maxEdits = boundedLimit(settings.maxEdits, 32, 1, 64);
+  const maxFiles = boundedLimit(settings.maxFiles, 8, 1, 12);
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await runner(command.command, command.args, {
+        cwd: workspace,
+        sanitizeEnvironment: command.sanitizeEnvironment === true
+      });
+      commands.push(formatExecutionCommand(command));
+      return;
+    } catch (error) {
+      const failureOutput = String(error.message || error).slice(-20_000);
+      repairState.failures.push({
+        attempt: attempt + 1,
+        command: [command.command, ...command.args].join(" "),
+        output: failureOutput.slice(0, 4_000)
+      });
+      if (settings.enabled === false || attempt >= maxAttempts) {
+        throw error;
+      }
+      const diagnostics = parseFailureDiagnostics(failureOutput, workspace);
+      if (!diagnostics.length) {
+        throw error;
+      }
+      const deterministicEdits = repairState.repairs.filter(
+        (repair) => Number.isInteger(repair.line)
+      ).length;
+      const deterministic = await applyDeterministicRepairs({
+        diagnostics,
+        existingFiles: repairState.files,
+        maxEdits: Math.max(0, maxEdits - deterministicEdits),
+        maxFiles,
+        workspace
+      });
+      let applied = deterministic.length > 0;
+      for (const repair of deterministic) {
+        repairState.files.add(repair.file);
+        repairState.repairs.push(repair);
+      }
+      if (!applied) {
+        const toolCommands = buildToolRepairCommands({
+          adapter: plan.autonomous.adapter,
+          diagnostics,
+          existingFiles: repairState.files,
+          failureOutput,
+          maxFiles,
+          manifest
+        }).filter(
+          (tool) => !repairState.toolStrategies.has(tool.strategy)
+        );
+        for (const tool of toolCommands) {
+          repairState.toolStrategies.add(tool.strategy);
+          const before = await snapshotFiles(workspace, tool.files);
+          try {
+            await runner(tool.command, tool.args, {
+              cwd: workspace,
+              sanitizeEnvironment: true
+            });
+            commands.push([tool.command, ...tool.args].join(" "));
+          } catch (toolError) {
+            repairState.failures.push({
+              attempt: attempt + 1,
+              command: [tool.command, ...tool.args].join(" "),
+              output: String(toolError.message || toolError).slice(0, 4_000)
+            });
+            continue;
+          }
+          const after = await snapshotFiles(workspace, tool.files);
+          for (const filename of tool.files) {
+            if (
+              before.has(filename) &&
+              after.has(filename) &&
+              before.get(filename) !== after.get(filename)
+            ) {
+              applied = true;
+              repairState.files.add(filename);
+              repairState.repairs.push({
+                file: filename,
+                line: null,
+                strategy: tool.strategy
+              });
+            }
+          }
+        }
+      }
+      if (!applied) {
+        throw error;
+      }
+      repairState.attempts.push({
+        command: [command.command, ...command.args].join(" "),
+        diagnostics: diagnostics.length,
+        number: attempt + 1,
+        repairs: repairState.repairs.length
+      });
+    }
+  }
+}
+
 function markdownReport({
+  attempts,
   change,
   commands,
   error,
   files,
   plan,
   repairLoop,
+  repairs,
   status,
   testGeneration
 }) {
@@ -474,8 +655,11 @@ function markdownReport({
     `- Result: **${status}**`,
     `- Package: \`${plan.packageName}\``,
     `- Adapter: \`${plan.autonomous.adapter}\``,
-    `- Version: \`${change?.previous || plan.current}\` -> \`${change?.next || plan.fallbackVersion}\``,
+    `- Mode: **${plan.autonomous.mode || "version-fallback"}**`,
+    `- Version: \`${change?.previous || plan.current}\` -> \`${change?.next || plan.autonomous.targetVersion || plan.fallbackVersion}\``,
     `- Changed files: ${files.length ? files.map((file) => `\`${file}\``).join(", ") : "none"}`,
+    `- Source/config repairs: ${repairs.length ? repairs.map((repair) => `\`${repair.file}${repair.line ? `:${repair.line}` : ""}\` (${repair.strategy})`).join(", ") : "none"}`,
+    `- Repair attempts: ${attempts.length}`,
     `- Verified commands: ${commands.length ? commands.map((command) => `\`${command}\``).join(", ") : "none"}`,
     `- Repair loop: **${repairLoop.status}** (${repairLoop.attempts.length} attempt${repairLoop.attempts.length === 1 ? "" : "s"}; ${repairLoop.stopReason})`,
     ...repairLoop.attempts.flatMap((attempt) => [
@@ -499,9 +683,9 @@ function markdownReport({
             .join("; ")
         : "none"
     }`,
-    ...(error ? [`- Failure: ${String(error.message || error).split(/\r?\n/)[0]}`] : []),
+    ...(error ? [`- Failure: ${markdownInline(error.message || error)}`] : []),
     "",
-    "Hawk used argument arrays with shell execution disabled. No install lifecycle scripts were allowed. Generated tests ran with token and secret environment variables removed.",
+    "Hawk used argument arrays with shell execution disabled. Install lifecycle scripts were blocked, and source/config edits were limited to diagnostic-directed files. Generated tests ran with token and secret environment variables removed.",
     "",
     "Generated tests preserve the statically detectable public module contract and module-load behavior. They do not claim full business-logic coverage.",
     "",
@@ -539,15 +723,27 @@ export async function executeRemediation({
   }
   const original = await fs.readFile(manifestPath, "utf8");
   const originalDocument = JSON.parse(original);
+  const selectedVersion =
+    plan.autonomous.targetVersion || plan.fallbackVersion;
+  if (!selectedVersion) {
+    throw new Error("The remediation plan has no selected version.");
+  }
   const updated = updateManifest({
     adapter: plan.autonomous.adapter,
     content: original,
     packageName: plan.packageName,
-    version: plan.fallbackVersion
+    version: selectedVersion
   });
   const commands = [];
   const allowedFiles = new Set(plan.autonomous.allowedFiles || []);
   const migrationSnapshots = new Map();
+  const repairState = {
+    attempts: [],
+    failures: [],
+    files: new Set(),
+    repairs: [],
+    toolStrategies: new Set()
+  };
   let files = [];
   let failure;
   let repairLoop = {
@@ -577,24 +773,32 @@ export async function executeRemediation({
     const generatedTests = testGeneration.generated.map(
       (entry) => entry.testFile
     );
-    const verificationCommands = [
-      lockfile,
-      ...testCommands(
-        plan.autonomous.adapter,
-        parsedManifest,
-        generatedTests
-      )
-    ];
+    const verificationCommands = testCommands(
+      plan.autonomous.adapter,
+      parsedManifest,
+      generatedTests
+    );
+    await runVerificationSequence({
+      commands: [lockfile],
+      executedCommands: commands,
+      runner,
+      workspace: resolvedWorkspace
+    });
     try {
-      await runVerificationSequence({
-        commands: verificationCommands,
-        executedCommands: commands,
-        runner,
-        workspace: resolvedWorkspace
-      });
+      for (const command of verificationCommands) {
+        await runTestWithAutoFix({
+          command,
+          commands,
+          manifest: parsedManifest,
+          plan,
+          repairState,
+          runner,
+          workspace: resolvedWorkspace
+        });
+      }
     } catch (initialFailure) {
       await assertAllowedChanges({
-        allowedFiles,
+        allowedFiles: new Set([...allowedFiles, ...repairState.files]),
         runner,
         workspace: resolvedWorkspace
       });
@@ -614,7 +818,8 @@ export async function executeRemediation({
           return applied;
         },
         initialFailure,
-        maximumAttempts: 3,
+        maximumAttempts:
+          plan.autonomous.migrationEngine?.maximumAttempts || 3,
         planRepair: ({ failure: currentFailure, usedRecipeIds }) =>
           planMigrationRepair({
             failure: currentFailure,
@@ -623,7 +828,7 @@ export async function executeRemediation({
           }),
         verify: async ({ applied }) => {
           await assertAllowedChanges({
-            allowedFiles,
+            allowedFiles: new Set([...allowedFiles, ...repairState.files]),
             runner,
             workspace: resolvedWorkspace
           });
@@ -634,18 +839,23 @@ export async function executeRemediation({
               workspace: resolvedWorkspace
             }))
           ]);
-          await runVerificationSequence({
-            commands: retryCommands,
-            executedCommands: commands,
-            runner,
-            workspace: resolvedWorkspace
-          });
+          for (const command of retryCommands) {
+            await runTestWithAutoFix({
+              command,
+              commands,
+              manifest: parsedManifest,
+              plan,
+              repairState,
+              runner,
+              workspace: resolvedWorkspace
+            });
+          }
           await assertMigrationSnapshots(
             resolvedWorkspace,
             migrationSnapshots
           );
           await assertAllowedChanges({
-            allowedFiles,
+            allowedFiles: new Set([...allowedFiles, ...repairState.files]),
             runner,
             workspace: resolvedWorkspace
           });
@@ -666,16 +876,48 @@ export async function executeRemediation({
       finalDocument: finalManifest,
       originalDocument,
       packageName: plan.packageName,
-      version: plan.fallbackVersion
+      version: selectedVersion
     });
     await assertMigrationSnapshots(resolvedWorkspace, migrationSnapshots);
     files = await assertAllowedChanges({
-      allowedFiles,
+      allowedFiles: new Set([...allowedFiles, ...repairState.files]),
       runner,
       workspace: resolvedWorkspace
     });
     if (!files.includes(manifestName)) {
       throw new Error("The guarded remediation did not update its manifest.");
+    }
+    const maxFiles = boundedLimit(
+      plan.autonomous.autoFix?.maxFiles,
+      8,
+      1,
+      12
+    );
+    if (repairState.files.size > maxFiles) {
+      throw new Error(
+        `Hawk auto-fix changed ${repairState.files.size} files; the limit is ${maxFiles}.`
+      );
+    }
+    if (repairState.files.size) {
+      const stats = await changedLineStats(resolvedWorkspace, runner);
+      const repairStats = stats.filter((entry) =>
+        repairState.files.has(entry.file)
+      );
+      const changedLines = repairStats.reduce(
+        (total, entry) => total + entry.added + entry.deleted,
+        0
+      );
+      const maxChangedLines = boundedLimit(
+        plan.autonomous.autoFix?.maxChangedLines,
+        120,
+        1,
+        300
+      );
+      if (changedLines > maxChangedLines) {
+        throw new Error(
+          `Hawk auto-fix changed ${changedLines} source/config lines; the limit is ${maxChangedLines}.`
+        );
+      }
     }
   } catch (error) {
     failure = error;
@@ -683,13 +925,17 @@ export async function executeRemediation({
   }
   const report = {
     adapter: plan.autonomous.adapter,
+    attempts: repairState.attempts,
     change: updated.change,
     commands,
     error: failure ? String(failure.message || failure).slice(0, 4_000) : null,
+    failures: repairState.failures,
     files,
+    mode: plan.autonomous.mode || "version-fallback",
     packageName: plan.packageName,
+    repairs: repairState.repairs,
     status: failure ? "failed" : "passed",
-    targetVersion: plan.fallbackVersion,
+    targetVersion: selectedVersion,
     testGeneration,
     repairLoop
   };
@@ -702,12 +948,14 @@ export async function executeRemediation({
     fs.writeFile(
       path.join(resolvedReportDirectory, "remediation-execution.md"),
       `${markdownReport({
+        attempts: repairState.attempts,
         change: updated.change,
         commands,
         error: failure,
         files,
         plan,
         repairLoop,
+        repairs: repairState.repairs,
         status: report.status,
         testGeneration
       })}\n`

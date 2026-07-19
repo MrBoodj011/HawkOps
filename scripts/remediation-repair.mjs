@@ -1,0 +1,459 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+
+const safeExtensions = new Set([
+  ".cjs",
+  ".css",
+  ".cts",
+  ".js",
+  ".json",
+  ".jsonc",
+  ".jsx",
+  ".less",
+  ".mjs",
+  ".mts",
+  ".php",
+  ".scss",
+  ".svelte",
+  ".ts",
+  ".tsx",
+  ".vue"
+]);
+const protectedNames = new Set([
+  ".env",
+  "composer.json",
+  "composer.lock",
+  "npm-shrinkwrap.json",
+  "package-lock.json",
+  "package.json",
+  "pnpm-lock.yaml",
+  "yarn.lock"
+]);
+const protectedSegments = new Set([
+  ".git",
+  ".github",
+  ".hawk",
+  "build",
+  "coverage",
+  "dist",
+  "node_modules",
+  "vendor"
+]);
+
+function bounded(value, limit = 1_000) {
+  return String(value || "").replace(/\u0000/g, "").slice(0, limit);
+}
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function normalizeDiagnosticPath(filename, workspace) {
+  const raw = String(filename || "")
+    .trim()
+    .replace(/^["']|["']$/g, "");
+  if (!raw) {
+    return null;
+  }
+  const absolute = path.isAbsolute(raw)
+    ? path.resolve(raw)
+    : path.resolve(workspace, raw);
+  const relative = path.relative(path.resolve(workspace), absolute);
+  if (
+    !relative ||
+    relative === "." ||
+    relative.startsWith("..") ||
+    path.isAbsolute(relative)
+  ) {
+    return null;
+  }
+  return relative.replaceAll("\\", "/");
+}
+
+export function isSafeRepairPath(filename) {
+  const normalized = String(filename || "").replaceAll("\\", "/");
+  const segments = normalized.split("/").filter(Boolean);
+  const basename = segments.at(-1)?.toLowerCase() || "";
+  return Boolean(
+    normalized &&
+      !normalized.startsWith("/") &&
+      !normalized.includes("\u0000") &&
+      /^[A-Za-z0-9_@+./() -]+$/.test(normalized) &&
+      !segments.includes("..") &&
+      !segments.some((segment) =>
+        protectedSegments.has(segment.toLowerCase())
+      ) &&
+      !protectedNames.has(basename) &&
+      !basename.startsWith(".env.") &&
+      safeExtensions.has(path.extname(basename))
+  );
+}
+
+function addDiagnostic(diagnostics, value, workspace) {
+  const filename = normalizeDiagnosticPath(value.file, workspace);
+  const line = Number(value.line);
+  const column = Number(value.column || 1);
+  if (
+    !filename ||
+    !isSafeRepairPath(filename) ||
+    !Number.isInteger(line) ||
+    line < 1 ||
+    !Number.isInteger(column) ||
+    column < 1
+  ) {
+    return;
+  }
+  diagnostics.push({
+    code: bounded(value.code, 80),
+    column,
+    file: filename,
+    line,
+    message: bounded(value.message, 2_000),
+    source: value.source || "compiler"
+  });
+}
+
+export function parseFailureDiagnostics(output, workspace) {
+  const diagnostics = [];
+  let eslintFile = null;
+  for (const rawLine of String(output || "").split(/\r?\n/)) {
+    const line = rawLine.replace(/\u001b\[[0-9;]*m/g, "");
+    const typescript = line.match(
+      /^(.+?\.(?:[cm]?[jt]sx?|php|vue|svelte|jsonc?))\((\d+),(\d+)\):\s*(?:error|warning)\s*(TS\d+)?\s*:?\s*(.+)$/i
+    );
+    if (typescript) {
+      addDiagnostic(
+        diagnostics,
+        {
+          code: typescript[4],
+          column: typescript[3],
+          file: typescript[1],
+          line: typescript[2],
+          message: typescript[5],
+          source: /\.php$/i.test(typescript[1]) ? "php" : "typescript"
+        },
+        workspace
+      );
+      continue;
+    }
+    const colon = line.match(
+      /^((?:[A-Za-z]:)?[^:\r\n]+?\.(?:[cm]?[jt]sx?|php|vue|svelte|jsonc?)):(\d+):(\d+)\s*(?:[-:]\s*)?(?:error|warning)?\s*(TS\d+)?\s*:?\s*(.+)$/i
+    );
+    if (colon) {
+      addDiagnostic(
+        diagnostics,
+        {
+          code: colon[4],
+          column: colon[3],
+          file: colon[1],
+          line: colon[2],
+          message: colon[5],
+          source: /\.php$/i.test(colon[1])
+            ? "php"
+            : colon[4]
+              ? "typescript"
+              : "compiler"
+        },
+        workspace
+      );
+      continue;
+    }
+    const possibleFile = normalizeDiagnosticPath(line, workspace);
+    if (possibleFile && isSafeRepairPath(possibleFile)) {
+      eslintFile = possibleFile;
+      continue;
+    }
+    const eslint = line.match(
+      /^\s*(\d+):(\d+)\s+(error|warning)\s+(.+?)(?:\s{2,}([@A-Za-z0-9_./-]+))?\s*$/i
+    );
+    if (eslint && eslintFile) {
+      addDiagnostic(
+        diagnostics,
+        {
+          code: eslint[5],
+          column: eslint[2],
+          file: eslintFile,
+          line: eslint[1],
+          message: eslint[4],
+          source: "eslint"
+        },
+        workspace
+      );
+    }
+  }
+  return [
+    ...new Map(
+      diagnostics.map((entry) => [
+        [
+          entry.file,
+          entry.line,
+          entry.column,
+          entry.code,
+          entry.message
+        ].join(":"),
+        entry
+      ])
+    ).values()
+  ];
+}
+
+function replaceSuggestedProperty(line, message) {
+  const suggestion = message.match(
+    /Property\s+['"`]([^'"`]+)['"`]\s+does not exist.*Did you mean\s+['"`]([^'"`]+)['"`]\??/i
+  );
+  if (!suggestion) {
+    return null;
+  }
+  const [, previous, next] = suggestion;
+  const property = new RegExp(`(\\?\\.|\\.)${escapeRegExp(previous)}\\b`, "g");
+  const matches = [...line.matchAll(property)];
+  if (matches.length !== 1) {
+    return null;
+  }
+  return {
+    line: line.replace(property, `$1${next}`),
+    strategy: `rename-property:${previous}->${next}`
+  };
+}
+
+function replaceSuggestedIdentifier(line, message) {
+  const suggestion = message.match(
+    /Cannot find name\s+['"`]([A-Za-z_$][\w$]*)['"`].*Did you mean\s+['"`]([A-Za-z_$][\w$]*)['"`]\??/i
+  );
+  if (!suggestion) {
+    return null;
+  }
+  const [, previous, next] = suggestion;
+  const identifier = new RegExp(`\\b${escapeRegExp(previous)}\\b`, "g");
+  const matches = [...line.matchAll(identifier)];
+  if (matches.length !== 1) {
+    return null;
+  }
+  return {
+    line: line.replace(identifier, next),
+    strategy: `rename-identifier:${previous}->${next}`
+  };
+}
+
+function replaceSuggestedExport(line, message) {
+  const suggestion = message.match(
+    /has no exported member(?: named)?\s+['"`]([A-Za-z_$][\w$]*)['"`].*Did you mean\s+['"`]([A-Za-z_$][\w$]*)['"`]\??/i
+  );
+  if (!suggestion || !/\bimport\b/.test(line) || !/[{}]/.test(line)) {
+    return null;
+  }
+  const [, previous, next] = suggestion;
+  const importBody = line.match(/\{([^}]+)\}/)?.[1];
+  if (!importBody) {
+    return null;
+  }
+  const identifier = new RegExp(`\\b${escapeRegExp(previous)}\\b`, "g");
+  if ([...importBody.matchAll(identifier)].length !== 1) {
+    return null;
+  }
+  return {
+    line: line.replace(
+      /\{([^}]+)\}/,
+      (value) => value.replace(identifier, `${next} as ${previous}`)
+    ),
+    strategy: `alias-export:${previous}->${next}`
+  };
+}
+
+function replaceSuggestedJsonOption(line, message, filename) {
+  if (!/\.jsonc?$/i.test(filename)) {
+    return null;
+  }
+  const suggestion = message.match(
+    /Unknown\s+(?:option|property)\s+['"`]([^'"`]+)['"`].*Did you mean\s+['"`]([^'"`]+)['"`]\??/i
+  );
+  if (!suggestion) {
+    return null;
+  }
+  const [, previous, next] = suggestion;
+  const key = new RegExp(`(["'])${escapeRegExp(previous)}\\1(?=\\s*:)`, "g");
+  if ([...line.matchAll(key)].length !== 1) {
+    return null;
+  }
+  return {
+    line: line.replace(key, `$1${next}$1`),
+    strategy: `rename-config-option:${previous}->${next}`
+  };
+}
+
+function replaceSuggestedPhpMember(line, message, filename) {
+  if (!/\.php$/i.test(filename)) {
+    return null;
+  }
+  const suggestion = message.match(
+    /(?:call to an?\s+)?undefined method\s+(?:[A-Za-z_\\][\w\\]*::)?([A-Za-z_]\w*)\(\).*Did you mean\s+(?:[A-Za-z_\\][\w\\]*::)?([A-Za-z_]\w*)\(\)\??/i
+  );
+  if (!suggestion) {
+    return null;
+  }
+  const [, previous, next] = suggestion;
+  const member = new RegExp(
+    `(->|::)${escapeRegExp(previous)}\\b`,
+    "g"
+  );
+  if ([...line.matchAll(member)].length !== 1) {
+    return null;
+  }
+  return {
+    line: line.replace(member, `$1${next}`),
+    strategy: `rename-php-method:${previous}->${next}`
+  };
+}
+
+function repairLine(line, diagnostic) {
+  return (
+    replaceSuggestedExport(line, diagnostic.message) ||
+    replaceSuggestedProperty(line, diagnostic.message) ||
+    replaceSuggestedIdentifier(line, diagnostic.message) ||
+    replaceSuggestedJsonOption(line, diagnostic.message, diagnostic.file) ||
+    replaceSuggestedPhpMember(
+      line,
+      diagnostic.message,
+      diagnostic.file
+    )
+  );
+}
+
+export async function applyDeterministicRepairs({
+  diagnostics,
+  existingFiles = [],
+  maxEdits = 32,
+  maxFiles = 8,
+  workspace
+}) {
+  const documents = new Map();
+  const changes = [];
+  const resolvedWorkspace = path.resolve(workspace);
+  for (const diagnostic of diagnostics) {
+    if (!isSafeRepairPath(diagnostic.file)) {
+      continue;
+    }
+    const absolute = path.resolve(resolvedWorkspace, diagnostic.file);
+    if (
+      path.relative(resolvedWorkspace, absolute).startsWith("..") ||
+      path.isAbsolute(path.relative(resolvedWorkspace, absolute))
+    ) {
+      continue;
+    }
+    let document = documents.get(diagnostic.file);
+    if (!document) {
+      const stat = await fs.lstat(absolute);
+      if (!stat.isFile() || stat.isSymbolicLink()) {
+        throw new Error(
+          `Hawk refuses to repair a non-regular file: ${diagnostic.file}.`
+        );
+      }
+      const content = await fs.readFile(absolute, "utf8");
+      document = {
+        absolute,
+        content,
+        lines: content.split(/\r?\n/)
+      };
+      documents.set(diagnostic.file, document);
+    }
+    const index = diagnostic.line - 1;
+    if (index < 0 || index >= document.lines.length) {
+      continue;
+    }
+    const before = document.lines[index];
+    const repaired = repairLine(before, diagnostic);
+    if (!repaired || repaired.line === before) {
+      continue;
+    }
+    document.lines[index] = repaired.line;
+    changes.push({
+      after: bounded(repaired.line, 500),
+      before: bounded(before, 500),
+      file: diagnostic.file,
+      line: diagnostic.line,
+      strategy: repaired.strategy
+    });
+  }
+  const changedFiles = new Set(changes.map((change) => change.file));
+  const changedDocuments = [...documents.entries()].filter(([filename]) =>
+    changedFiles.has(filename)
+  );
+  if (changes.length > maxEdits) {
+    throw new Error(
+      `Hawk auto-fix exceeded the ${maxEdits}-edit safety limit.`
+    );
+  }
+  const cumulativeFiles = new Set([...existingFiles, ...changedFiles]);
+  if (cumulativeFiles.size > maxFiles) {
+    throw new Error(
+      `Hawk auto-fix exceeded the ${maxFiles}-file safety limit.`
+    );
+  }
+  for (const [filename, document] of changedDocuments) {
+    const newline = document.content.includes("\r\n") ? "\r\n" : "\n";
+    await fs.writeFile(document.absolute, document.lines.join(newline));
+    if (!changedFiles.has(filename)) {
+      throw new Error("Hawk auto-fix internal file accounting failed.");
+    }
+  }
+  return changes;
+}
+
+function hasDependency(manifest, packageName) {
+  return [
+    manifest.dependencies,
+    manifest.devDependencies,
+    manifest.optionalDependencies
+  ].some((section) => section && Object.hasOwn(section, packageName));
+}
+
+export function buildToolRepairCommands({
+  adapter,
+  diagnostics,
+  existingFiles = [],
+  failureOutput,
+  maxFiles = 8,
+  manifest
+}) {
+  if (
+    adapter !== "npm" ||
+    !hasDependency(manifest, "eslint") ||
+    !/(?:eslint|@typescript-eslint|\s(?:error|warning)\s)/i.test(failureOutput)
+  ) {
+    return [];
+  }
+  const knownFiles = new Set(existingFiles);
+  let remainingNewFiles = Math.max(0, maxFiles - knownFiles.size);
+  const files = [];
+  for (const filename of new Set(
+    diagnostics
+      .map((diagnostic) => diagnostic.file)
+      .filter(isSafeRepairPath)
+  )) {
+    if (knownFiles.has(filename)) {
+      files.push(filename);
+    } else if (remainingNewFiles > 0) {
+      files.push(filename);
+      remainingNewFiles -= 1;
+    }
+  }
+  if (!files.length) {
+    return [];
+  }
+  return [
+    {
+      args: [
+        "exec",
+        "--offline",
+        "--",
+        "eslint",
+        "--fix",
+        "--no-error-on-unmatched-pattern",
+        ...files
+      ],
+      command: "npm",
+      files,
+      strategy: "eslint-local-fix"
+    }
+  ];
+}

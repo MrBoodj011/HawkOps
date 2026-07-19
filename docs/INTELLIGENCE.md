@@ -191,6 +191,31 @@ The App-authored Hawk check includes:
 Repository policy can require reachability evidence, set a maximum risk score,
 deny packages, enforce a minimum Scorecard, and activate incident freeze mode.
 
+## Diagnostic-directed auto-fix
+
+When a verified dependency target fails with source or configuration
+compatibility evidence, Hawk can keep that target instead of immediately
+downgrading it. The guarded executor then:
+
+1. parses exact TypeScript, PHP, compiler, and ESLint file/line diagnostics;
+2. applies only explicit, high-confidence suggestions such as renamed
+   properties, exports, identifiers, and JSON options;
+3. may run the repository's already-installed ESLint binary in offline fix
+   mode against diagnostic files only;
+4. reruns the failed command and the remaining repository checks; and
+5. opens a new review-gated pull request only when every check passes.
+
+Auto-fix defaults to two repair attempts, eight source/config files, 32
+deterministic edits, and 120 changed lines. Package manifests, lockfiles,
+workflows, environment files, generated output, dependencies, symlinks, and
+paths outside the checkout are never accepted as source-repair targets.
+Dependency-resolution failures continue to use a verified lower-risk version
+instead of editing application code.
+
+Every attempt, diagnostic, strategy, changed file, command, and failure is
+recorded in the remediation evidence artifact. Ambiguous suggestions or
+unexpected diffs fail closed.
+
 ## Cross-repository impact
 
 The **Cross-repository impact** workflow reads organization repository SBOMs

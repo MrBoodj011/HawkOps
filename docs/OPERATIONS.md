@@ -223,6 +223,20 @@ maintenance, event processing, or report generation.
 - GitHub Actions are pinned to immutable commit digests.
 - Pull request volume is capped per hour and per repository.
 
+## Autonomous source repair
+
+Run `/hawk remediate <PR>` on an open Hawk dependency pull request with failed
+checks. Hawk first validates the pull owner, repository, target version, and
+failure evidence. Semantic or configuration diagnostics use the bounded
+source-repair loop; dependency-resolution failures use the stable fallback
+path.
+
+The source-repair loop never force-pushes the original pull request. It works
+on an isolated `hawk/remediate-*` branch, blocks install lifecycle scripts,
+uses no shell execution, and opens a separate pull request requiring normal
+checks and human review. A failed or oversized repair is reported on the
+source pull request and is not pushed.
+
 ## Private key rotation
 
 1. Generate a new private key in the GitHub App settings.

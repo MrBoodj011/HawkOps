@@ -170,10 +170,17 @@ test("guarded executor records a successful dependency-only change", async () =>
       scripts: {}
     }, null, 2)}\n`
   );
-  const runner = async (command) =>
-    command === "git"
-      ? { code: 0, output: " M composer.json\n M composer.lock\n" }
-      : { code: 0, output: "" };
+  const runner = async (command, args) => {
+    if (command !== "git") {
+      return { code: 0, output: "" };
+    }
+    return args[0] === "diff"
+      ? {
+          code: 0,
+          output: "1\t1\tcomposer.json\n12\t7\tcomposer.lock\n"
+        }
+      : { code: 0, output: " M composer.json\n M composer.lock\n" };
+  };
   const report = await executeRemediation({
     plan: {
       autonomous: {
@@ -407,4 +414,82 @@ test("guarded executor stops with evidence when no safe repair exists", async ()
   assert.equal(report.repairLoop.status, "blocked");
   assert.equal(report.repairLoop.stopReason, "no-safe-repair");
   assert.equal(report.repairLoop.attempts.length, 0);
+});
+
+test("guarded executor repairs compiler-directed source changes and reruns tests", async () => {
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "hawk-remediation-"));
+  const reports = path.join(workspace, "..", `${path.basename(workspace)}-reports`);
+  await fs.mkdir(path.join(workspace, "src"));
+  await fs.writeFile(
+    path.join(workspace, "package.json"),
+    `${JSON.stringify({
+      dependencies: { "client-sdk": "^1.0.0" },
+      scripts: { test: "node test.mjs" }
+    }, null, 2)}\n`
+  );
+  await fs.writeFile(
+    path.join(workspace, "src", "client.ts"),
+    "client.sendAsync(message);\n"
+  );
+  let testAttempts = 0;
+  const runner = async (command, args) => {
+    if (command === "git") {
+      return args[0] === "diff"
+        ? {
+            code: 0,
+            output: "1\t1\tpackage.json\n1\t1\tsrc/client.ts\n"
+          }
+        : {
+            code: 0,
+            output: " M package.json\n M package-lock.json\n M src/client.ts\n"
+          };
+    }
+    if (command === "npm" && args.join(" ") === "run test") {
+      testAttempts += 1;
+      if (testAttempts === 1) {
+        throw new Error(
+          "npm exited with 2.\nsrc/client.ts(1,8): error TS2551: Property 'sendAsync' does not exist. Did you mean 'send'?"
+        );
+      }
+      assert.equal(
+        await fs.readFile(path.join(workspace, "src", "client.ts"), "utf8"),
+        "client.send(message);\n"
+      );
+    }
+    return { code: 0, output: "" };
+  };
+  const report = await executeRemediation({
+    plan: {
+      autonomous: {
+        adapter: "npm",
+        allowedFiles: [
+          "package.json",
+          "package-lock.json",
+          "npm-shrinkwrap.json"
+        ],
+        autoFix: {
+          enabled: true,
+          maxAttempts: 2,
+          maxChangedLines: 20,
+          maxEdits: 4,
+          maxFiles: 2
+        },
+        executable: true,
+        mode: "source-repair",
+        targetVersion: "2.0.0"
+      },
+      current: "1.0.0",
+      fallbackVersion: "1.5.0",
+      packageName: "client-sdk"
+    },
+    reportDirectory: reports,
+    runner,
+    workspace
+  });
+  assert.equal(report.status, "passed");
+  assert.equal(report.targetVersion, "2.0.0");
+  assert.equal(report.repairs.length, 1);
+  assert.equal(report.repairs[0].strategy, "rename-property:sendAsync->send");
+  assert.equal(report.attempts.length, 1);
+  assert.equal(testAttempts, 2);
 });

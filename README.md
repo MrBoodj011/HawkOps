@@ -90,7 +90,7 @@ It is designed around four rules:
 | Project Memory | Repository-scoped merged-PR history, accepted reviewers, coding conventions, and test commands, learned live from GitHub |
 | Tenant boundary | Explicit organization allowlist, scoped tokens, and tenant-derived encryption |
 | Event reliability | App-authored idempotency markers, bounded retries, rate limiting, circuit breaking, and workflow failure alerts |
-| Autonomous remediation | Failed-check evidence, stable fallback selection, shell-free npm/Composer adapters, guarded missing-test generation, deterministic multi-ecosystem migrations, bounded failure repair, isolated branches, repository tests, and review-gated PRs |
+| Autonomous remediation | Failed-check diagnostics, verified target or stable fallback selection, bounded source/config fixes, guarded missing-test generation, deterministic multi-ecosystem migrations, bounded failure repair, shell-free npm/Composer adapters, isolated branches, repository tests, and review-gated PRs |
 | Release evidence | SPDX, OpenVEX, SLSA provenance, and verified Ed25519 DSSE envelope |
 | Installation audit | Permission and repository-scope validation |
 | GitHub event worker | Immediate repository events with a five-minute idempotent recovery poller |
@@ -140,6 +140,7 @@ The GitHub issue and report artifacts include:
 | Pull request checks | Professional App-authored summary with risk, licences, vulnerabilities, tests, rollback plan, and signed audit evidence |
 | Repository context | Merged-PR patterns, approved reviewers, CODEOWNERS, coding conventions, and manifest-defined test commands scoped to each repository |
 | Decisions | One canonical Safe, Review required, or Blocked verdict with explicit reason codes and a matching GitHub Check conclusion |
+| Auto-fix | High-confidence TypeScript/PHP compiler suggestions, config migrations, and local ESLint fixes, limited to diagnostic files and accepted only after repository tests pass |
 | Authentication | Scoped, short-lived GitHub App installation tokens |
 | Operations | Installation audits, GitHub workflow monitoring, failure alerts, and signed end-to-end verification |
 | Cross-repository coordination | SBOM plus explicit contract graph, ordered rollout campaigns, predecessor gates, and linked GitHub pull requests |
