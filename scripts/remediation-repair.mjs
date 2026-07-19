@@ -1,3 +1,4 @@
+import { constants as fsConstants } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -319,6 +320,60 @@ function repairLine(line, diagnostic) {
   );
 }
 
+async function openVerifiedRegularFile(absolute, displayName) {
+  const noFollow = fsConstants.O_NOFOLLOW || 0;
+  let handle;
+  try {
+    handle = await fs.open(absolute, fsConstants.O_RDWR | noFollow);
+    const [descriptorStat, pathStat] = await Promise.all([
+      handle.stat(),
+      fs.lstat(absolute)
+    ]);
+    if (
+      !descriptorStat.isFile() ||
+      !pathStat.isFile() ||
+      pathStat.isSymbolicLink() ||
+      descriptorStat.dev !== pathStat.dev ||
+      descriptorStat.ino !== pathStat.ino
+    ) {
+      throw new Error(
+        `Hawk refuses to repair a non-regular file: ${displayName}.`
+      );
+    }
+    return {
+      content: await handle.readFile("utf8"),
+      handle
+    };
+  } catch (error) {
+    await handle?.close().catch(() => {});
+    if (error.code === "ELOOP") {
+      throw new Error(
+        `Hawk refuses to repair a symbolic link: ${displayName}.`
+      );
+    }
+    throw error;
+  }
+}
+
+async function writeFileHandle(handle, content) {
+  const buffer = Buffer.from(content, "utf8");
+  await handle.truncate(0);
+  let offset = 0;
+  while (offset < buffer.length) {
+    const { bytesWritten } = await handle.write(
+      buffer,
+      offset,
+      buffer.length - offset,
+      offset
+    );
+    if (bytesWritten < 1) {
+      throw new Error("Hawk auto-fix could not complete an atomic file write.");
+    }
+    offset += bytesWritten;
+  }
+  await handle.sync();
+}
+
 export async function applyDeterministicRepairs({
   diagnostics,
   existingFiles = [],
@@ -329,74 +384,79 @@ export async function applyDeterministicRepairs({
   const documents = new Map();
   const changes = [];
   const resolvedWorkspace = path.resolve(workspace);
-  for (const diagnostic of diagnostics) {
-    if (!isSafeRepairPath(diagnostic.file)) {
-      continue;
-    }
-    const absolute = path.resolve(resolvedWorkspace, diagnostic.file);
-    if (
-      path.relative(resolvedWorkspace, absolute).startsWith("..") ||
-      path.isAbsolute(path.relative(resolvedWorkspace, absolute))
-    ) {
-      continue;
-    }
-    let document = documents.get(diagnostic.file);
-    if (!document) {
-      const stat = await fs.lstat(absolute);
-      if (!stat.isFile() || stat.isSymbolicLink()) {
-        throw new Error(
-          `Hawk refuses to repair a non-regular file: ${diagnostic.file}.`
-        );
+  try {
+    for (const diagnostic of diagnostics) {
+      if (!isSafeRepairPath(diagnostic.file)) {
+        continue;
       }
-      const content = await fs.readFile(absolute, "utf8");
-      document = {
-        absolute,
-        content,
-        lines: content.split(/\r?\n/)
-      };
-      documents.set(diagnostic.file, document);
+      const absolute = path.resolve(resolvedWorkspace, diagnostic.file);
+      if (
+        path.relative(resolvedWorkspace, absolute).startsWith("..") ||
+        path.isAbsolute(path.relative(resolvedWorkspace, absolute))
+      ) {
+        continue;
+      }
+      let document = documents.get(diagnostic.file);
+      if (!document) {
+        const opened = await openVerifiedRegularFile(
+          absolute,
+          diagnostic.file
+        );
+        document = {
+          content: opened.content,
+          handle: opened.handle,
+          lines: opened.content.split(/\r?\n/)
+        };
+        documents.set(diagnostic.file, document);
+      }
+      const index = diagnostic.line - 1;
+      if (index < 0 || index >= document.lines.length) {
+        continue;
+      }
+      const before = document.lines[index];
+      const repaired = repairLine(before, diagnostic);
+      if (!repaired || repaired.line === before) {
+        continue;
+      }
+      document.lines[index] = repaired.line;
+      changes.push({
+        after: bounded(repaired.line, 500),
+        before: bounded(before, 500),
+        file: diagnostic.file,
+        line: diagnostic.line,
+        strategy: repaired.strategy
+      });
     }
-    const index = diagnostic.line - 1;
-    if (index < 0 || index >= document.lines.length) {
-      continue;
+    const changedFiles = new Set(changes.map((change) => change.file));
+    const changedDocuments = [...documents.entries()].filter(([filename]) =>
+      changedFiles.has(filename)
+    );
+    if (changes.length > maxEdits) {
+      throw new Error(
+        `Hawk auto-fix exceeded the ${maxEdits}-edit safety limit.`
+      );
     }
-    const before = document.lines[index];
-    const repaired = repairLine(before, diagnostic);
-    if (!repaired || repaired.line === before) {
-      continue;
+    const cumulativeFiles = new Set([...existingFiles, ...changedFiles]);
+    if (cumulativeFiles.size > maxFiles) {
+      throw new Error(
+        `Hawk auto-fix exceeded the ${maxFiles}-file safety limit.`
+      );
     }
-    document.lines[index] = repaired.line;
-    changes.push({
-      after: bounded(repaired.line, 500),
-      before: bounded(before, 500),
-      file: diagnostic.file,
-      line: diagnostic.line,
-      strategy: repaired.strategy
-    });
-  }
-  const changedFiles = new Set(changes.map((change) => change.file));
-  const changedDocuments = [...documents.entries()].filter(([filename]) =>
-    changedFiles.has(filename)
-  );
-  if (changes.length > maxEdits) {
-    throw new Error(
-      `Hawk auto-fix exceeded the ${maxEdits}-edit safety limit.`
+    for (const [filename, document] of changedDocuments) {
+      const newline = document.content.includes("\r\n") ? "\r\n" : "\n";
+      await writeFileHandle(document.handle, document.lines.join(newline));
+      if (!changedFiles.has(filename)) {
+        throw new Error("Hawk auto-fix internal file accounting failed.");
+      }
+    }
+    return changes;
+  } finally {
+    await Promise.all(
+      [...documents.values()].map((document) =>
+        document.handle.close().catch(() => {})
+      )
     );
   }
-  const cumulativeFiles = new Set([...existingFiles, ...changedFiles]);
-  if (cumulativeFiles.size > maxFiles) {
-    throw new Error(
-      `Hawk auto-fix exceeded the ${maxFiles}-file safety limit.`
-    );
-  }
-  for (const [filename, document] of changedDocuments) {
-    const newline = document.content.includes("\r\n") ? "\r\n" : "\n";
-    await fs.writeFile(document.absolute, document.lines.join(newline));
-    if (!changedFiles.has(filename)) {
-      throw new Error("Hawk auto-fix internal file accounting failed.");
-    }
-  }
-  return changes;
 }
 
 function hasDependency(manifest, packageName) {

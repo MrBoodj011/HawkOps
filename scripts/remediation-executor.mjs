@@ -287,10 +287,26 @@ async function snapshotFiles(workspace, files) {
       continue;
     }
     try {
-      snapshots.set(
-        filename,
-        await fs.readFile(path.join(workspace, filename), "utf8")
-      );
+      const absolute = path.join(workspace, filename);
+      const handle = await fs.open(absolute, "r");
+      try {
+        const [descriptorStat, pathStat] = await Promise.all([
+          handle.stat(),
+          fs.lstat(absolute)
+        ]);
+        if (
+          !descriptorStat.isFile() ||
+          !pathStat.isFile() ||
+          pathStat.isSymbolicLink() ||
+          descriptorStat.dev !== pathStat.dev ||
+          descriptorStat.ino !== pathStat.ino
+        ) {
+          continue;
+        }
+        snapshots.set(filename, await handle.readFile("utf8"));
+      } finally {
+        await handle.close();
+      }
     } catch {
       // Missing files cannot be repaired by a diagnostic-directed tool.
     }
@@ -359,19 +375,29 @@ async function runTestWithAutoFix({
         for (const tool of toolCommands) {
           repairState.toolStrategies.add(tool.strategy);
           const before = await snapshotFiles(workspace, tool.files);
+          const vettedFiles = tool.files.filter((filename) =>
+            before.has(filename)
+          );
+          if (!vettedFiles.length) {
+            continue;
+          }
+          const toolArgs = [
+            ...tool.args.slice(0, tool.args.length - tool.files.length),
+            ...vettedFiles
+          ];
           try {
-            await runner(tool.command, tool.args, { cwd: workspace });
-            commands.push([tool.command, ...tool.args].join(" "));
+            await runner(tool.command, toolArgs, { cwd: workspace });
+            commands.push([tool.command, ...toolArgs].join(" "));
           } catch (toolError) {
             repairState.failures.push({
               attempt: attempt + 1,
-              command: [tool.command, ...tool.args].join(" "),
+              command: [tool.command, ...toolArgs].join(" "),
               output: String(toolError.message || toolError).slice(0, 4_000)
             });
             continue;
           }
-          const after = await snapshotFiles(workspace, tool.files);
-          for (const filename of tool.files) {
+          const after = await snapshotFiles(workspace, vettedFiles);
+          for (const filename of vettedFiles) {
             if (
               before.has(filename) &&
               after.has(filename) &&
