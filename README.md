@@ -82,7 +82,7 @@ It is designed around four rules:
 | Pull request intelligence | Dependabot + OSV, EPSS, CISA KEV, reachability, semantic breaking changes, Scorecard, licences, and Safe/Review/Blocked verdict |
 | Tenant boundary | Explicit organization allowlist, scoped tokens, and tenant-derived encryption |
 | Event reliability | App-authored idempotency markers, bounded retries, rate limiting, circuit breaking, and workflow failure alerts |
-| Autonomous remediation | Failed-check evidence, stable fallback selection, shell-free npm/Composer adapters, isolated branches, repository tests, and review-gated PRs |
+| Autonomous remediation | Failed-check evidence, stable fallback selection, shell-free npm/Composer adapters, guarded missing-test generation, isolated branches, repository tests, and review-gated PRs |
 | Release evidence | SPDX, OpenVEX, SLSA provenance, and verified Ed25519 DSSE envelope |
 | Installation audit | Permission and repository-scope validation |
 | GitHub event worker | Immediate repository events with a five-minute idempotent recovery poller |
@@ -325,7 +325,7 @@ maintainer from an issue comment in this repository.
 | `/hawk snooze <package> <days>` | Pauses one package for 1 to 90 days with an auditable expiry |
 | `/hawk unsnooze <package>` | Removes the package pause for the next run |
 | `/hawk freeze` / `/hawk unfreeze` | Stops or resumes new dependency branches for that repository |
-| `/hawk remediate <PR>` on a repository dashboard | Uses failed checks to select and test a lower-risk npm/Composer fallback in an isolated branch, then opens a review-gated PR; unsupported adapters stay on targeted Renovate |
+| `/hawk remediate <PR>` on a repository dashboard | Uses failed checks to select and test a lower-risk npm/Composer fallback in an isolated branch, generates guarded public-contract tests for supported uncovered JavaScript files, then opens a review-gated PR; unsupported adapters stay on targeted Renovate |
 | `/hawk rollback <PR>` on a repository dashboard | Opens a guarded rollback PR for a merged Hawk update |
 | `/hawk rollback-last` | Finds the latest merged trusted dependency PR and opens the guarded rollback flow |
 | `/hawk help` | Lists the accepted commands |

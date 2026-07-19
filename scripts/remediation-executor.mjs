@@ -3,6 +3,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { generateCharacterizationTests } from "./test-generation.mjs";
+
 const dependencySections = [
   "dependencies",
   "devDependencies",
@@ -101,13 +103,32 @@ export function updateManifest({
 export async function runProcess(
   command,
   args,
-  { cwd, timeoutMs = 10 * 60_000 } = {}
+  { cwd, sanitizeEnvironment = false, timeoutMs = 10 * 60_000 } = {}
 ) {
   return new Promise((resolve, reject) => {
+    const environment = sanitizeEnvironment
+      ? Object.fromEntries(
+          [
+            "CI",
+            "HOME",
+            "LANG",
+            "LC_ALL",
+            "PATH",
+            "PATHEXT",
+            "SystemRoot",
+            "TEMP",
+            "TMP",
+            "USERPROFILE",
+            "WINDIR"
+          ]
+            .filter((name) => process.env[name] != null)
+            .map((name) => [name, process.env[name]])
+        )
+      : { ...process.env };
     const child = spawn(command, args, {
       cwd,
       env: {
-        ...process.env,
+        ...environment,
         CI: "true"
       },
       shell: false,
@@ -138,7 +159,7 @@ export async function runProcess(
   });
 }
 
-function testCommands(adapter, manifest) {
+function testCommands(adapter, manifest, generatedTests = []) {
   if (adapter === "npm") {
     const scripts = manifest.scripts || {};
     return [
@@ -158,7 +179,17 @@ function testCommands(adapter, manifest) {
           args: ["run", name],
           command: "npm",
           label: `npm ${name}`
-        }))
+        })),
+      ...(generatedTests.length
+        ? [
+            {
+              args: ["--test", ...generatedTests],
+              command: process.execPath,
+              label: "Hawk generated characterization tests",
+              sanitizeEnvironment: true
+            }
+          ]
+        : [])
     ];
   }
   const scripts = manifest.scripts || {};
@@ -228,7 +259,15 @@ async function changedFiles(workspace, runner) {
     .filter(Boolean);
 }
 
-function markdownReport({ change, commands, files, plan, status, error }) {
+function markdownReport({
+  change,
+  commands,
+  error,
+  files,
+  plan,
+  status,
+  testGeneration
+}) {
   return [
     "<!-- hawk-remediation-execution:v1 -->",
     "## Hawk autonomous remediation evidence",
@@ -239,9 +278,28 @@ function markdownReport({ change, commands, files, plan, status, error }) {
     `- Version: \`${change?.previous || plan.current}\` -> \`${change?.next || plan.fallbackVersion}\``,
     `- Changed files: ${files.length ? files.map((file) => `\`${file}\``).join(", ") : "none"}`,
     `- Verified commands: ${commands.length ? commands.map((command) => `\`${command}\``).join(", ") : "none"}`,
+    `- Generated tests: ${
+      testGeneration.generated.length
+        ? testGeneration.generated
+            .map(
+              (entry) =>
+                `\`${entry.testFile}\` for \`${entry.sourceFile}\` (${entry.contractCount} public exports)`
+            )
+            .join(", ")
+        : "none"
+    }`,
+    `- Coverage-generation limits: ${
+      testGeneration.skipped.length
+        ? testGeneration.skipped
+            .map((entry) => `\`${entry.sourceFile}\`: ${entry.reason}`)
+            .join("; ")
+        : "none"
+    }`,
     ...(error ? [`- Failure: ${String(error.message || error).split(/\r?\n/)[0]}`] : []),
     "",
-    "Hawk used argument arrays with shell execution disabled. No install lifecycle scripts were allowed.",
+    "Hawk used argument arrays with shell execution disabled. No install lifecycle scripts were allowed. Generated tests ran with token and secret environment variables removed.",
+    "",
+    "Generated tests preserve the statically detectable public module contract and module-load behavior. They do not claim full business-logic coverage.",
     "",
     `Rollback: restore \`${plan.packageName}\` to \`${plan.current}\`, regenerate the lockfile, and rerun repository checks.`
   ].join("\n");
@@ -283,11 +341,20 @@ export async function executeRemediation({
     packageName: plan.packageName,
     version: plan.fallbackVersion
   });
-  await fs.writeFile(manifestPath, updated.content);
   const commands = [];
   let files = [];
   let failure;
+  let testGeneration = {
+    generated: [],
+    mode: "public-contract",
+    skipped: plan.autonomous.testGeneration?.unsupported || []
+  };
   try {
+    testGeneration = await generateCharacterizationTests({
+      testGeneration: plan.autonomous.testGeneration,
+      workspace: resolvedWorkspace
+    });
+    await fs.writeFile(manifestPath, updated.content);
     const lockfile = lockfileCommand(
       plan.autonomous.adapter,
       plan.packageName
@@ -297,9 +364,23 @@ export async function executeRemediation({
     const parsedManifest = JSON.parse(
       await fs.readFile(manifestPath, "utf8")
     );
-    for (const command of testCommands(plan.autonomous.adapter, parsedManifest)) {
-      await runner(command.command, command.args, { cwd: resolvedWorkspace });
-      commands.push([command.command, ...command.args].join(" "));
+    const generatedTests = testGeneration.generated.map(
+      (entry) => entry.testFile
+    );
+    for (const command of testCommands(
+      plan.autonomous.adapter,
+      parsedManifest,
+      generatedTests
+    )) {
+      await runner(command.command, command.args, {
+        cwd: resolvedWorkspace,
+        sanitizeEnvironment: command.sanitizeEnvironment === true
+      });
+      commands.push(
+        command.label === "Hawk generated characterization tests"
+          ? `node --test ${generatedTests.join(" ")}`
+          : [command.command, ...command.args].join(" ")
+      );
     }
     const finalManifest = JSON.parse(await fs.readFile(manifestPath, "utf8"));
     validateManifestMutation({
@@ -332,7 +413,8 @@ export async function executeRemediation({
     files,
     packageName: plan.packageName,
     status: failure ? "failed" : "passed",
-    targetVersion: plan.fallbackVersion
+    targetVersion: plan.fallbackVersion,
+    testGeneration
   };
   await fs.mkdir(resolvedReportDirectory, { recursive: true });
   await Promise.all([
@@ -348,7 +430,8 @@ export async function executeRemediation({
         error: failure,
         files,
         plan,
-        status: report.status
+        status: report.status,
+        testGeneration
       })}\n`
     )
   ]);

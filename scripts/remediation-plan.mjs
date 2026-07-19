@@ -1,6 +1,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+
+import { planTestGeneration } from "./test-generation.mjs";
 import { validatePullOperation } from "./pull-operations.mjs";
 
 const supportedDatasources = new Set([
@@ -440,6 +442,7 @@ function formatCommand(command) {
 }
 
 export function buildAutonomousRemediationPlan({
+  changedFiles = [],
   failedChecks = [],
   plan,
   repositoryFiles = []
@@ -497,12 +500,27 @@ export function buildAutonomousRemediationPlan({
     }
     return true;
   });
+  const testGeneration =
+    plan.datasource === "npm"
+      ? planTestGeneration({ changedFiles, repositoryFiles })
+      : {
+          candidates: [],
+          covered: [],
+          enabled: false,
+          mode: "public-contract",
+          required: false,
+          unsupported: []
+        };
+  const dependencyFiles =
+    plan.datasource === "npm"
+      ? ["package.json", "package-lock.json", "npm-shrinkwrap.json"]
+      : ["composer.json", "composer.lock"];
   return {
     adapter: plan.datasource,
-    allowedFiles:
-      plan.datasource === "npm"
-        ? ["package.json", "package-lock.json", "npm-shrinkwrap.json"]
-        : ["composer.json", "composer.lock"],
+    allowedFiles: [
+      ...dependencyFiles,
+      ...testGeneration.candidates.map((candidate) => candidate.testFile)
+    ],
     branch: `hawk/remediate-${plan.packageName
       .replace(/[^A-Za-z0-9_.-]+/g, "-")
       .slice(0, 80)}-${plan.fallbackVersion.replace(/[^A-Za-z0-9._-]+/g, "-")}`,
@@ -526,7 +544,17 @@ export function buildAutonomousRemediationPlan({
     packageName: plan.packageName,
     rollback: `Restore ${plan.packageName} to ${plan.current} and regenerate the lockfile.`,
     targetVersion: plan.fallbackVersion,
-    tests: testCommands
+    testGeneration,
+    tests: [
+      ...testCommands,
+      ...(testGeneration.enabled
+        ? [
+            `node --test ${testGeneration.candidates
+              .map((candidate) => candidate.testFile)
+              .join(" ")}`
+          ]
+        : [])
+    ]
   };
 }
 
@@ -556,6 +584,8 @@ export function buildRemediationReport(plan, pullNumber) {
             ? [
                 `- Guarded branch: \`${autonomous.branch}\``,
                 `- Required tests: ${autonomous.tests.map((test) => `\`${test}\``).join(", ") || "repository CI"}`,
+                `- Generated characterization tests: ${autonomous.testGeneration?.candidates?.length || 0}`,
+                `- Unsupported uncovered sources: ${autonomous.testGeneration?.unsupported?.length || 0}`,
                 `- Rollback: ${autonomous.rollback}`
               ]
             : [])
@@ -621,6 +651,7 @@ async function main() {
       url: pull.html_url
     },
     autonomous: buildAutonomousRemediationPlan({
+      changedFiles: evidence.changedFiles,
       failedChecks: evidence.failedChecks,
       plan: basePlan,
       repositoryFiles: evidence.repositoryFiles

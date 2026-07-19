@@ -6,9 +6,11 @@ import test from "node:test";
 
 import {
   executeRemediation,
+  runProcess,
   updateManifest,
   validateManifestMutation
 } from "./remediation-executor.mjs";
+import { generatedTestPath } from "./test-generation.mjs";
 
 test("npm manifest update preserves the existing dependency constraint", () => {
   const result = updateManifest({
@@ -45,6 +47,28 @@ test("manifest guard rejects a second dependency mutation", () => {
       }),
     /outside the requested dependency/
   );
+});
+
+test("sanitized test execution removes token and secret environment variables", async () => {
+  process.env.HAWK_TEST_TOKEN = "must-not-leak";
+  process.env.HAWK_TEST_SECRET = "must-not-leak";
+  try {
+    const result = await runProcess(
+      process.execPath,
+      [
+        "-e",
+        "process.stdout.write(`${process.env.HAWK_TEST_TOKEN || 'none'}:${process.env.HAWK_TEST_SECRET || 'none'}`)"
+      ],
+      {
+        cwd: process.cwd(),
+        sanitizeEnvironment: true
+      }
+    );
+    assert.equal(result.output, "none:none");
+  } finally {
+    delete process.env.HAWK_TEST_TOKEN;
+    delete process.env.HAWK_TEST_SECRET;
+  }
 });
 
 test("guarded executor rejects unexpected source changes", async () => {
@@ -128,5 +152,67 @@ test("guarded executor records a successful dependency-only change", async () =>
     JSON.parse(await fs.readFile(path.join(workspace, "composer.json"), "utf8"))
       .require["vendor/package"],
     "^2.1.4"
+  );
+});
+
+test("guarded executor generates and records missing public-contract coverage", async () => {
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "hawk-remediation-"));
+  const reports = path.join(workspace, "..", `${path.basename(workspace)}-reports`);
+  await fs.mkdir(path.join(workspace, "src"));
+  await fs.writeFile(
+    path.join(workspace, "package.json"),
+    `${JSON.stringify({
+      dependencies: { react: "^18.3.0" },
+      scripts: {},
+      type: "module"
+    }, null, 2)}\n`
+  );
+  await fs.writeFile(
+    path.join(workspace, "src", "public.js"),
+    "export function createClient() { return {}; }\n"
+  );
+  const testFile = generatedTestPath("src/public.js");
+  let generatedCommand;
+  const runner = async (command, args, options) => {
+    if (command === "git") {
+      return {
+        code: 0,
+        output: ` M package.json\n M package-lock.json\n?? ${testFile}\n`
+      };
+    }
+    if (command === process.execPath) {
+      generatedCommand = { args, options };
+    }
+    return { code: 0, output: "" };
+  };
+  const report = await executeRemediation({
+    plan: {
+      autonomous: {
+        adapter: "npm",
+        allowedFiles: ["package.json", "package-lock.json", testFile],
+        executable: true,
+        testGeneration: {
+          candidates: [{ sourceFile: "src/public.js", testFile }],
+          enabled: true,
+          mode: "public-contract",
+          required: true,
+          unsupported: []
+        }
+      },
+      current: "18.3.0",
+      fallbackVersion: "18.3.2",
+      packageName: "react"
+    },
+    reportDirectory: reports,
+    runner,
+    workspace
+  });
+  assert.equal(report.status, "passed");
+  assert.equal(report.testGeneration.generated.length, 1);
+  assert.deepEqual(generatedCommand.args, ["--test", testFile]);
+  assert.equal(generatedCommand.options.sanitizeEnvironment, true);
+  assert.match(
+    await fs.readFile(path.join(workspace, testFile), "utf8"),
+    /Missing public export/
   );
 });

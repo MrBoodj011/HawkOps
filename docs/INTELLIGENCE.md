@@ -50,6 +50,34 @@ Hawk enriches matching findings with:
 - CISA Known Exploited Vulnerabilities membership; and
 - repository call, import, and explicit package evidence.
 
+## Guarded missing-test generation
+
+When an npm dependency pull request also changes JavaScript source, Hawk
+compares those files with the trusted base tree. A source is considered covered
+when Hawk finds a colocated `.test.*` or `.spec.*` file, a matching test under
+`test/`, `tests/`, or `__tests__/`, or a previously generated deterministic
+Hawk test.
+
+For uncovered `.js`, `.mjs`, and `.cjs` files, the remediation plan allocates an
+exact path under `hawk-tests/`. The executor then:
+
+1. parses the source without executing it;
+2. records statically detectable public exports and function/class types;
+3. writes a deterministic Node test only at the planned path;
+4. installs dependencies with lifecycle scripts disabled;
+5. runs repository checks and the generated test with token and secret
+   environment variables removed; and
+6. rejects every changed file outside the manifest, lockfile, and exact
+   generated-test allowlist.
+
+The generated test verifies that the module still loads and that its detectable
+public contract remains present after the dependency change. It does not invoke
+application functions or claim full business-logic coverage. TypeScript and
+other sources that need a repository-specific runtime are reported as
+unsupported instead of being marked as tested. The remediation pull request
+contains the generated files, skipped sources, command evidence, and rollback
+instructions for human review.
+
 ## Semantic compatibility evidence
 
 Generate `.github/hawk-api-surface.json` on both the base and pull request

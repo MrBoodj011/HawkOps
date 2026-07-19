@@ -96,7 +96,7 @@ jobs:
           git switch -c "$branch"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
 
-      - name: Execute guarded remediation and repository tests
+      - name: Execute guarded remediation, generated tests, and repository tests
         if: ${{ steps.plan.outputs.autonomous_executable == 'true' }}
         id: execute
         continue-on-error: true
@@ -105,7 +105,7 @@ jobs:
           HAWK_PLAN_PATH: ${{ github.workspace }}/.reports/remediation-plan.json
           HAWK_TARGET_WORKSPACE: ${{ github.workspace }}/target
 
-      - name: Commit and push verified dependency files
+      - name: Commit and push verified dependency and test files
         if: >-
           ${{ steps.plan.outputs.autonomous_executable == 'true' &&
               steps.execute.outcome == 'success' }}
@@ -123,7 +123,7 @@ jobs:
             echo "The guarded remediation produced no dependency change." >&2
             exit 1
           }
-          git commit -m "fix(deps): apply Hawk lower-risk remediation"
+          git commit -m "fix(deps): apply Hawk guarded remediation"
           auth="$(printf 'x-access-token:%s' "$HAWK_APP_TOKEN" | base64 -w0)"
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
             push --set-upstream origin HEAD

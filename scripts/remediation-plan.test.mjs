@@ -131,6 +131,10 @@ test("planRemediation obtains registry versions and explains the fallback", asyn
 
 test("autonomous remediation turns failure evidence into a guarded plan", () => {
   const value = buildAutonomousRemediationPlan({
+    changedFiles: [
+      { filename: "package.json", status: "modified" },
+      { filename: "src/client.js", status: "modified" }
+    ],
     failedChecks: [
       "ERESOLVE peer dependency conflict",
       "Database migration validation failed"
@@ -142,7 +146,7 @@ test("autonomous remediation turns failure evidence into a guarded plan", () => 
       fallbackVersion: "18.3.2",
       packageName: "react"
     },
-    repositoryFiles: ["package.json", "package-lock.json"]
+    repositoryFiles: ["package.json", "package-lock.json", "src/client.js"]
   });
   assert.equal(value.executable, true);
   assert.match(value.lockfileCommand, /--ignore-scripts/);
@@ -151,6 +155,12 @@ test("autonomous remediation turns failure evidence into a guarded plan", () => 
     "schema-migration"
   ]);
   assert.match(value.rollback, /18\.3\.0/);
+  assert.equal(value.testGeneration.candidates.length, 1);
+  assert.equal(
+    value.allowedFiles.includes(value.testGeneration.candidates[0].testFile),
+    true
+  );
+  assert.match(value.tests.at(-1), /node --test hawk-tests/);
 });
 
 test("autonomous remediation refuses execution without failed-check evidence", () => {
