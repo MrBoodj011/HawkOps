@@ -88,11 +88,14 @@ export async function assertRepositoryDenied(
   repository,
   request = githubResponse
 ) {
-  const endpoint = `/repos/${encodeRepository(repository)}`;
-  const response = await request(token, endpoint);
+  const endpoint = `/repos/${encodeRepository(repository)}/issues`;
+  const response = await request(token, endpoint, {
+    body: "{}",
+    method: "POST"
+  });
   if (response.status !== 404) {
     throw new Error(
-      `Installation isolation failed: ${repository} returned ${response.status}, expected 404.`
+      `Installation isolation failed: a privileged request to ${repository} returned ${response.status}, expected 404.`
     );
   }
 }
