@@ -4,6 +4,21 @@ All notable Hawk changes are documented here.
 
 ## Unreleased
 
+## [1.8.0](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.7.1...v1.8.0) (2026-07-19)
+
+
+### Features
+
+* complete public open-source readiness ([#47](https://github.com/Cybrense-IT-Services/Hawk/issues/47)) ([85033e9](https://github.com/Cybrense-IT-Services/Hawk/commit/85033e94fc95acf8a0671cc42b589c395dc97564))
+
+
+### Bug Fixes
+
+* **e2e:** test privileged repository isolation ([#53](https://github.com/Cybrense-IT-Services/Hawk/issues/53)) ([ff493c6](https://github.com/Cybrense-IT-Services/Hawk/commit/ff493c603b0a00f16d4cb9571acdf97b12d2733d))
+* **e2e:** verify selected installation repositories ([#54](https://github.com/Cybrense-IT-Services/Hawk/issues/54)) ([9d424e6](https://github.com/Cybrense-IT-Services/Hawk/commit/9d424e621fd7a5041e09ff38c43cdce5b6704e97))
+* **events:** support approved external installations ([#51](https://github.com/Cybrense-IT-Services/Hawk/issues/51)) ([871a018](https://github.com/Cybrense-IT-Services/Hawk/commit/871a018c47c81b3cc41c0f69d89b91050090af16))
+* **security:** remove report signing file race ([#50](https://github.com/Cybrense-IT-Services/Hawk/issues/50)) ([94c9d21](https://github.com/Cybrense-IT-Services/Hawk/commit/94c9d21c4e46be5b89693a3db95daf82c9f75c03))
+
 ## [1.7.1](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.7.0...v1.7.1) (2026-07-18)
 
 
