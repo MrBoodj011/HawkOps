@@ -80,6 +80,7 @@ for (const file of [
   "config.js",
   "default.json",
   "docs/MIGRATION.md",
+  "docs/MIGRATION_ENGINE.md",
   "docs/BENCHMARK.md",
   "docs/DISTRIBUTION.md",
   "docs/GITHUB_APP_PERMISSIONS.md",
@@ -146,6 +147,10 @@ for (const file of [
   "scripts/remediation-plan.test.mjs",
   "scripts/remediation-executor.mjs",
   "scripts/remediation-executor.test.mjs",
+  "scripts/failure-repair.mjs",
+  "scripts/failure-repair.test.mjs",
+  "scripts/migration-engine.mjs",
+  "scripts/migration-engine.test.mjs",
   "scripts/remediation-publish.mjs",
   "scripts/remediation-publish.test.mjs",
   "scripts/report.mjs",
@@ -692,6 +697,21 @@ requireText(
   "remediation must reject unrelated dependency manifest changes"
 );
 requireText(
+  "scripts/remediation-executor.mjs",
+  "runFailureRepairLoop",
+  "remediation must use the bounded failure repair loop"
+);
+requireText(
+  "scripts/migration-engine.mjs",
+  "replace-exact",
+  "migration repair must use guarded deterministic operations"
+);
+requireText(
+  "scripts/migration-engine.mjs",
+  "Unsafe migration target",
+  "migration repair must reject unsafe repository paths"
+);
+requireText(
   ".github/workflows/renovate.yml",
   "HAWK_REMEDIATION_VERSION",
   "targeted maintenance must accept a validated remediation version"
@@ -797,6 +817,11 @@ requireText(
   "README.md",
   "docs/MIGRATION.md",
   "the project README must link to the Hawk migration guide"
+);
+requireText(
+  "README.md",
+  "docs/MIGRATION_ENGINE.md",
+  "the project README must link to the guarded migration engine"
 );
 requireText(
   "README.md",

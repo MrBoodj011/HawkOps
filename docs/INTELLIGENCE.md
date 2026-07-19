@@ -78,6 +78,33 @@ unsupported instead of being marked as tested. The remediation pull request
 contains the generated files, skipped sources, command evidence, and rollback
 instructions for human review.
 
+## Guarded migration repair
+
+When a dependency fallback still breaks repository checks, Hawk classifies the
+failure and can apply one deterministic migration recipe. The built-in
+TypeScript adapter removes compiler options that TypeScript explicitly reports
+as retired. Repository-specific React/Next, ESLint, PHP/Composer, Python,
+Docker, GitHub Actions, and database changes come from a reviewed
+`.github/hawk-migrations.json` file on the protected base branch.
+
+The repair loop:
+
+1. records the failing command, bounded log, root-cause category, and
+   fingerprint;
+2. selects one unused recipe whose category and literal failure signal match;
+3. applies only `json-set`, `json-delete`, or `replace-exact` operations to
+   existing regular files;
+4. reruns the lockfile refresh and the complete repository check suite with
+   secrets removed from the environment;
+5. stops after three attempts, a repeated failure, an unchanged recipe, an
+   unexpected file, or the absence of a safe recipe; and
+6. pushes only a final state whose guarded local checks are green.
+
+Hawk never executes a command supplied by a recipe or by a failure log. It does
+not claim to rewrite arbitrary application logic. See
+[`MIGRATION_ENGINE.md`](MIGRATION_ENGINE.md) for the recipe contract and
+examples.
+
 ## Semantic compatibility evidence
 
 Generate `.github/hawk-api-surface.json` on both the base and pull request

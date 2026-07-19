@@ -352,10 +352,21 @@ maintain, or admin access.
 Use `/hawk remediate <PR>` when a trusted dependency update has failed checks.
 Hawk collects check-run annotations and commit statuses, chooses a lower-risk
 stable version, and can execute npm or Composer lockfile regeneration with
-install scripts disabled. Only dependency manifests and lockfiles may change.
-The resulting branch must pass guarded local checks before Hawk opens a new
-review-gated pull request. Other ecosystems remain on the targeted Renovate
-fallback until a reviewed executor adapter exists.
+install scripts disabled. Exact generated-test and migration paths may also
+change when they were approved by Hawk's deterministic plan or a reviewed
+`.github/hawk-migrations.json` file on the protected base branch.
+
+If a guarded command fails, Hawk classifies its bounded output and can apply a
+matching React/Next/TypeScript, ESLint, PHP/Composer, Python, Docker, GitHub
+Actions, or database recipe. It then reruns the lockfile refresh and the
+complete repository check suite. The loop stops after three attempts, repeated
+evidence, no safe recipe, no progress, or any unexpected file mutation. Failed
+intermediate states are not pushed. Only a locally green final state opens a
+review-gated pull request, and target repository CI still has to pass.
+
+Recipe configuration and operation limits are documented in
+[`MIGRATION_ENGINE.md`](MIGRATION_ENGINE.md). Ecosystems without a matching
+reviewed recipe remain on the targeted Renovate fallback.
 
 Use `/hawk rollback <PR>` only after a merged dependency update causes a
 regression. Rollback always opens a new pull request and never bypasses

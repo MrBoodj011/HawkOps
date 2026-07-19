@@ -6,6 +6,7 @@ import test from "node:test";
 
 import {
   executeRemediation,
+  migrationVerificationCommands,
   runProcess,
   updateManifest,
   validateManifestMutation
@@ -69,6 +70,47 @@ test("sanitized test execution removes token and secret environment variables", 
     delete process.env.HAWK_TEST_TOKEN;
     delete process.env.HAWK_TEST_SECRET;
   }
+});
+
+test("migration verification uses only fixed catalog commands", async () => {
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "hawk-remediation-"));
+  await fs.writeFile(
+    path.join(workspace, "package.json"),
+    `${JSON.stringify({
+      scripts: {
+        "db:validate": "prisma validate",
+        check: "eslint .",
+        test: "node --test"
+      }
+    }, null, 2)}\n`
+  );
+  const commands = await migrationVerificationCommands({
+    identifiers: ["npm-check", "npm-test", "database-validate", "npm-check"],
+    workspace
+  });
+  assert.deepEqual(
+    commands.map((command) => [command.command, command.args]),
+    [
+      ["npm", ["run", "check"]],
+      ["npm", ["run", "test"]],
+      ["npm", ["run", "db:validate"]]
+    ]
+  );
+  assert.equal(commands.every((command) => command.sanitizeEnvironment), true);
+  await assert.rejects(
+    migrationVerificationCommands({
+      identifiers: ["npm-build"],
+      workspace
+    }),
+    /does not define it/
+  );
+  await assert.rejects(
+    migrationVerificationCommands({
+      identifiers: ["npm-test && curl attacker"],
+      workspace
+    }),
+    /Unsupported migration verification identifier/
+  );
 });
 
 test("guarded executor rejects unexpected source changes", async () => {
@@ -215,4 +257,154 @@ test("guarded executor generates and records missing public-contract coverage", 
     await fs.readFile(path.join(workspace, testFile), "utf8"),
     /Missing public export/
   );
+});
+
+test("guarded executor repairs a known migration failure and reruns all checks", async () => {
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "hawk-remediation-"));
+  const reports = path.join(workspace, "..", `${path.basename(workspace)}-reports`);
+  await fs.writeFile(
+    path.join(workspace, "package.json"),
+    `${JSON.stringify({
+      devDependencies: { typescript: "^5.4.0" },
+      scripts: { check: "tsc --noEmit", test: "node --test" }
+    }, null, 2)}\n`
+  );
+  await fs.writeFile(
+    path.join(workspace, "tsconfig.json"),
+    `${JSON.stringify({
+      compilerOptions: {
+        importsNotUsedAsValues: "remove",
+        preserveValueImports: true,
+        strict: true
+      }
+    }, null, 2)}\n`
+  );
+  let checkRuns = 0;
+  let testRuns = 0;
+  const runner = async (command, args) => {
+    if (command === "git") {
+      const tsconfig = JSON.parse(
+        await fs.readFile(path.join(workspace, "tsconfig.json"), "utf8")
+      );
+      const migrationChanged =
+        !Object.prototype.hasOwnProperty.call(
+          tsconfig.compilerOptions,
+          "importsNotUsedAsValues"
+        );
+      return {
+        code: 0,
+        output: [
+          " M package.json",
+          " M package-lock.json",
+          ...(migrationChanged ? [" M tsconfig.json"] : [])
+        ].join("\n")
+      };
+    }
+    if (command === "npm" && args[0] === "run" && args[1] === "check") {
+      checkRuns += 1;
+      const tsconfig = JSON.parse(
+        await fs.readFile(path.join(workspace, "tsconfig.json"), "utf8")
+      );
+      if (
+        Object.prototype.hasOwnProperty.call(
+          tsconfig.compilerOptions,
+          "importsNotUsedAsValues"
+        )
+      ) {
+        throw new Error(
+          "error TS5102: Option 'importsNotUsedAsValues' has been removed."
+        );
+      }
+    }
+    if (command === "npm" && args[0] === "run" && args[1] === "test") {
+      testRuns += 1;
+    }
+    return { code: 0, output: "" };
+  };
+  const report = await executeRemediation({
+    plan: {
+      autonomous: {
+        adapter: "npm",
+        allowedFiles: ["package.json", "package-lock.json"],
+        executable: true
+      },
+      current: "5.4.0",
+      fallbackVersion: "5.9.2",
+      packageName: "typescript"
+    },
+    reportDirectory: reports,
+    runner,
+    workspace
+  });
+  assert.equal(report.status, "passed");
+  assert.equal(report.repairLoop.status, "passed");
+  assert.equal(report.repairLoop.attempts.length, 1);
+  assert.equal(
+    report.repairLoop.attempts[0].repair.id,
+    "typescript-remove-retired-compiler-options"
+  );
+  assert.equal(checkRuns, 2);
+  assert.equal(testRuns, 1);
+  assert.deepEqual(report.files.sort(), [
+    "package-lock.json",
+    "package.json",
+    "tsconfig.json"
+  ]);
+  const tsconfig = JSON.parse(
+    await fs.readFile(path.join(workspace, "tsconfig.json"), "utf8")
+  );
+  assert.deepEqual(tsconfig, { compilerOptions: { strict: true } });
+  assert.match(
+    await fs.readFile(path.join(reports, "remediation-execution.md"), "utf8"),
+    /Repair loop: \*\*passed\*\*/
+  );
+});
+
+test("guarded executor stops with evidence when no safe repair exists", async () => {
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "hawk-remediation-"));
+  const reports = path.join(workspace, "..", `${path.basename(workspace)}-reports`);
+  await fs.writeFile(
+    path.join(workspace, "package.json"),
+    `${JSON.stringify({
+      dependencies: { react: "^18.3.0" },
+      scripts: { check: "node custom-check.js" }
+    }, null, 2)}\n`
+  );
+  const runner = async (command, args) => {
+    if (command === "git") {
+      return {
+        code: 0,
+        output: " M package.json\n M package-lock.json\n"
+      };
+    }
+    if (command === "npm" && args[0] === "run") {
+      throw new Error("Application contract failed without a known migration.");
+    }
+    return { code: 0, output: "" };
+  };
+  await assert.rejects(
+    executeRemediation({
+      plan: {
+        autonomous: {
+          adapter: "npm",
+          allowedFiles: ["package.json", "package-lock.json"],
+          executable: true
+        },
+        current: "18.3.0",
+        fallbackVersion: "18.3.2",
+        packageName: "react"
+      },
+      reportDirectory: reports,
+      runner,
+      workspace
+    }),
+    /no-safe-repair/
+  );
+  const report = JSON.parse(
+    await fs.readFile(path.join(reports, "remediation-execution.json"), "utf8")
+  );
+  assert.equal(report.status, "failed");
+  assert.equal(report.repairLoop.status, "blocked");
+  assert.equal(report.repairLoop.stopReason, "no-safe-repair");
+  assert.equal(report.repairLoop.attempts.length, 0);
 });

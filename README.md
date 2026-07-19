@@ -33,6 +33,8 @@
   |
   <a href="docs/MIGRATION.md"><strong>Migration</strong></a>
   |
+  <a href="docs/MIGRATION_ENGINE.md"><strong>Migration engine</strong></a>
+  |
   <a href="docs/DISTRIBUTION.md"><strong>Distribution</strong></a>
   |
   <a href="docs/GITHUB_APP_PERMISSIONS.md"><strong>Permissions</strong></a>
@@ -82,7 +84,7 @@ It is designed around four rules:
 | Pull request intelligence | Dependabot + OSV, EPSS, CISA KEV, reachability, semantic breaking changes, Scorecard, licences, and Safe/Review/Blocked verdict |
 | Tenant boundary | Explicit organization allowlist, scoped tokens, and tenant-derived encryption |
 | Event reliability | App-authored idempotency markers, bounded retries, rate limiting, circuit breaking, and workflow failure alerts |
-| Autonomous remediation | Failed-check evidence, stable fallback selection, shell-free npm/Composer adapters, guarded missing-test generation, isolated branches, repository tests, and review-gated PRs |
+| Autonomous remediation | Failed-check evidence, stable fallback selection, shell-free npm/Composer adapters, guarded missing-test generation, deterministic multi-ecosystem migrations, bounded failure repair, isolated branches, repository tests, and review-gated PRs |
 | Release evidence | SPDX, OpenVEX, SLSA provenance, and verified Ed25519 DSSE envelope |
 | Installation audit | Permission and repository-scope validation |
 | GitHub event worker | Immediate repository events with a five-minute idempotent recovery poller |
@@ -118,6 +120,7 @@ The GitHub issue and report artifacts include:
 | Area | What Hawk provides |
 | --- | --- |
 | Dependency maintenance | npm, Composer/PHP, Docker, GitHub Actions, Python, Maven, NuGet, lockfiles, and every ecosystem supported by Renovate |
+| Migration repair | Trusted recipes for React/Next/TypeScript, ESLint, PHP/Composer, Python, Docker, GitHub Actions, and database schemas with exact file and operation allowlists |
 | Repository discovery | Automatic coverage of active, non-fork organization repositories |
 | Update policy | Repository-scoped strict, balanced, or fast profiles with approval-gated majors |
 | Guarded merge queue | Low-risk updates only after canary/CI checks pass and a reviewer approves |
@@ -193,7 +196,7 @@ flowchart LR
 | `incident.yml` | Manual with protected environment | Freeze affected packages and close trusted risky PRs | Explicit production approval |
 | `provenance.yml` | Release or manual | Produce SPDX, OpenVEX, SLSA, and DSSE evidence | Artifact only |
 | `merge-queue.yml` | Every 15 minutes or manual | Merge approved, green, low-risk updates | Guarded squash merge only |
-| `remediate.yml` | Trusted ChatOps dispatch | Collect failed-check evidence, select a stable fallback, run a guarded npm/Composer adapter, and open a reviewed PR; other ecosystems use targeted Renovate fallback | Never auto-merges |
+| `remediate.yml` | Trusted ChatOps dispatch | Collect failed-check evidence, select a stable fallback, run guarded npm/Composer changes plus deterministic multi-ecosystem migration repair, rerun repository checks, and open a reviewed PR | Never auto-merges |
 | `rollback.yml` | Trusted ChatOps dispatch | Open a reviewed revert PR for a merged dependency update | Never auto-merges |
 | `chatops.yml` | Trusted issue comment | Dispatch approved operational workflows | Exact commands only |
 | `github-events.yml` | Every 5 minutes or manual | Process trusted dashboard commands and dependency pull requests | App-scoped writes only |

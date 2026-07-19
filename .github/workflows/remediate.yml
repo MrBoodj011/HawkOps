@@ -96,7 +96,7 @@ jobs:
           git switch -c "$branch"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
 
-      - name: Execute guarded remediation, generated tests, and repository tests
+      - name: Execute guarded remediation, migration repair loop, and repository tests
         if: ${{ steps.plan.outputs.autonomous_executable == 'true' }}
         id: execute
         continue-on-error: true
@@ -105,7 +105,7 @@ jobs:
           HAWK_PLAN_PATH: ${{ github.workspace }}/.reports/remediation-plan.json
           HAWK_TARGET_WORKSPACE: ${{ github.workspace }}/target
 
-      - name: Commit and push verified dependency and test files
+      - name: Commit and push the verified dependency, migration, and test state
         if: >-
           ${{ steps.plan.outputs.autonomous_executable == 'true' &&
               steps.execute.outcome == 'success' }}

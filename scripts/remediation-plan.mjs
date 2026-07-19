@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { migrationEngineContract } from "./migration-engine.mjs";
 import { planTestGeneration } from "./test-generation.mjs";
 import { validatePullOperation } from "./pull-operations.mjs";
 
@@ -541,6 +542,12 @@ export function buildAutonomousRemediationPlan({
     executable: true,
     lockfileCommand: formatCommand(commands.lockfile),
     migrations,
+    migrationEngine: {
+      configuration: migrationEngineContract.configurationPath,
+      ecosystems: migrationEngineContract.ecosystems,
+      maximumAttempts: migrationEngineContract.maximumAttempts,
+      operations: migrationEngineContract.operations
+    },
     packageName: plan.packageName,
     rollback: `Restore ${plan.packageName} to ${plan.current} and regenerate the lockfile.`,
     targetVersion: plan.fallbackVersion,
@@ -586,6 +593,7 @@ export function buildRemediationReport(plan, pullNumber) {
                 `- Required tests: ${autonomous.tests.map((test) => `\`${test}\``).join(", ") || "repository CI"}`,
                 `- Generated characterization tests: ${autonomous.testGeneration?.candidates?.length || 0}`,
                 `- Unsupported uncovered sources: ${autonomous.testGeneration?.unsupported?.length || 0}`,
+                `- Guarded migration repair: up to ${autonomous.migrationEngine?.maximumAttempts || 0} attempts across ${(autonomous.migrationEngine?.ecosystems || []).join(", ") || "none"}`,
                 `- Rollback: ${autonomous.rollback}`
               ]
             : [])

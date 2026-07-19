@@ -3,6 +3,11 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { runFailureRepairLoop } from "./failure-repair.mjs";
+import {
+  applyMigrationRecipe,
+  planMigrationRepair
+} from "./migration-engine.mjs";
 import { generateCharacterizationTests } from "./test-generation.mjs";
 
 const dependencySections = [
@@ -171,14 +176,16 @@ function testCommands(adapter, manifest, generatedTests = []) {
           "--no-fund"
         ],
         command: "npm",
-        label: "clean dependency install"
+        label: "clean dependency install",
+        sanitizeEnvironment: true
       },
       ...["check", "test", "build"]
         .filter((name) => scripts[name])
         .map((name) => ({
           args: ["run", name],
           command: "npm",
-          label: `npm ${name}`
+          label: `npm ${name}`,
+          sanitizeEnvironment: true
         })),
       ...(generatedTests.length
         ? [
@@ -202,14 +209,16 @@ function testCommands(adapter, manifest, generatedTests = []) {
         "--no-plugins"
       ],
       command: "composer",
-      label: "composer validation"
+      label: "composer validation",
+      sanitizeEnvironment: true
     },
     ...(scripts.test
       ? [
           {
             args: ["run-script", "test", "--no-interaction"],
             command: "composer",
-            label: "composer test"
+            label: "composer test",
+            sanitizeEnvironment: true
           }
         ]
       : [])
@@ -227,7 +236,8 @@ function lockfileCommand(adapter, packageName) {
           "--no-fund"
         ],
         command: "npm",
-        label: "npm lockfile refresh"
+        label: "npm lockfile refresh",
+        sanitizeEnvironment: true
       }
     : {
         args: [
@@ -239,8 +249,122 @@ function lockfileCommand(adapter, packageName) {
           "--no-scripts"
         ],
         command: "composer",
-        label: "composer lockfile refresh"
+        label: "composer lockfile refresh",
+        sanitizeEnvironment: true
       };
+}
+
+async function optionalJson(workspace, filename) {
+  try {
+    const target = path.join(workspace, filename);
+    const stat = await fs.lstat(target);
+    if (stat.isSymbolicLink() || !stat.isFile()) {
+      throw new Error(`Migration verification refuses unsafe ${filename}.`);
+    }
+    return JSON.parse(await fs.readFile(target, "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export async function migrationVerificationCommands({
+  identifiers = [],
+  workspace
+}) {
+  const npmManifest = await optionalJson(workspace, "package.json");
+  const composerManifest = await optionalJson(workspace, "composer.json");
+  const commands = [];
+  const addScript = (manifest, script, command, args, label) => {
+    if (!manifest?.scripts?.[script]) {
+      throw new Error(
+        `Migration verification ${label} was requested but the repository does not define it.`
+      );
+    }
+    commands.push({
+      args,
+      command,
+      label,
+      sanitizeEnvironment: true
+    });
+  };
+  for (const identifier of [...new Set(identifiers)]) {
+    if (identifier === "npm-check") {
+      addScript(npmManifest, "check", "npm", ["run", "check"], "npm-check");
+    } else if (identifier === "npm-test") {
+      addScript(npmManifest, "test", "npm", ["run", "test"], "npm-test");
+    } else if (identifier === "npm-build") {
+      addScript(npmManifest, "build", "npm", ["run", "build"], "npm-build");
+    } else if (identifier === "composer-validate") {
+      if (!composerManifest) {
+        throw new Error(
+          "Migration verification composer-validate requires composer.json."
+        );
+      }
+      commands.push({
+        args: ["validate", "--strict", "--no-interaction", "--no-plugins"],
+        command: "composer",
+        label: "composer-validate",
+        sanitizeEnvironment: true
+      });
+    } else if (identifier === "composer-test") {
+      addScript(
+        composerManifest,
+        "test",
+        "composer",
+        ["run-script", "test", "--no-interaction"],
+        "composer-test"
+      );
+    } else if (identifier === "python-test") {
+      commands.push({
+        args: ["-m", "pytest"],
+        command: process.platform === "win32" ? "python" : "python3",
+        label: "python-test",
+        sanitizeEnvironment: true
+      });
+    } else if (identifier === "dockerfile-validate") {
+      commands.push({
+        args: ["build", "--check", "."],
+        command: "docker",
+        label: "dockerfile-validate",
+        sanitizeEnvironment: true
+      });
+    } else if (identifier === "github-actions-validate") {
+      commands.push({
+        args: [],
+        command: "actionlint",
+        label: "github-actions-validate",
+        sanitizeEnvironment: true
+      });
+    } else if (identifier === "database-validate") {
+      if (npmManifest?.scripts?.["db:validate"]) {
+        commands.push({
+          args: ["run", "db:validate"],
+          command: "npm",
+          label: "database-validate",
+          sanitizeEnvironment: true
+        });
+      } else if (composerManifest?.scripts?.["db-validate"]) {
+        commands.push({
+          args: ["run-script", "db-validate", "--no-interaction"],
+          command: "composer",
+          label: "database-validate",
+          sanitizeEnvironment: true
+        });
+      } else {
+        throw new Error(
+          "Migration verification database-validate requires an npm db:validate or Composer db-validate script."
+        );
+      }
+    } else {
+      throw new Error(
+        `Unsupported migration verification identifier: ${identifier}.`
+      );
+    }
+  }
+  return commands;
 }
 
 async function changedFiles(workspace, runner) {
@@ -259,12 +383,77 @@ async function changedFiles(workspace, runner) {
     .filter(Boolean);
 }
 
+function formatExecutionCommand(command) {
+  return command.label === "Hawk generated characterization tests"
+    ? `node --test ${command.args.slice(1).join(" ")}`
+    : [command.command, ...command.args].join(" ");
+}
+
+function uniqueCommands(commands) {
+  const seen = new Set();
+  return commands.filter((command) => {
+    const key = `${command.command}\0${command.args.join("\0")}`;
+    if (seen.has(key)) {
+      return false;
+    }
+    seen.add(key);
+    return true;
+  });
+}
+
+async function runVerificationSequence({
+  commands,
+  executedCommands,
+  runner,
+  workspace
+}) {
+  for (const command of commands) {
+    try {
+      await runner(command.command, command.args, {
+        cwd: workspace,
+        sanitizeEnvironment: command.sanitizeEnvironment === true
+      });
+      executedCommands.push(formatExecutionCommand(command));
+    } catch (error) {
+      const wrapped = new Error(
+        `${command.label} failed.\n${String(error.message || error).slice(-20_000)}`
+      );
+      wrapped.cause = error;
+      wrapped.failedCommand = formatExecutionCommand(command);
+      throw wrapped;
+    }
+  }
+}
+
+async function assertAllowedChanges({ allowedFiles, runner, workspace }) {
+  const files = await changedFiles(workspace, runner);
+  const unexpected = files.filter((file) => !allowedFiles.has(file));
+  if (unexpected.length) {
+    throw new Error(
+      `Guarded remediation changed unexpected files: ${unexpected.join(", ")}.`
+    );
+  }
+  return files;
+}
+
+async function assertMigrationSnapshots(workspace, snapshots) {
+  for (const [file, expected] of snapshots) {
+    const current = await fs.readFile(path.join(workspace, file), "utf8");
+    if (current !== expected) {
+      throw new Error(
+        `Repository verification mutated an approved migration file: ${file}.`
+      );
+    }
+  }
+}
+
 function markdownReport({
   change,
   commands,
   error,
   files,
   plan,
+  repairLoop,
   status,
   testGeneration
 }) {
@@ -278,6 +467,11 @@ function markdownReport({
     `- Version: \`${change?.previous || plan.current}\` -> \`${change?.next || plan.fallbackVersion}\``,
     `- Changed files: ${files.length ? files.map((file) => `\`${file}\``).join(", ") : "none"}`,
     `- Verified commands: ${commands.length ? commands.map((command) => `\`${command}\``).join(", ") : "none"}`,
+    `- Repair loop: **${repairLoop.status}** (${repairLoop.attempts.length} attempt${repairLoop.attempts.length === 1 ? "" : "s"}; ${repairLoop.stopReason})`,
+    ...repairLoop.attempts.flatMap((attempt) => [
+      `  - Attempt ${attempt.attempt}: \`${attempt.failure.category}\` -> \`${attempt.repair.id}\` (${attempt.result})`,
+      `    Files: ${(attempt.repair.files || []).length ? attempt.repair.files.map((file) => `\`${file}\``).join(", ") : "none"}`
+    ]),
     `- Generated tests: ${
       testGeneration.generated.length
         ? testGeneration.generated
@@ -342,8 +536,16 @@ export async function executeRemediation({
     version: plan.fallbackVersion
   });
   const commands = [];
+  const allowedFiles = new Set(plan.autonomous.allowedFiles || []);
+  const migrationSnapshots = new Map();
   let files = [];
   let failure;
+  let repairLoop = {
+    attempts: [],
+    finalFailure: null,
+    status: "not-required",
+    stopReason: "initial-checks-green"
+  };
   let testGeneration = {
     generated: [],
     mode: "public-contract",
@@ -359,28 +561,94 @@ export async function executeRemediation({
       plan.autonomous.adapter,
       plan.packageName
     );
-    await runner(lockfile.command, lockfile.args, { cwd: resolvedWorkspace });
-    commands.push([lockfile.command, ...lockfile.args].join(" "));
     const parsedManifest = JSON.parse(
       await fs.readFile(manifestPath, "utf8")
     );
     const generatedTests = testGeneration.generated.map(
       (entry) => entry.testFile
     );
-    for (const command of testCommands(
-      plan.autonomous.adapter,
-      parsedManifest,
-      generatedTests
-    )) {
-      await runner(command.command, command.args, {
-        cwd: resolvedWorkspace,
-        sanitizeEnvironment: command.sanitizeEnvironment === true
+    const verificationCommands = [
+      lockfile,
+      ...testCommands(
+        plan.autonomous.adapter,
+        parsedManifest,
+        generatedTests
+      )
+    ];
+    try {
+      await runVerificationSequence({
+        commands: verificationCommands,
+        executedCommands: commands,
+        runner,
+        workspace: resolvedWorkspace
       });
-      commands.push(
-        command.label === "Hawk generated characterization tests"
-          ? `node --test ${generatedTests.join(" ")}`
-          : [command.command, ...command.args].join(" ")
-      );
+    } catch (initialFailure) {
+      await assertAllowedChanges({
+        allowedFiles,
+        runner,
+        workspace: resolvedWorkspace
+      });
+      repairLoop = await runFailureRepairLoop({
+        applyRepair: async (recipe) => {
+          const applied = await applyMigrationRecipe({
+            recipe,
+            workspace: resolvedWorkspace
+          });
+          for (const file of applied.files || []) {
+            allowedFiles.add(file);
+            migrationSnapshots.set(
+              file,
+              await fs.readFile(path.join(resolvedWorkspace, file), "utf8")
+            );
+          }
+          return applied;
+        },
+        initialFailure,
+        maximumAttempts: 3,
+        planRepair: ({ failure: currentFailure, usedRecipeIds }) =>
+          planMigrationRepair({
+            failure: currentFailure,
+            usedRecipeIds,
+            workspace: resolvedWorkspace
+          }),
+        verify: async ({ applied }) => {
+          await assertAllowedChanges({
+            allowedFiles,
+            runner,
+            workspace: resolvedWorkspace
+          });
+          const retryCommands = uniqueCommands([
+            ...verificationCommands,
+            ...(await migrationVerificationCommands({
+              identifiers: applied.verification,
+              workspace: resolvedWorkspace
+            }))
+          ]);
+          await runVerificationSequence({
+            commands: retryCommands,
+            executedCommands: commands,
+            runner,
+            workspace: resolvedWorkspace
+          });
+          await assertMigrationSnapshots(
+            resolvedWorkspace,
+            migrationSnapshots
+          );
+          await assertAllowedChanges({
+            allowedFiles,
+            runner,
+            workspace: resolvedWorkspace
+          });
+        }
+      });
+      if (repairLoop.status !== "passed") {
+        const finalMessage =
+          repairLoop.finalFailure?.message ||
+          String(initialFailure.message || initialFailure);
+        throw new Error(
+          `Hawk repair loop stopped (${repairLoop.stopReason}).\n${finalMessage}`
+        );
+      }
     }
     const finalManifest = JSON.parse(await fs.readFile(manifestPath, "utf8"));
     validateManifestMutation({
@@ -390,14 +658,12 @@ export async function executeRemediation({
       packageName: plan.packageName,
       version: plan.fallbackVersion
     });
-    files = await changedFiles(resolvedWorkspace, runner);
-    const allowed = new Set(plan.autonomous.allowedFiles || []);
-    const unexpected = files.filter((file) => !allowed.has(file));
-    if (unexpected.length) {
-      throw new Error(
-        `Guarded remediation changed unexpected files: ${unexpected.join(", ")}.`
-      );
-    }
+    await assertMigrationSnapshots(resolvedWorkspace, migrationSnapshots);
+    files = await assertAllowedChanges({
+      allowedFiles,
+      runner,
+      workspace: resolvedWorkspace
+    });
     if (!files.includes(manifestName)) {
       throw new Error("The guarded remediation did not update its manifest.");
     }
@@ -414,7 +680,8 @@ export async function executeRemediation({
     packageName: plan.packageName,
     status: failure ? "failed" : "passed",
     targetVersion: plan.fallbackVersion,
-    testGeneration
+    testGeneration,
+    repairLoop
   };
   await fs.mkdir(resolvedReportDirectory, { recursive: true });
   await Promise.all([
@@ -430,6 +697,7 @@ export async function executeRemediation({
         error: failure,
         files,
         plan,
+        repairLoop,
         status: report.status,
         testGeneration
       })}\n`

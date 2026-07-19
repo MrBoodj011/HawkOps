@@ -160,6 +160,16 @@ test("autonomous remediation turns failure evidence into a guarded plan", () => 
     value.allowedFiles.includes(value.testGeneration.candidates[0].testFile),
     true
   );
+  assert.equal(value.migrationEngine.maximumAttempts, 3);
+  assert.equal(
+    value.migrationEngine.ecosystems.includes("database-schema"),
+    true
+  );
+  assert.deepEqual(value.migrationEngine.operations.sort(), [
+    "json-delete",
+    "json-set",
+    "replace-exact"
+  ]);
   assert.match(value.tests.at(-1), /node --test hawk-tests/);
 });
 
