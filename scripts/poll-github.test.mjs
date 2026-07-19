@@ -2,10 +2,34 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  assertAllowedOrganization,
   isDependencyPullRequest,
   isHawkCommandComment,
+  normalizeAllowedOrganizations,
   wasClaimedByHawk
 } from "./poll-github.mjs";
+
+test("GitHub poller enforces the configured organization allowlist", () => {
+  assert.deepEqual(
+    [...normalizeAllowedOrganizations("Cybrense-IT-Services, ViperQB")],
+    ["Cybrense-IT-Services", "ViperQB"]
+  );
+  assert.equal(
+    assertAllowedOrganization(
+      "ViperQB",
+      "Cybrense-IT-Services,ViperQB"
+    ),
+    "ViperQB"
+  );
+  assert.throws(
+    () =>
+      assertAllowedOrganization(
+        "Untrusted-Org",
+        "Cybrense-IT-Services,ViperQB"
+      ),
+    /not present/
+  );
+});
 
 test("GitHub poller recognizes exact Hawk commands", () => {
   assert.equal(

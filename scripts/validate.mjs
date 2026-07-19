@@ -482,6 +482,16 @@ requireText(
   "Hawk must use a short-lived App token for workflow dispatch"
 );
 requireText(
+  ".github/workflows/github-events.yml",
+  "HAWK_ALLOWED_ORGANIZATIONS: ${{ vars.HAWK_ALLOWED_ORGANIZATIONS",
+  "multi-organization event processing must use the reviewed allowlist"
+);
+requireText(
+  ".github/workflows/github-events.yml",
+  "HAWK_ORGANIZATION: ${{ inputs.organization",
+  "multi-organization event processing must scope its App token"
+);
+requireText(
   ".github/workflows/chatops.yml",
   "node scripts/chatops.mjs",
   "ChatOps must use the tested command processor"

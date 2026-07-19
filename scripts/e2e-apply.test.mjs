@@ -17,6 +17,7 @@ test("E2E dispatches the central GitHub event processor immediately", () => {
     buildPollDispatch("Cybrense-IT-Services/CBS_WorkSpace"),
     {
       inputs: {
+        organization: "Cybrense-IT-Services",
         mode: "commands",
         repositories: "Cybrense-IT-Services/CBS_WorkSpace"
       },
