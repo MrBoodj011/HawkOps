@@ -416,7 +416,7 @@ test("processGitHubApply dispatches one targeted apply and confirms it", async (
   assert.match(JSON.parse(calls[5].options.body).body, /Hawk apply requested/);
 });
 
-test("pull request events create a Hawk check and one professional comment", async () => {
+test("pull request events create separate dependency and reviewer checks", async () => {
   const { privateKey } = crypto.generateKeyPairSync("rsa", {
     modulusLength: 2048
   });
@@ -446,7 +446,13 @@ test("pull request events create a Hawk check and one professional comment", asy
       result = { token: "target-token" };
       status = 201;
     } else if (url.includes("/pulls/4/files")) {
-      result = [{ filename: "package-lock.json" }];
+      result = [
+        {
+          filename: "package-lock.json",
+          patch: "@@ -1 +1 @@\n-old\n+new",
+          status: "modified"
+        }
+      ];
     } else if (url.endsWith("/dependency-graph/sbom")) {
       result = {
         sbom: {
@@ -497,16 +503,55 @@ test("pull request events create a Hawk check and one professional comment", asy
     JSON.parse(tokenCall.options.body).permissions.pull_requests,
     "write"
   );
-  const checkCall = calls.find((call) => call.url.endsWith("/check-runs"));
-  assert.equal(JSON.parse(checkCall.options.body).conclusion, "success");
-  const commentCall = calls.find(
+  const checkCalls = calls.filter((call) => call.url.endsWith("/check-runs"));
+  assert.equal(checkCalls.length, 2);
+  const dependencyCheck = checkCalls
+    .map((call) => JSON.parse(call.options.body))
+    .find((check) => check.name === "Hawk PR Check");
+  const reviewerCheck = checkCalls
+    .map((call) => JSON.parse(call.options.body))
+    .find((check) => check.name === "Hawk PR Reviewer");
+  assert.equal(dependencyCheck.conclusion, "success");
+  assert.equal(reviewerCheck.conclusion, "success");
+  const commentCalls = calls.filter(
     (call) =>
       call.url.endsWith("/issues/4/comments") &&
       call.options.method === "POST"
   );
-  const comment = JSON.parse(commentCall.options.body).body;
-  assert.match(comment, /Hawk PR Check: Safe/);
-  assert.match(comment, /hawk-audit:/);
+  assert.equal(commentCalls.length, 2);
+  const comments = commentCalls.map(
+    (call) => JSON.parse(call.options.body).body
+  );
+  assert.match(
+    comments.find((comment) => comment.includes("hawk-pr-intelligence")),
+    /Hawk PR Check: Safe/
+  );
+  assert.match(
+    comments.find((comment) => comment.includes("hawk-pr-reviewer")),
+    /Hawk PR Reviewer: Safe/
+  );
+  assert.equal(comments.every((comment) => comment.includes("hawk-audit:")), true);
+  assert.equal(result.reviewVerdict, "Safe");
+  assert.equal(result.reviewerCommentStatus, "posted");
+});
+
+test("pull request events defer draft reviews until ready_for_review", () => {
+  assert.equal(
+    isSupportedPullRequestEvent({
+      action: "opened",
+      installation: { id: 123 },
+      pull_request: {
+        draft: true,
+        head: { sha: "draft123" },
+        number: 6
+      },
+      repository: {
+        full_name: "Cybrense-IT-Services/example",
+        owner: { login: "Cybrense-IT-Services" }
+      }
+    }),
+    false
+  );
 });
 
 test("pull request checks survive a temporarily unavailable PR comment API", async () => {
@@ -537,7 +582,13 @@ test("pull request checks survive a temporarily unavailable PR comment API", asy
       result = { token: "target-token" };
       status = 201;
     } else if (url.includes("/pulls/5/files")) {
-      result = [{ filename: "package-lock.json" }];
+      result = [
+        {
+          filename: "package-lock.json",
+          patch: "@@ -1 +1 @@\n-old\n+new",
+          status: "modified"
+        }
+      ];
     } else if (url.endsWith("/dependency-graph/sbom")) {
       result = { sbom: { packages: [] } };
     } else if (url.includes("/dependabot/alerts")) {
@@ -569,7 +620,9 @@ test("pull request checks survive a temporarily unavailable PR comment API", asy
 
   assert.equal(result.status, "pull-request-assessed");
   assert.equal(result.commentStatus, "unavailable");
+  assert.equal(result.reviewerCommentStatus, "unavailable");
   assert.equal(result.verdict, "Safe");
+  assert.equal(result.reviewVerdict, "Safe");
 });
 
 test("processGitHubApply ignores unrelated issue comments", async () => {

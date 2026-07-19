@@ -101,7 +101,26 @@ API and reports unavailable evidence explicitly.
 
 ## Pull request output
 
-The App-authored Hawk check includes:
+Every ready pull request first receives the App-authored **Hawk PR Reviewer**.
+Its bounded deterministic diff review covers:
+
+- likely async and error-handling bugs;
+- secrets, dynamic execution, injection signals, unsafe TLS, and weak crypto;
+- removed exports, routes, source files, and destructive migrations;
+- source changes with no corresponding test change;
+- broad workflow write permissions, persisted credentials, mutable Action
+  references, and privileged execution of pull-request code; and
+- incomplete, binary, or oversized diff evidence.
+
+The reviewer publishes a separate check and idempotently updated pull-request
+comment. Exact-line annotations are limited to valid non-deleted textual
+patches and GitHub's first 50 annotations. Credential values are never copied
+into check output, comments, or signed evidence. A high-confidence critical or
+high-severity rule produces `Blocked`; lower-confidence or medium findings
+produce `Review`; no deterministic finding with complete evidence produces
+`Safe`.
+
+Dependency pull requests also receive the **Hawk PR Check**, which includes:
 
 - a `Safe`, `Review`, or `Blocked` verdict;
 - exploit and reachability risk;
@@ -113,6 +132,10 @@ The App-authored Hawk check includes:
 
 Repository policy can require reachability evidence, set a maximum risk score,
 deny packages, enforce a minimum Scorecard, and activate incident freeze mode.
+
+Both checks are advisory evidence unless the repository explicitly makes them
+required through branch protection. Tests, CodeQL, secret scanning, repository
+reviewers, and protected-branch policy remain authoritative.
 
 ## Cross-repository impact
 

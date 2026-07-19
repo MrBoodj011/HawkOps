@@ -14,7 +14,7 @@ review, updated tests, and an installation audit.
 | --- | --- | --- | --- |
 | Actions | Write | Dispatch approved Hawk workflows, cancel targeted runs, and inspect run conclusions | Hawk workflows only |
 | Administration | Read | Inspect branch protection, rulesets, merge settings, and repository security configuration | No administration writes |
-| Checks | Write | Publish the Hawk PR Check and line-level dependency findings | Pull requests evaluated by Hawk |
+| Checks | Write | Publish the Hawk PR Reviewer, dependency-focused Hawk PR Check, and exact-line findings | Pull requests evaluated by Hawk |
 | Commit statuses | Write | Publish update and remediation state for guarded branches | Hawk-created dependency branches |
 | Contents | Write | Create update branches, refresh lockfiles, onboard configuration, and open rollback branches | Installation-selected repositories |
 | Dependabot alerts | Read | Correlate visible advisories with OSV, EPSS, reachability, and remediation SLAs | No alert mutation |
@@ -74,4 +74,3 @@ When a capability is removed, remove its App permission in the same release.
 When GitHub adds a narrower permission that covers an existing operation,
 prefer the narrower permission. Hawk must remain functional with no OAuth user
 tokens, no classic personal access token, and no external webhook receiver.
-

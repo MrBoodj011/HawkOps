@@ -4,6 +4,13 @@ All notable Hawk changes are documented here.
 
 ## Unreleased
 
+### Features
+
+- Add an App-authored `Hawk PR Reviewer` for every ready pull request. It
+  detects likely bugs, vulnerabilities, breaking changes, missing tests,
+  excessive workflow permissions, secrets, and unsafe code with bounded
+  exact-line annotations and a signed `Safe`, `Review`, or `Blocked` verdict.
+
 ## [1.8.0](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.7.1...v1.8.0) (2026-07-19)
 
 
