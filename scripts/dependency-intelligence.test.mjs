@@ -6,11 +6,15 @@ import {
   buildDependencyExplanation,
   createFreezeRecord,
   createSnoozeRecord,
+  createZeroDayRecord,
   decodeSnoozeMarkers,
+  decodeZeroDayMarkers,
   encodeFreezeMarker,
   encodeSnoozeMarker,
+  encodeZeroDayMarker,
   parseDashboardCommand,
   resolveActiveSnoozes,
+  resolveActiveZeroDayRecords,
   resolveRepositoryFreeze,
   fetchNpmPackageReputation
 } from "./dependency-intelligence.mjs";
@@ -64,6 +68,52 @@ test("repository freeze markers resolve to the latest operator decision", () => 
   ]);
   assert.equal(resolved.active, false);
   assert.equal(resolved.reason, "Maintenance resumed");
+});
+
+test("zero-day markers retain only the latest active package decision", () => {
+  const active = createZeroDayRecord({
+    actor: "cybrense-hawk[bot]",
+    advisoryId: "CVE-2026-12345",
+    affectedVersion: "1.4.0",
+    createdAt: "2026-07-19T10:00:00.000Z",
+    ecosystem: "npm",
+    fixedVersion: "1.4.2",
+    packageName: "unsafe-package",
+    remediationDispatched: true
+  });
+  const resolved = createZeroDayRecord({
+    active: false,
+    actor: "security-maintainer",
+    advisoryId: "CVE-2026-12345",
+    affectedVersion: "1.4.0",
+    createdAt: "2026-07-19T11:00:00.000Z",
+    ecosystem: "npm",
+    fixedVersion: "1.4.2",
+    packageName: "unsafe-package"
+  });
+  const comments = [
+    { body: encodeZeroDayMarker(active) },
+    { body: encodeZeroDayMarker(resolved) }
+  ];
+  assert.equal(decodeZeroDayMarkers(comments[0].body).length, 1);
+  assert.deepEqual(resolveActiveZeroDayRecords(comments), []);
+});
+
+test("malformed zero-day records are ignored", () => {
+  const marker = `<!-- hawk-zero-day:${Buffer.from(
+    JSON.stringify({
+      active: true,
+      actor: "attacker",
+      advisoryId: "not valid with spaces",
+      affectedVersion: "1.0.0",
+      createdAt: new Date().toISOString(),
+      fixedVersion: null,
+      packageName: "package",
+      remediationDispatched: false,
+      version: 1
+    })
+  ).toString("base64url")} -->`;
+  assert.deepEqual(decodeZeroDayMarkers(marker), []);
 });
 
 test("assessDependencyPull honors labels and detects major risk", () => {

@@ -80,6 +80,7 @@ It is designed around four rules:
 | Runtime dependency audit | 0 known vulnerabilities |
 | GitHub-native commands | Apply, retry, cancel, status, explain, preview, doctor, snooze, freeze, remediate, and rollback |
 | Pull request intelligence | Dependabot + OSV, EPSS, CISA KEV, reachability, semantic breaking changes, Scorecard, licences, and Safe/Review/Blocked verdict |
+| Zero-day response | Organization SBOM scan, exploit-priority triage, repository-scoped containment, and review-gated emergency PRs |
 | Tenant boundary | Explicit organization allowlist, scoped tokens, and tenant-derived encryption |
 | Event reliability | App-authored idempotency markers, bounded retries, rate limiting, circuit breaking, and workflow failure alerts |
 | Autonomous remediation | Failed-check evidence, stable fallback selection, shell-free npm/Composer adapters, isolated branches, repository tests, and review-gated PRs |
@@ -121,7 +122,7 @@ The GitHub issue and report artifacts include:
 | Repository discovery | Automatic coverage of active, non-fork organization repositories |
 | Update policy | Repository-scoped strict, balanced, or fast profiles with approval-gated majors |
 | Guarded merge queue | Low-risk updates only after canary/CI checks pass and a reviewer approves |
-| Security | OSV/Dependabot correlation, EPSS, CISA KEV, reachability, semantic compatibility, remediation SLAs, and explicit unknown visibility |
+| Security | OSV/Dependabot correlation, EPSS, CISA KEV, reachability, semantic compatibility, remediation SLAs, automated zero-day containment, and explicit unknown visibility |
 | Governance | Branch protection, CI, CODEOWNERS, security policy, license, contribution guide, and central policy checks |
 | Supply chain | Direct/transitive SPDX graph, SLSA provenance, signed SBOM/VEX coverage, immutable Action digests, multi-ecosystem canaries, and package research |
 | Reporting | Daily health issue, weekly digest, signed compliance bundle, HTML, Markdown, JSON, CSV, and optional Slack alerts |
@@ -191,6 +192,7 @@ flowchart LR
 | `weekly-digest.yml` | Monday 07:47 UTC or manual | Publish the weekly digest and signed compliance bundle | Weekly report issue only |
 | `impact.yml` | Manual | Rank cross-repository dependency blast radius from SBOMs | Artifact only |
 | `incident.yml` | Manual with protected environment | Freeze affected packages and close trusted risky PRs | Explicit production approval |
+| `zero-day.yml` | Every 15 minutes or manual | Detect critical advisories across organization SBOMs, contain confirmed exposure, and dispatch exact-version emergency remediation | Scoped dashboard controls and review-gated PR workflows |
 | `provenance.yml` | Release or manual | Produce SPDX, OpenVEX, SLSA, and DSSE evidence | Artifact only |
 | `merge-queue.yml` | Every 15 minutes or manual | Merge approved, green, low-risk updates | Guarded squash merge only |
 | `remediate.yml` | Trusted ChatOps dispatch | Collect failed-check evidence, select a stable fallback, run a guarded npm/Composer adapter, and open a reviewed PR; other ecosystems use targeted Renovate fallback | Never auto-merges |
@@ -379,6 +381,20 @@ The exact schemas, confidence rules, and trust boundaries are documented in
 Use the **Cross-repository impact** workflow before a shared-package migration,
 and the protected **Hawk incident containment** workflow for an active
 dependency incident. Neither path auto-merges changes.
+
+The **Hawk zero-day response** workflow runs every 15 minutes. It queries OSV
+for dependencies present in organization SBOMs, enriches CVEs with EPSS and
+CISA KEV evidence, and separates confirmed exposure from incomplete evidence.
+For a confirmed critical exposure, Hawk closes only trusted obsolete
+dependency PRs, records a signed package-scoped containment decision, blocks
+vulnerable versions, and dispatches an exact fixed-version emergency
+maintenance run when OSV publishes a fix. Emergency PRs still require the
+repository's checks and human review; Hawk never auto-merges them.
+
+Set the organization Actions variable `HAWK_ZERO_DAY_AUTO_CONTAIN=false` to
+keep scheduled runs in analysis-only mode. `HAWK_KILL_SWITCH=true` stops the
+workflow entirely. Manual runs default to `dry-run`, and every run retains its
+JSON and Markdown evidence in GitHub Actions for 90 days.
 
 ## Local CLI and Plugin SDK
 

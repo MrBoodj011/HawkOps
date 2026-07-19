@@ -147,6 +147,36 @@ Repositories can extend the SBOM inventory with `.github/hawk-impact.json`:
 This file is optional and should be generated or reviewed like any other
 protected supply-chain evidence.
 
+## Zero-day exposure and containment
+
+The scheduled zero-day engine uses the same organization SBOM inventory and
+impact evidence, but it writes controls only for confirmed critical exposure.
+Criticality requires at least one of:
+
+- advisory severity reported as critical;
+- membership in CISA Known Exploited Vulnerabilities; or
+- EPSS exploitation probability of at least 70 percent.
+
+OSV affected ranges are evaluated against the installed SBOM version. Exact
+matches and comparable introduced/fixed ranges are confirmed evidence.
+Unsupported or missing version syntax remains `unknown` and is listed as
+possible exposure; it cannot trigger an automatic write and is never described
+as safe.
+
+For confirmed repositories, Hawk stores a signed `hawk-zero-day` marker on the
+dependency dashboard. Runtime policy converts the latest active marker into a
+repository- and package-scoped Renovate rule:
+
+- without a fix, the package is disabled;
+- with a fix, versions below the fixed floor are blocked;
+- an emergency run is constrained to the exact fixed version and repository.
+
+The marker is staged before dispatch and patched after a successful workflow
+dispatch. A failed dispatch remains pending and can be retried without
+duplicating completed remediation. Existing emergency PRs also prevent
+duplicate dispatches. Pull requests remain subject to branch protection,
+required checks, review, and the guarded merge policy.
+
 ## Trust boundary
 
 Evidence files influence a verdict but do not grant write access. Protected

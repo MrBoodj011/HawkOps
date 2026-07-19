@@ -3,13 +3,16 @@ import test from "node:test";
 
 import {
   createFreezeRecord,
+  createZeroDayRecord,
   createSnoozeRecord,
   encodeFreezeMarker,
+  encodeZeroDayMarker,
   encodeSnoozeMarker
 } from "./dependency-intelligence.mjs";
 import {
   buildRuntimePolicy,
-  createRemediationRule
+  createRemediationRule,
+  createZeroDayRule
 } from "./runtime-policy.mjs";
 
 test("buildRuntimePolicy creates repository-scoped disabled package rules", () => {
@@ -135,6 +138,56 @@ test("createRemediationRule scopes an exact fallback to one repository", () => {
       matchDatasources: ["npm"],
       matchPackageNames: ["@scope/package"],
       matchRepositories: ["Example/app"]
+    }
+  );
+});
+
+test("zero-day runtime policy blocks vulnerable versions and allows a fixed floor", () => {
+  const record = createZeroDayRecord({
+    actor: "cybrense-hawk[bot]",
+    advisoryId: "CVE-2026-12345",
+    affectedVersion: "3.1.0",
+    ecosystem: "npm",
+    fixedVersion: "3.1.4",
+    packageName: "unsafe-package",
+    remediationDispatched: true
+  });
+  const policy = buildRuntimePolicy([
+    {
+      comments: [{ body: encodeZeroDayMarker(record) }],
+      repository: "Example/app"
+    }
+  ]);
+  assert.equal(policy.zeroDayRecords.length, 1);
+  assert.deepEqual(
+    policy.packageRules.find((rule) =>
+      rule.description?.startsWith("Hawk zero-day")
+    ),
+    createZeroDayRule({
+      advisoryId: "CVE-2026-12345",
+      datasource: "npm",
+      fixedVersion: "3.1.4",
+      packageName: "unsafe-package",
+      repository: "Example/app"
+    })
+  );
+});
+
+test("zero-day runtime policy fully freezes a package without a fix", () => {
+  assert.deepEqual(
+    createZeroDayRule({
+      advisoryId: "GHSA-TEST-1234-5678",
+      datasource: "composer",
+      packageName: "vendor/package",
+      repository: "Example/api"
+    }),
+    {
+      description:
+        "Hawk zero-day GHSA-TEST-1234-5678 containment for vendor/package in Example/api",
+      enabled: false,
+      matchDatasources: ["composer"],
+      matchPackageNames: ["vendor/package"],
+      matchRepositories: ["Example/api"]
     }
   );
 });
