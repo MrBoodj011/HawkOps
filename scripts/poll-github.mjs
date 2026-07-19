@@ -79,6 +79,16 @@ export function isDependencyPullRequest(pull) {
   );
 }
 
+export function isReviewablePullRequest(pull) {
+  return Boolean(
+    Number.isInteger(pull?.number) &&
+      pull.number > 0 &&
+      typeof pull?.head?.sha === "string" &&
+      pull.head.sha.length > 0 &&
+      pull.draft !== true
+  );
+}
+
 export class GitHubApi {
   constructor(token, fetchImplementation = fetch) {
     this.fetch = fetchImplementation;
@@ -195,13 +205,13 @@ async function processPull({
 }) {
   const encoded = encodeRepository(repository.full_name);
   const checks = await client.request(
-    `/repos/${encoded}/commits/${encodeURIComponent(pull.head.sha)}/check-runs?check_name=${encodeURIComponent("Hawk PR Check")}&status=completed&per_page=100`
+    `/repos/${encoded}/commits/${encodeURIComponent(pull.head.sha)}/check-runs?check_name=${encodeURIComponent("Hawk PR Reviewer")}&status=completed&per_page=100`
   );
   if (
     (checks.check_runs || []).some(
       (check) =>
         check.app?.slug === "cybrense-hawk" &&
-        check.external_id === `hawk:github-poll:${pull.head.sha}`
+        check.external_id === `hawk-review:github-poll:${pull.head.sha}`
     )
   ) {
     return { status: "already-assessed" };
@@ -283,7 +293,7 @@ export async function pollGitHub({
         const pulls = await client.paginate(
           `/repos/${encodeRepository(repository.full_name)}/pulls?state=open&sort=updated&direction=desc`
         );
-        for (const pull of pulls.filter(isDependencyPullRequest)) {
+        for (const pull of pulls.filter(isReviewablePullRequest)) {
           results.push(
             await processPull({
               appId,

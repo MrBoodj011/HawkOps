@@ -152,6 +152,8 @@ for (const file of [
   "scripts/pr-intelligence.test.mjs",
   "scripts/project-memory.mjs",
   "scripts/project-memory.test.mjs",
+  "scripts/pr-reviewer.mjs",
+  "scripts/pr-reviewer.test.mjs",
   "scripts/provenance.mjs",
   "scripts/provenance.test.mjs",
   "scripts/reliability.mjs",
@@ -690,6 +692,36 @@ requireText(
   "docs/PROJECT_MEMORY.md",
   "lower the calculated risk score",
   "Project Memory documentation must preserve its security boundary"
+);
+requireText(
+  "scripts/github-events.mjs",
+  "buildReviewerCheck",
+  "GitHub event automation must publish the general Hawk PR Reviewer check"
+);
+requireText(
+  "scripts/pr-reviewer.mjs",
+  "Hawk PR Reviewer",
+  "every ready pull request must receive a separate code-review check"
+);
+requireText(
+  "scripts/pr-reviewer.mjs",
+  "Potential secret committed",
+  "the PR reviewer must detect and redact credential-like additions"
+);
+requireText(
+  "scripts/pr-reviewer.mjs",
+  "source-change-without-tests",
+  "the PR reviewer must report source changes without corresponding tests"
+);
+requireText(
+  "scripts/pr-reviewer.mjs",
+  "privileged-pr-code-checkout",
+  "the PR reviewer must block privileged execution of untrusted PR code"
+);
+requireText(
+  "scripts/poll-github.mjs",
+  "isReviewablePullRequest",
+  "the recovery poller must review every ready pull request"
 );
 requireText(
   "scripts/github-events.mjs",

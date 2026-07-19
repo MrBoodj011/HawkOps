@@ -26,6 +26,12 @@ import {
 } from "./pr-intelligence.mjs";
 import { loadProjectMemory } from "./project-memory.mjs";
 import {
+  buildReviewerCheck,
+  renderReviewerComment,
+  reviewerCommentMarker,
+  reviewPullRequest
+} from "./pr-reviewer.mjs";
+import {
   buildDoctorReport,
   buildPreviewReport
 } from "./repository-inspection.mjs";
@@ -600,7 +606,8 @@ async function upsertPullRequestComment(
   client,
   repository,
   pullNumber,
-  body
+  body,
+  marker = prCommentMarker
 ) {
   const comments = await client.paginate(
     `/repos/${encodeRepository(repository)}/issues/${encodeURIComponent(pullNumber)}/comments`
@@ -608,7 +615,7 @@ async function upsertPullRequestComment(
   const existing = comments.find(
     (comment) =>
       comment.user?.login === "cybrense-hawk[bot]" &&
-      String(comment.body || "").includes(prCommentMarker)
+      String(comment.body || "").includes(marker)
   );
   if (existing) {
     return client.request(
@@ -731,7 +738,8 @@ export function isSupportedPullRequestEvent(
     payload.repository?.full_name?.startsWith(`${owner}/`) &&
     Number.isInteger(payload.installation?.id) &&
     Number.isInteger(payload.pull_request?.number) &&
-    Boolean(payload.pull_request?.head?.sha)
+    Boolean(payload.pull_request?.head?.sha) &&
+    payload.pull_request?.draft !== true
   );
 }
 
@@ -909,16 +917,52 @@ export async function processPullRequestEvent({
     privateKey,
     target: `${repository}#${pull.number}`
   });
-  const check = buildCheckRun(analysis);
-  await client.request(`/repos/${encoded}/check-runs`, {
-    body: JSON.stringify({
-      ...check,
-      details_url: `${pull.html_url || `https://github.com/${repository}/pull/${pull.number}`}#issuecomment-new`,
-      external_id: `hawk:${deliveryId || pull.head.sha}`,
-      head_sha: pull.head.sha
-    }),
-    method: "POST"
+  const review = reviewPullRequest({ files, pull });
+  const reviewerSignedMarker = auditMarker({
+    action: "pr-review",
+    actor: "cybrense-hawk[bot]",
+    decision: review.verdict,
+    deliveryId,
+    evidence: {
+      files: files.map((file) => file.filename),
+      findings: review.findings.map((finding) => ({
+        line: finding.line,
+        path: finding.path,
+        ruleId: finding.ruleId,
+        severity: finding.severity
+      })),
+      pullHead: pull.head.sha,
+      riskScore: review.riskScore
+    },
+    privateKey,
+    target: `${repository}#${pull.number}`
   });
+  const check = buildCheckRun(analysis);
+  const reviewerCheck = buildReviewerCheck(review, files);
+  const detailsUrl = `${
+    pull.html_url ||
+    `https://github.com/${repository}/pull/${pull.number}`
+  }#issuecomment-new`;
+  await Promise.all([
+    client.request(`/repos/${encoded}/check-runs`, {
+      body: JSON.stringify({
+        ...check,
+        details_url: detailsUrl,
+        external_id: `hawk:${deliveryId || pull.head.sha}`,
+        head_sha: pull.head.sha
+      }),
+      method: "POST"
+    }),
+    client.request(`/repos/${encoded}/check-runs`, {
+      body: JSON.stringify({
+        ...reviewerCheck,
+        details_url: detailsUrl,
+        external_id: `hawk-review:${deliveryId || pull.head.sha}`,
+        head_sha: pull.head.sha
+      }),
+      method: "POST"
+    })
+  ]);
   let commentStatus = "posted";
   try {
     await upsertPullRequestComment(
@@ -937,9 +981,31 @@ export async function processPullRequestEvent({
     }
     commentStatus = "unavailable";
   }
+  let reviewerCommentStatus = "posted";
+  try {
+    await upsertPullRequestComment(
+      client,
+      repository,
+      pull.number,
+      renderReviewerComment({
+        auditMarker: reviewerSignedMarker,
+        pull,
+        review
+      }),
+      reviewerCommentMarker
+    );
+  } catch (error) {
+    if (![403, 404, 422].includes(error.status)) {
+      throw error;
+    }
+    reviewerCommentStatus = "unavailable";
+  }
   return {
     commentStatus,
     pullNumber: pull.number,
+    reviewRiskScore: review.riskScore,
+    reviewerCommentStatus,
+    reviewVerdict: review.verdict,
     riskScore: analysis.riskScore,
     status: "pull-request-assessed",
     targetRepository: repository,

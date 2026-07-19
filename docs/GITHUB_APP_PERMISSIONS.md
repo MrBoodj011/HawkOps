@@ -14,7 +14,7 @@ review, updated tests, and an installation audit.
 | --- | --- | --- | --- |
 | Actions | Write | Dispatch approved Hawk workflows, cancel targeted runs, and inspect run conclusions | Hawk workflows only |
 | Administration | Read | Inspect branch protection, rulesets, merge settings, and repository security configuration | No administration writes |
-| Checks | Write | Publish the Hawk PR Check and line-level dependency findings | Pull requests evaluated by Hawk |
+| Checks | Write | Publish the Hawk PR Reviewer, dependency-focused Hawk PR Check, and exact-line findings | Pull requests evaluated by Hawk |
 | Commit statuses | Write | Publish update and remediation state for guarded branches | Hawk-created dependency branches |
 | Contents | Write | Create update branches, refresh lockfiles, onboard configuration, and open rollback branches | Installation-selected repositories |
 | Dependabot alerts | Read | Correlate visible advisories with OSV, EPSS, reachability, and remediation SLAs | No alert mutation |

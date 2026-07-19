@@ -86,7 +86,7 @@ It is designed around four rules:
 | Runtime dependency audit | 0 known vulnerabilities |
 | GitHub-native commands | Apply, retry, cancel, status, explain, preview, doctor, snooze, freeze, remediate, and rollback |
 | Repository Doctor | Read-only architecture, performance, tests, CI, documentation, security, and bounded SBOM package analysis |
-| Pull request intelligence | Dependabot + OSV, EPSS, CISA KEV, reachability, semantic breaking changes, Scorecard, licences, and exact Safe/Review required/Blocked verdict |
+| Pull request intelligence | Every PR receives bug, vulnerability, breaking-change, test, permission, secret, and unsafe-code review; dependency PRs also receive Dependabot + OSV, EPSS, CISA KEV, reachability, Scorecard, and licence analysis with an exact Safe/Review required/Blocked verdict |
 | Project Memory | Repository-scoped merged-PR history, accepted reviewers, coding conventions, and test commands, learned live from GitHub |
 | Tenant boundary | Explicit organization allowlist, scoped tokens, and tenant-derived encryption |
 | Event reliability | App-authored idempotency markers, bounded retries, rate limiting, circuit breaking, and workflow failure alerts |
@@ -137,7 +137,7 @@ The GitHub issue and report artifacts include:
 | Reporting | Daily health issue, weekly digest, signed compliance bundle, HTML, Markdown, JSON, CSV, and optional Slack alerts |
 | Onboarding | Bot-authored pull requests that connect repositories to policy, a secret-free canary, and commit-pinned real-time events |
 | ChatOps | Permission-checked apply, retry, cancel, status, explain, preview, full repository doctor, snooze, freeze, remediation, and guarded rollback |
-| Pull request checks | Professional App-authored summary with risk, licences, vulnerabilities, tests, rollback plan, and signed audit evidence |
+| Pull request checks | Separate App-authored code-review and dependency-intelligence checks with exact-line annotations, risk, licences, vulnerabilities, tests, rollback guidance, and signed audit evidence |
 | Repository context | Merged-PR patterns, approved reviewers, CODEOWNERS, coding conventions, and manifest-defined test commands scoped to each repository |
 | Decisions | One canonical Safe, Review required, or Blocked verdict with explicit reason codes and a matching GitHub Check conclusion |
 | Auto-fix | High-confidence TypeScript/PHP compiler suggestions, config migrations, and local ESLint fixes, limited to diagnostic files and accepted only after repository tests pass |
@@ -213,7 +213,7 @@ flowchart LR
 | `rollback.yml` | Trusted ChatOps dispatch | Open a reviewed revert PR for a merged dependency update | Never auto-merges |
 | `post-merge-guardian.yml` | Trusted dependency merge | Monitor the exact merge commit and dispatch one guarded rollback on regression | Rollback PR only; never auto-merges |
 | `chatops.yml` | Trusted issue comment | Dispatch approved operational workflows | Exact commands only |
-| `github-events.yml` | Every 5 minutes or manual | Process trusted dashboard commands and dependency pull requests | App-scoped writes only |
+| `github-events.yml` | Every 5 minutes or manual | Process trusted dashboard commands and review every ready pull request | App-scoped writes only |
 | `secret-scan.yml` | Push, pull request, schedule, or manual | Scan verified committed secrets with an immutable scanner image | None |
 | `installation-audit.yml` | Daily or manual | Audit App installations and permissions | Report and alert |
 | `e2e-apply.yml` | Manual | Verify status, doctor, apply, and retry through real GitHub dashboard comments and workflows | Test target only |
@@ -318,9 +318,9 @@ procedure are documented in
 | Members | Read | Trusted organization-member authorization |
 
 The App does not require webhook subscriptions. The central
-**Hawk GitHub events** workflow reads trusted issue comments and dependency
-pull requests through the GitHub API, then powers dashboard commands and the
-App-authored **Hawk PR Check**.
+**Hawk GitHub events** workflow reads trusted issue comments and pull requests
+through the GitHub API, then powers dashboard commands, the App-authored
+**Hawk PR Reviewer**, and the dependency-focused **Hawk PR Check**.
 
 ## ChatOps
 
@@ -386,6 +386,14 @@ profile before the pull request can become merge-queue eligible.
 See [docs/POLICY.md](docs/POLICY.md) for the schema and profile matrix.
 
 ## Security intelligence
+
+Every ready pull request receives a separate **Hawk PR Reviewer** check. It
+reviews the bounded GitHub diff for likely bugs, vulnerable or unsafe code,
+breaking public-surface changes, missing test changes, excessive workflow
+permissions, and credential-like values. Findings are attached to exact added
+lines when GitHub provides a valid textual patch. Secret values are redacted,
+an incomplete or binary diff can never be reported as `Safe`, and only
+high-confidence critical or high-severity findings block the check.
 
 The Hawk PR Check correlates Dependabot alerts with OSV, EPSS, CISA KEV,
 repository reachability traces, semantic API-surface diffs, SPDX policy, and

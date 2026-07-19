@@ -9,6 +9,11 @@ All notable Hawk changes are documented here.
 - Add diagnostic-directed source and configuration auto-fix for failed
   dependency updates, with bounded retries, diff budgets, repository test
   verification, and review-gated pull requests.
+- Add an App-authored `Hawk PR Reviewer` for every ready pull request. It
+  detects likely bugs, vulnerabilities, breaking changes, missing tests,
+  excessive workflow permissions, secrets, and unsafe code with bounded
+  exact-line annotations and a signed `Safe`, `Review required`, or `Blocked`
+  verdict.
 
 ## [1.8.0](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.7.1...v1.8.0) (2026-07-19)
 
