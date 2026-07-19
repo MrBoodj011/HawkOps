@@ -51,6 +51,7 @@ for (const file of [
   ".github/workflows/health.yml",
   ".github/workflows/chatops.yml",
   ".github/workflows/codeql.yml",
+  ".github/workflows/cross-repo.yml",
   ".github/workflows/e2e-apply.yml",
   ".github/workflows/failure-alerts.yml",
   ".github/workflows/github-events.yml",
@@ -62,6 +63,7 @@ for (const file of [
   ".github/workflows/migrate-dashboards.yml",
   ".github/workflows/npm-publish.yml",
   ".github/workflows/provenance.yml",
+  ".github/workflows/post-merge-guardian.yml",
   ".github/workflows/release.yml",
   ".github/workflows/remediate.yml",
   ".github/workflows/rollback.yml",
@@ -82,6 +84,7 @@ for (const file of [
   "docs/MIGRATION.md",
   "docs/MIGRATION_ENGINE.md",
   "docs/BENCHMARK.md",
+  "docs/CROSS_REPOSITORY_COORDINATION.md",
   "docs/DISTRIBUTION.md",
   "docs/GITHUB_APP_PERMISSIONS.md",
   "docs/INTELLIGENCE.md",
@@ -109,6 +112,8 @@ for (const file of [
   "scripts/chatops.test.mjs",
   "scripts/benchmark-report.mjs",
   "scripts/benchmark-report.test.mjs",
+  "scripts/cross-repo-coordinator.mjs",
+  "scripts/cross-repo-coordinator.test.mjs",
   "scripts/dependency-intelligence.mjs",
   "scripts/dependency-intelligence.test.mjs",
   "scripts/dependency-graph.mjs",
@@ -132,6 +137,8 @@ for (const file of [
   "scripts/onboard.test.mjs",
   "scripts/platform-controls.mjs",
   "scripts/platform-controls.test.mjs",
+  "scripts/post-merge-guardian.mjs",
+  "scripts/post-merge-guardian.test.mjs",
   "scripts/poll-github.mjs",
   "scripts/poll-github.test.mjs",
   "scripts/policy-profiles.mjs",
@@ -639,6 +646,11 @@ requireText(
 );
 requireText(
   "scripts/register-github-app.mjs",
+  'deployments: "read"',
+  "new GitHub Apps must be able to inspect post-merge deployment state"
+);
+requireText(
+  "scripts/register-github-app.mjs",
   "default_events: []",
   "new GitHub Apps must not require external webhook deliveries"
 );
@@ -656,6 +668,61 @@ requireText(
   "scripts/github-events.mjs",
   "HAWK_KILL_SWITCH",
   "GitHub event automation must support the secure global kill switch"
+);
+requireText(
+  "scripts/github-events.mjs",
+  "dispatchPostMergeGuardian",
+  "merged dependency pull requests must start post-merge monitoring"
+);
+requireText(
+  "scripts/github-events.mjs",
+  "dispatchCrossRepositoryCoordinator",
+  "merged dependency pull requests must start cross-repository coordination"
+);
+requireText(
+  ".github/workflows/cross-repo.yml",
+  "node scripts/cross-repo-coordinator.mjs",
+  "cross-repository campaigns must use the tested coordinator"
+);
+requireText(
+  ".github/workflows/cross-repo.yml",
+  "actions: write",
+  "the coordinator control token must dispatch only approved Hawk workflows"
+);
+requireText(
+  ".github/workflows/cross-repo.yml",
+  "HAWK_CONTROL_TOKEN: ${{ github.token }}",
+  "cross-organization campaigns must separate control and target credentials"
+);
+requireText(
+  ".github/workflows/cross-repo.yml",
+  "permission-checks: read",
+  "the coordinator must verify merged predecessor checks"
+);
+requireText(
+  ".github/workflows/cross-repo.yml",
+  "permission-statuses: read",
+  "the coordinator must verify merged predecessor commit statuses"
+);
+requireText(
+  ".github/workflows/post-merge-guardian.yml",
+  "node scripts/post-merge-guardian.mjs",
+  "post-merge monitoring must use the tested guardian"
+);
+requireText(
+  ".github/workflows/post-merge-guardian.yml",
+  "permission-deployments: read",
+  "the guardian must inspect target deployment outcomes read-only"
+);
+requireText(
+  "scripts/post-merge-guardian.mjs",
+  "guardianMarker",
+  "post-merge rollback dispatch must be idempotent"
+);
+requireText(
+  "scripts/cross-repo-coordinator.mjs",
+  "dependency cycle",
+  "cross-repository rollout cycles must block instead of guessing"
 );
 requireText(
   ".github/workflows/remediate.yml",

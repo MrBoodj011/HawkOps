@@ -55,6 +55,10 @@ workflow verification.
 - OpenSSF Scorecard workflow and line-level GitHub check annotations.
 - SLSA v1 provenance, SPDX SBOM, OpenVEX, and Ed25519 DSSE verification.
 - Cross-repository SBOM impact ranking with explicit inspection errors.
+- Provider-first cross-repository rollout campaigns with linked PRs,
+  predecessor gates, and dependency-cycle blocking.
+- Post-merge check, status, and deployment monitoring with idempotent guarded
+  rollback pull requests.
 - App-authored idempotency markers, bounded retries, circuit breaking, rate
   limiting, manual workflow replay, and actionable failure issues.
 - Per-organization encrypted tenant envelopes and strict organization

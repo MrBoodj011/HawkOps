@@ -23,6 +23,7 @@ const manifest = {
     administration: "read",
     checks: "write",
     contents: "write",
+    deployments: "read",
     issues: "write",
     members: "read",
     metadata: "read",

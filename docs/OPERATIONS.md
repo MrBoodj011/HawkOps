@@ -295,6 +295,15 @@ high-blast-radius migration. It downloads visible organization SBOMs, ranks
 affected repositories, services, and images, and keeps inaccessible SBOMs in
 an explicit error list.
 
+Merged Hawk or Renovate pull requests automatically start **Hawk
+cross-repository coordinator**. The coordinator builds a provider-to-consumer
+graph from SBOMs and `.github/hawk-impact.json`, opens one GitHub campaign
+issue, and dispatches only the first incomplete rollout stage. A downstream
+stage remains blocked until all predecessor pull requests are merged. Cycles
+block the campaign instead of producing an unsafe guessed order. Configuration
+and recovery procedures are documented in
+[`CROSS_REPOSITORY_COORDINATION.md`](CROSS_REPOSITORY_COORDINATION.md).
+
 The **OpenSSF Scorecard** workflow publishes SARIF findings to GitHub code
 scanning and retains the source result as an artifact.
 
@@ -378,6 +387,14 @@ reviewed recipe remain on the targeted Renovate fallback.
 Use `/hawk rollback <PR>` only after a merged dependency update causes a
 regression. Rollback always opens a new pull request and never bypasses
 repository checks or human review.
+
+The **Hawk Post-Merge Guardian** starts automatically for merged trusted
+dependency pull requests. It monitors check runs, commit statuses, and
+deployments tied to the exact merge SHA. Three stable successful polls mark
+the merge healthy. A confirmed failure dispatches one guarded rollback and
+records the evidence on the original pull request. Missing evidence, pending
+signals, and superseded deployments never count as a successful or failed
+deployment.
 
 ## Releases
 

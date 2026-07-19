@@ -11,6 +11,11 @@ on:
         description: Target repository name
         required: true
         type: string
+      repository_owner:
+        description: Target repository owner
+        required: false
+        default: Cybrense-IT-Services
+        type: string
       pull_number:
         description: Merged dependency pull request number
         required: true
@@ -41,7 +46,7 @@ jobs:
         with:
           client-id: ${{ vars.HAWK_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
-          owner: Cybrense-IT-Services
+          owner: ${{ inputs.repository_owner }}
           repositories: ${{ inputs.repository_name }}
           permission-contents: write
           permission-issues: write

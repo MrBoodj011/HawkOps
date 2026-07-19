@@ -72,6 +72,7 @@ on:
       - ready_for_review
       - labeled
       - unlabeled
+      - closed
 
 permissions:
   contents: read

@@ -39,6 +39,7 @@
     "alert": "node scripts/alert.mjs",
     "audit-installations": "node scripts/audit-installations.mjs",
     "check": "node scripts/validate.mjs && node --test scripts/*.test.mjs",
+    "coordinate": "node scripts/cross-repo-coordinator.mjs",
     "dry-run": "node scripts/dry-run.mjs",
     "e2e-apply": "node scripts/e2e-apply.mjs",
     "github-events": "node scripts/github-events.mjs",
@@ -54,6 +55,7 @@
     "verify-audit": "node scripts/verify-audit.mjs",
     "repository-settings": "node scripts/repository-settings.mjs",
     "poll-github": "node scripts/poll-github.mjs",
+    "post-merge-guardian": "node scripts/post-merge-guardian.mjs",
     "remediation-executor": "node scripts/remediation-executor.mjs",
     "prepublishOnly": "npm run check"
   },

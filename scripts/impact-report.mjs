@@ -49,7 +49,7 @@ function stringList(values = []) {
   return [...new Set(values.map(String).map((value) => value.trim()).filter(Boolean))];
 }
 
-function sbomRepository(repository, sbom = {}, evidence = {}) {
+export function sbomRepository(repository, sbom = {}, evidence = {}) {
   const described = new Set(sbom.documentDescribes || []);
   const packages = sbom.packages || [];
   const rootPackages = packages.filter((entry) => described.has(entry.SPDXID));
@@ -69,13 +69,24 @@ function sbomRepository(repository, sbom = {}, evidence = {}) {
     ...(evidence.images || [])
   ]);
   return {
+    consumes: stringList([
+      ...dependencies,
+      ...(evidence.consumes || [])
+    ]),
     dependencies,
+    dependsOnRepositories: stringList(
+      evidence.dependsOnRepositories || []
+    ),
     dependents: stringList([
       ...rootPackages.map((entry) => entry.name).filter(Boolean),
       ...(evidence.dependents || [])
     ]),
     images,
     name: repository.full_name,
+    provides: stringList([
+      ...rootPackages.map((entry) => entry.name).filter(Boolean),
+      ...(evidence.provides || [])
+    ]),
     services: stringList([
       repository.name,
       ...(repository.topics || []),
@@ -147,6 +158,7 @@ export async function collectOrganizationImpact({
     }),
     errors,
     generatedAt: new Date().toISOString(),
+    inventory,
     organization
   };
 }

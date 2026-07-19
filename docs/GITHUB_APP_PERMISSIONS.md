@@ -18,6 +18,7 @@ review, updated tests, and an installation audit.
 | Commit statuses | Write | Publish update and remediation state for guarded branches | Hawk-created dependency branches |
 | Contents | Write | Create update branches, refresh lockfiles, onboard configuration, and open rollback branches | Installation-selected repositories |
 | Dependabot alerts | Read | Correlate visible advisories with OSV, EPSS, reachability, and remediation SLAs | No alert mutation |
+| Deployments | Read | Monitor deployment conclusions for the exact merged dependency commit | No deployment creation or mutation |
 | Issues | Write | Maintain dependency dashboards, weekly digests, alerts, and trusted ChatOps replies | Hawk-labeled issues |
 | Metadata | Read | Resolve repository identity and installation scope | Required by GitHub for every App |
 | Pull requests | Write | Open, update, label, comment on, and close Hawk pull requests | Hawk-authored or explicitly targeted PRs |
@@ -59,6 +60,11 @@ The audit compares every visible installation against the permission contract
 and uploads a report to the workflow run. `/hawk doctor` checks the selected
 repository from the same contract.
 
+After adding the Post-Merge Guardian to an existing App, approve the new
+**Deployments: read** permission on each installation before expecting
+deployment-aware rollback protection. Check-run and commit-status monitoring
+continues to work independently.
+
 For a manual review:
 
 ```bash
@@ -74,4 +80,3 @@ When a capability is removed, remove its App permission in the same release.
 When GitHub adds a narrower permission that covers an existing operation,
 prefer the narrower permission. Hawk must remain functional with no OAuth user
 tokens, no classic personal access token, and no external webhook receiver.
-

@@ -42,10 +42,12 @@ import {
   TokenBucket,
   withRetry
 } from "./reliability.mjs";
+import { isDependencyPull } from "./pull-operations.mjs";
 
 const apiVersion = "2022-11-28";
 const defaultOrganization = "Cybrense-IT-Services";
 const defaultMaintainerRepository = "Cybrense-IT-Services/Hawk";
+const contractNamePattern = /^[A-Za-z0-9_.:@/-]{1,214}$/;
 const hawkBotLogin = "cybrense-hawk[bot]";
 const trustedAssociations = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 const trustedDashboardProfiles = [
@@ -64,8 +66,37 @@ const pullRequestActions = new Set([
   "ready_for_review",
   "reopened",
   "synchronize",
-  "unlabeled"
+  "unlabeled",
+  "closed"
 ]);
+
+export function changedContractNames(pull = {}) {
+  const names = new Set(changedPackageNames(pull));
+  const body = String(pull.body || "");
+  for (const match of body.matchAll(
+    /^Hawk-Changed-Contracts:\s*(.+)$/gim
+  )) {
+    for (const value of match[1].split(",")) {
+      const normalized = value.trim().toLowerCase();
+      if (contractNamePattern.test(normalized)) {
+        names.add(normalized);
+      }
+    }
+  }
+  for (const label of pull.labels || []) {
+    const name = String(
+      typeof label === "string" ? label : label?.name || ""
+    );
+    if (!name.toLowerCase().startsWith("hawk-contract:")) {
+      continue;
+    }
+    const normalized = name.slice("hawk-contract:".length).trim().toLowerCase();
+    if (contractNamePattern.test(normalized)) {
+      names.add(normalized);
+    }
+  }
+  return [...names].slice(0, 25);
+}
 
 function encodeJson(value) {
   return Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -336,10 +367,69 @@ async function createMaintainerClient({
   const token = await createScopedInstallationToken({
     appClient,
     installationId: installation.id,
-    permissions: { issues: "write", metadata: "read" },
+    permissions: {
+      actions: "write",
+      issues: "write",
+      metadata: "read"
+    },
     repositories: [maintainerRepository.split("/")[1]]
   });
   return new GitHubClient(token.token, fetchImplementation);
+}
+
+async function dispatchPostMergeGuardian(
+  client,
+  maintainerRepository,
+  payload
+) {
+  const repository = payload.repository.full_name;
+  await client.request(
+    `/repos/${encodeRepository(
+      maintainerRepository
+    )}/actions/workflows/post-merge-guardian.yml/dispatches`,
+    {
+      body: JSON.stringify({
+        inputs: {
+          pull_number: String(payload.pull_request.number),
+          repository,
+          repository_name: repository.split("/")[1],
+          repository_owner: payload.repository.owner.login
+        },
+        ref: "main"
+      }),
+      method: "POST"
+    }
+  );
+}
+
+async function dispatchCrossRepositoryCoordinator(
+  client,
+  maintainerRepository,
+  payload,
+  contracts = changedContractNames(payload.pull_request)
+) {
+  if (!contracts.length) {
+    return false;
+  }
+  const repository = payload.repository.full_name;
+  await client.request(
+    `/repos/${encodeRepository(
+      maintainerRepository
+    )}/actions/workflows/cross-repo.yml/dispatches`,
+    {
+      body: JSON.stringify({
+        inputs: {
+          changed_packages: contracts.join(","),
+          organization: payload.repository.owner.login,
+          source_pull_number: String(payload.pull_request.number),
+          source_repository: repository
+        },
+        ref: "main"
+      }),
+      method: "POST"
+    }
+  );
+  return true;
 }
 
 function canManage(permission) {
@@ -649,6 +739,7 @@ export async function processPullRequestEvent({
   appId,
   deliveryId,
   fetchImplementation = fetch,
+  maintainerRepository = defaultMaintainerRepository,
   payload,
   privateKey
 }) {
@@ -661,6 +752,41 @@ export async function processPullRequestEvent({
     createAppJwt(appId, privateKey),
     fetchImplementation
   );
+  if (payload.action === "closed") {
+    if (!pull.merged_at) {
+      return { status: "ignored" };
+    }
+    const dependencyPull = isDependencyPull(pull);
+    const contracts = changedContractNames(pull);
+    if (!dependencyPull && !contracts.length) {
+      return { status: "ignored" };
+    }
+    const maintainerClient = await createMaintainerClient({
+      appClient,
+      fetchImplementation,
+      maintainerRepository
+    });
+    if (dependencyPull) {
+      await dispatchPostMergeGuardian(
+        maintainerClient,
+        maintainerRepository,
+        payload
+      );
+    }
+    const rolloutDispatched = await dispatchCrossRepositoryCoordinator(
+      maintainerClient,
+      maintainerRepository,
+      payload,
+      contracts
+    );
+    return {
+      guardianDispatched: dependencyPull,
+      pullNumber: pull.number,
+      status: "post-merge-automation-dispatched",
+      targetRepository: repository,
+      rolloutDispatched
+    };
+  }
   const client = await createPullRequestClient({
     appClient,
     fetchImplementation,
@@ -1279,6 +1405,7 @@ export async function processGitHubActionsEvent({
       appId,
       deliveryId,
       fetchImplementation,
+      maintainerRepository,
       payload: eventPayload,
       privateKey
     });

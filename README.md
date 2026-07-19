@@ -37,6 +37,8 @@
   |
   <a href="docs/DISTRIBUTION.md"><strong>Distribution</strong></a>
   |
+  <a href="docs/CROSS_REPOSITORY_COORDINATION.md"><strong>Cross-repo safety</strong></a>
+  |
   <a href="docs/GITHUB_APP_PERMISSIONS.md"><strong>Permissions</strong></a>
   |
   <a href="docs/MULTI_ORGANIZATION_TEST.md"><strong>Multi-org test</strong></a>
@@ -89,6 +91,7 @@ It is designed around four rules:
 | Release evidence | SPDX, OpenVEX, SLSA provenance, and verified Ed25519 DSSE envelope |
 | Installation audit | Permission and repository-scope validation |
 | GitHub event worker | Immediate repository events with a five-minute idempotent recovery poller |
+| Cross-repository safety | Provider-first rollout stages, linked pull requests, dependency-cycle blocking, and post-merge regression guarding |
 | Report exports | HTML, Markdown, JSON, and CSV |
 | Operator interface | GitHub issues, Actions, checks, and pull requests |
 
@@ -134,6 +137,8 @@ The GitHub issue and report artifacts include:
 | Pull request checks | Professional App-authored summary with risk, licences, vulnerabilities, tests, rollback plan, and signed audit evidence |
 | Authentication | Scoped, short-lived GitHub App installation tokens |
 | Operations | Installation audits, GitHub workflow monitoring, failure alerts, and signed end-to-end verification |
+| Cross-repository coordination | SBOM plus explicit contract graph, ordered rollout campaigns, predecessor gates, and linked GitHub pull requests |
+| Post-merge protection | Same-SHA check, status, and deployment monitoring with idempotent, review-gated rollback pull requests |
 | Releases | Automated version, changelog, tag, and release pull requests |
 | Extensibility | Offline CLI and capability-declared analyzer Plugin SDK for reviewed code |
 
@@ -194,11 +199,13 @@ flowchart LR
 | `health.yml` | Daily 06:17 UTC or manual | Refresh organization health and governance intelligence | Central report issue only |
 | `weekly-digest.yml` | Monday 07:47 UTC or manual | Publish the weekly digest and signed compliance bundle | Weekly report issue only |
 | `impact.yml` | Manual | Rank cross-repository dependency blast radius from SBOMs | Artifact only |
+| `cross-repo.yml` | Merge event, schedule, or manual | Reconcile provider-first update campaigns and dispatch only the first incomplete stage | Linked update PRs; never auto-merges |
 | `incident.yml` | Manual with protected environment | Freeze affected packages and close trusted risky PRs | Explicit production approval |
 | `provenance.yml` | Release or manual | Produce SPDX, OpenVEX, SLSA, and DSSE evidence | Artifact only |
 | `merge-queue.yml` | Every 15 minutes or manual | Merge approved, green, low-risk updates | Guarded squash merge only |
 | `remediate.yml` | Trusted ChatOps dispatch | Collect failed-check evidence, select a stable fallback, run guarded npm/Composer changes plus deterministic multi-ecosystem migration repair, rerun repository checks, and open a reviewed PR | Never auto-merges |
 | `rollback.yml` | Trusted ChatOps dispatch | Open a reviewed revert PR for a merged dependency update | Never auto-merges |
+| `post-merge-guardian.yml` | Trusted dependency merge | Monitor the exact merge commit and dispatch one guarded rollback on regression | Rollback PR only; never auto-merges |
 | `chatops.yml` | Trusted issue comment | Dispatch approved operational workflows | Exact commands only |
 | `github-events.yml` | Every 5 minutes or manual | Process trusted dashboard commands and dependency pull requests | App-scoped writes only |
 | `secret-scan.yml` | Push, pull request, schedule, or manual | Scan verified committed secrets with an immutable scanner image | None |
