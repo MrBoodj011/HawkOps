@@ -89,6 +89,7 @@ for (const file of [
   "docs/OPERATIONS.md",
   "docs/PLUGIN_SDK.md",
   "docs/POLICY.md",
+  "docs/REPOSITORY_DOCTOR.md",
   "docs/ROADMAP.md",
   "docs/SETUP.md",
   "LICENSE",
@@ -680,6 +681,21 @@ requireText(
   ".github/workflows/e2e-apply.yml",
   "status,doctor,apply,retry",
   "the command E2E must cover diagnostics and failure recovery"
+);
+requireText(
+  "scripts/repository-inspection.mjs",
+  "inspectRepository",
+  "repository doctor must use the structured repository assessment"
+);
+requireText(
+  "scripts/dependency-intelligence.mjs",
+  "assessNpmPackageIntelligence",
+  "dependency intelligence must combine registry and supply-chain evidence"
+);
+requireText(
+  "scripts/dependency-intelligence.mjs",
+  "maximumRegistryBytes",
+  "registry responses must remain bounded"
 );
 requireText(
   "scripts/remediation-executor.mjs",

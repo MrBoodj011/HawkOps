@@ -5,6 +5,28 @@ Known Exploited Vulnerabilities, SPDX, OpenSSF Scorecard, and pull request
 metadata. Missing evidence stays `unknown`; it is never converted into a clean
 result.
 
+## Repository Doctor and package research
+
+`/hawk doctor` now produces a categorized, read-only repository assessment for
+architecture, performance, tests, CI, documentation, security, and dependency
+health. The report includes a health score, but the score is only a
+prioritization heuristic. Each actionable item carries concrete evidence and a
+recommended fix.
+
+For npm packages, Hawk correlates registry deprecation, release age, downloads,
+maintainer-set changes, provenance, archived source repositories, lifecycle
+scripts, close high-popularity package names, and named replacements. Signals
+are confidence-scored and bounded before they enter a GitHub comment.
+Unavailable registry evidence remains unavailable instead of being interpreted
+as safe.
+
+The Doctor inspects no more than five npm packages from the repository SPDX
+SBOM per run. Focused `/hawk explain <package>` and `/hawk preview <package>`
+commands expose the same package intelligence without requiring an open update
+pull request. See
+[`REPOSITORY_DOCTOR.md`](REPOSITORY_DOCTOR.md) for the complete contract and
+limitations.
+
 ## Reachability evidence
 
 A repository can generate `.github/hawk-reachability.json` on the pull request

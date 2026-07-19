@@ -95,6 +95,7 @@ function normalizedPackage(value = "") {
 export function assessPackageThreats({
   knownPackages = [],
   metadata = {},
+  now = Date.now(),
   packageName,
   previousMetadata = {}
 }) {
@@ -148,7 +149,7 @@ export function assessPackageThreats({
   }
   const releaseAgeHours =
     metadata.publishedAt &&
-    (Date.now() - Date.parse(metadata.publishedAt)) / 3_600_000;
+    (now - Date.parse(metadata.publishedAt)) / 3_600_000;
   if (
     Number.isFinite(releaseAgeHours) &&
     releaseAgeHours < 24 &&
@@ -281,4 +282,3 @@ export function calculateBenchmark(results = []) {
     })
     .sort((left, right) => right.f1 - left.f1);
 }
-

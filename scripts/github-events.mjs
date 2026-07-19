@@ -8,6 +8,7 @@ import {
   encodeFreezeMarker,
   encodeSnoozeMarker,
   fetchNpmPackageReputation,
+  npmPackagesFromSbom,
   parseDashboardCommand,
   resolveActiveSnoozes
 } from "./dependency-intelligence.mjs";
@@ -813,7 +814,7 @@ export async function processPullRequestEvent({
 async function doctorMessage(client, repository, installationPermissions) {
   const encoded = encodeRepository(repository);
   const metadata = await client.request(`/repos/${encoded}`);
-  const [tree, protection] = await Promise.all([
+  const [tree, protection, sbom, languages] = await Promise.all([
     safeRequest(
       client,
       `/repos/${encoded}/git/trees/${encodeURIComponent(metadata.default_branch)}?recursive=1`,
@@ -823,11 +824,23 @@ async function doctorMessage(client, repository, installationPermissions) {
       client,
       `/repos/${encoded}/branches/${encodeURIComponent(metadata.default_branch)}/protection`,
       null
-    )
+    ),
+    repositorySbom(client, repository),
+    safeRequest(client, `/repos/${encoded}/languages`, {})
   ]);
   const files = (tree.tree || [])
     .filter((entry) => entry.type === "blob")
     .map((entry) => entry.path);
+  const dependencyAssessments = (
+    await Promise.allSettled(
+      npmPackagesFromSbom(sbom, 5).map(async (packageName) => ({
+        ...(await fetchNpmPackageReputation(packageName, client.fetch)),
+        packageName
+      }))
+    )
+  )
+    .filter((result) => result.status === "fulfilled")
+    .map((result) => result.value);
   const workflows = [];
   if (files.includes(".github/workflows/hawk-canary.yml")) {
     workflows.push({ name: "Hawk dependency canary" });
@@ -839,19 +852,35 @@ async function doctorMessage(client, repository, installationPermissions) {
   ) {
     workflows.push({ name: "CodeQL" });
   }
+  const dependabotStatus =
+    metadata.security_and_analysis?.dependabot_security_updates?.status;
+  const secretScanningStatus =
+    metadata.security_and_analysis?.secret_scanning?.status;
   return buildDoctorReport({
     branchProtection: protection,
+    dependencyAssessments,
     files,
+    languages,
+    metadata,
     permissions: installationPermissions || client.grantedPermissions || {},
     repository,
     security: {
       dependabot:
-        metadata.security_and_analysis?.dependabot_security_updates?.status !==
-        "disabled",
+        dependabotStatus === "enabled"
+          ? true
+          : dependabotStatus === "disabled"
+            ? false
+            : undefined,
       secretScanning:
-        metadata.security_and_analysis?.secret_scanning?.status !== "disabled"
+        secretScanningStatus === "enabled"
+          ? true
+          : secretScanningStatus === "disabled"
+            ? false
+            : undefined
     },
     automationActive: true,
+    treeTruncated: tree.truncated === true,
+    treeEntries: tree.tree || [],
     workflows
   });
 }

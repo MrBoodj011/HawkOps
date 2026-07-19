@@ -103,10 +103,12 @@ Repository dependency dashboards also accept:
 - `/hawk cancel` to cancel queued or running targeted maintenance; and
 - `/hawk status` to list current dependency pull requests for that repository.
 - `/hawk explain <package>` to summarize matching pull requests, risk score,
-  and breaking-change indicators;
+  breaking changes, package ownership, lifecycle scripts, reputation, and
+  replacement evidence;
 - `/hawk preview <package>` to inspect the package and dependency graph without
   creating a branch or pull request;
-- `/hawk doctor` to audit the App installation and repository configuration;
+- `/hawk doctor` to score repository architecture, performance, tests, CI,
+  documentation, security controls, and a bounded dependency sample;
 - `/hawk snooze <package> <days>` to pause one package for 1 to 90 days; and
 - `/hawk unsnooze <package>` to make it eligible on the next run.
 - `/hawk freeze` and `/hawk unfreeze` to stop or resume new dependency branches
@@ -129,6 +131,11 @@ branches and pull requests instead of creating duplicate updates.
 Snooze records are App-authored audit comments. Before every run Hawk converts
 active, unexpired records into repository-scoped Renovate rules. Expired or
 unsnoozed records are ignored automatically.
+
+The doctor is read-only. It scans at most five npm packages identified in the
+repository SPDX SBOM and reports registry evidence with confidence instead of
+changing a dependency. Full evidence rules and limits are in
+[`REPOSITORY_DOCTOR.md`](REPOSITORY_DOCTOR.md).
 
 Repository policy lives in `.github/hawk-policy.json`. See
 [`POLICY.md`](POLICY.md). Invalid policies are reported as high-risk and are

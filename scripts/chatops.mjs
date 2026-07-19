@@ -96,7 +96,7 @@ function helpMessage() {
     "- `/hawk status` - show the current repository maintenance state.",
     "- `/hawk explain <package>` - explain update risk from a repository Dependency Dashboard.",
     "- `/hawk preview <package>` - preview package evidence without creating a branch.",
-    "- `/hawk doctor` - audit repository permissions, security settings, and Hawk configuration.",
+    "- `/hawk doctor` - score architecture, performance, tests, CI, documentation, security, dependencies, and Hawk configuration.",
     "- `/hawk snooze <package> <days>` - pause one package for 1 to 90 days from a repository Dashboard.",
     "- `/hawk unsnooze <package>` - resume a snoozed package from a repository Dashboard.",
     "- `/hawk freeze` / `/hawk unfreeze` - stop or resume dependency branches for one repository.",

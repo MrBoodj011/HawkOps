@@ -81,6 +81,7 @@ It is designed around four rules:
 | Automated tests | Run by the pinned `Validate` workflow |
 | Runtime dependency audit | 0 known vulnerabilities |
 | GitHub-native commands | Apply, retry, cancel, status, explain, preview, doctor, snooze, freeze, remediate, and rollback |
+| Repository Doctor | Read-only architecture, performance, tests, CI, documentation, security, and bounded SBOM package analysis |
 | Pull request intelligence | Dependabot + OSV, EPSS, CISA KEV, reachability, semantic breaking changes, Scorecard, licences, and Safe/Review/Blocked verdict |
 | Tenant boundary | Explicit organization allowlist, scoped tokens, and tenant-derived encryption |
 | Event reliability | App-authored idempotency markers, bounded retries, rate limiting, circuit breaking, and workflow failure alerts |
@@ -124,12 +125,12 @@ The GitHub issue and report artifacts include:
 | Repository discovery | Automatic coverage of active, non-fork organization repositories |
 | Update policy | Repository-scoped strict, balanced, or fast profiles with approval-gated majors |
 | Guarded merge queue | Low-risk updates only after canary/CI checks pass and a reviewer approves |
-| Security | OSV/Dependabot correlation, EPSS, CISA KEV, reachability, semantic compatibility, remediation SLAs, and explicit unknown visibility |
+| Security | OSV/Dependabot correlation, EPSS, CISA KEV, reachability, semantic compatibility, dependency abandonment/takeover/typosquatting/install-script evidence, remediation SLAs, and explicit unknown visibility |
 | Governance | Branch protection, CI, CODEOWNERS, security policy, license, contribution guide, and central policy checks |
 | Supply chain | Direct/transitive SPDX graph, SLSA provenance, signed SBOM/VEX coverage, immutable Action digests, multi-ecosystem canaries, and package research |
 | Reporting | Daily health issue, weekly digest, signed compliance bundle, HTML, Markdown, JSON, CSV, and optional Slack alerts |
 | Onboarding | Bot-authored pull requests that connect repositories to policy, a secret-free canary, and commit-pinned real-time events |
-| ChatOps | Permission-checked apply, retry, cancel, status, explain, preview, doctor, snooze, freeze, remediation, and guarded rollback |
+| ChatOps | Permission-checked apply, retry, cancel, status, explain, preview, full repository doctor, snooze, freeze, remediation, and guarded rollback |
 | Pull request checks | Professional App-authored summary with risk, licences, vulnerabilities, tests, rollback plan, and signed audit evidence |
 | Authentication | Scoped, short-lived GitHub App installation tokens |
 | Operations | Installation audits, GitHub workflow monitoring, failure alerts, and signed end-to-end verification |
@@ -322,9 +323,9 @@ maintainer from an issue comment in this repository.
 | `/hawk retry` | Re-runs approved updates after a failed targeted run |
 | `/hawk cancel` | Cancels queued or running targeted maintenance |
 | `/hawk status` on a repository dashboard | Lists that repository's active update state |
-| `/hawk explain <package>` | Explains available PR evidence, breaking-change signals, and risk score |
-| `/hawk preview <package>` | Shows a read-only package, graph, reputation, and existing-PR preview without creating a branch |
-| `/hawk doctor` | Audits installation permissions, workflows, branch protection, security settings, and detected ecosystems |
+| `/hawk explain <package>` | Explains PR evidence, breaking changes, abandonment, maintainer history, typosquatting, install scripts, reputation, replacement, and risk |
+| `/hawk preview <package>` | Shows a read-only package, graph, registry intelligence, and existing-PR preview without creating a branch |
+| `/hawk doctor` | Scores architecture, performance, tests, CI, documentation, security, permissions, and a bounded SBOM dependency sample |
 | `/hawk snooze <package> <days>` | Pauses one package for 1 to 90 days with an auditable expiry |
 | `/hawk unsnooze <package>` | Removes the package pause for the next run |
 | `/hawk freeze` / `/hawk unfreeze` | Stops or resumes new dependency branches for that repository |
@@ -337,6 +338,10 @@ The parser accepts only the documented command grammar. It verifies the exact
 repository and the comment author's GitHub association before dispatching a
 workflow. Workflow dispatch and App-authored replies use separate scoped
 tokens.
+
+The Repository Doctor contract, evidence sources, false-positive controls, and
+limits are documented in
+[`docs/REPOSITORY_DOCTOR.md`](docs/REPOSITORY_DOCTOR.md).
 
 Repository commands are handled by the scheduled GitHub event workflow. They
 work only on an official open Hawk dependency dashboard, require repository

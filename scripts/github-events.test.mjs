@@ -139,6 +139,90 @@ test("processGitHubApply explains a package from open dependency pull requests",
   assert.match(JSON.parse(comment.options.body).body, /high \(80\/100\)/);
 });
 
+test("processGitHubApply runs the read-only repository doctor end to end", async () => {
+  const { privateKey } = crypto.generateKeyPairSync("rsa", {
+    modulusLength: 2048
+  });
+  const calls = [];
+  const installationPermissions = {
+    checks: "write",
+    contents: "write",
+    issues: "write",
+    pull_requests: "write",
+    vulnerability_alerts: "read"
+  };
+  const fetchImplementation = async (url, options = {}) => {
+    calls.push({ options, url });
+    let result = { id: 1 };
+    let status = 200;
+    if (url.includes("/app/installations/123/access_tokens")) {
+      result = {
+        permissions: installationPermissions,
+        token: "target-token"
+      };
+      status = 201;
+    } else if (url.endsWith("/app/installations/123")) {
+      result = { permissions: installationPermissions };
+    } else if (url.endsWith("/collaborators/maintainer/permission")) {
+      result = { permission: "maintain" };
+    } else if (url.endsWith("/repos/Cybrense-IT-Services/example")) {
+      result = {
+        default_branch: "main",
+        security_and_analysis: {
+          dependabot_security_updates: { status: "enabled" },
+          secret_scanning: { status: "enabled" }
+        }
+      };
+    } else if (url.includes("/git/trees/main?recursive=1")) {
+      result = {
+        tree: [
+          { path: "README.md", size: 100, type: "blob" },
+          { path: "LICENSE", size: 100, type: "blob" }
+        ],
+        truncated: false
+      };
+    } else if (url.includes("/branches/main/protection")) {
+      result = { required_status_checks: {} };
+    } else if (url.endsWith("/dependency-graph/sbom")) {
+      result = { sbom: { packages: [] } };
+    } else if (url.endsWith("/languages")) {
+      result = { JavaScript: 100 };
+    }
+    return {
+      ok: true,
+      status,
+      text: async () => JSON.stringify(result)
+    };
+  };
+
+  const result = await processGitHubApply({
+    appId: 4323504,
+    deliveryId: "doctor-delivery",
+    fetchImplementation,
+    payload: payload({
+      comment: {
+        author_association: "MEMBER",
+        body: "/hawk doctor",
+        user: { login: "maintainer" }
+      }
+    }),
+    privateKey
+  });
+
+  assert.deepEqual(result, {
+    status: "repository-inspected",
+    targetRepository: "Cybrense-IT-Services/example"
+  });
+  const comment = calls.find((call) =>
+    call.url.endsWith("/issues/3/comments")
+  );
+  const body = JSON.parse(comment.options.body).body;
+  assert.match(body, /Hawk doctor/);
+  assert.match(body, /Secret scanning: enabled/);
+  assert.match(body, /Findings by category/);
+  assert.match(body, /hawk-audit:/);
+});
+
 test("processGitHubApply records an auditable package snooze", async () => {
   const { privateKey } = crypto.generateKeyPairSync("rsa", {
     modulusLength: 2048
