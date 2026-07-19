@@ -6,6 +6,19 @@ All notable Hawk changes are documented here.
 
 ### Features
 
+- Add guarded characterization-test generation for supported uncovered public
+  JavaScript contracts before dependency remediation.
+- Add deterministic migration and bounded failure-repair loops for JavaScript,
+  TypeScript, React, Next.js, ESLint, PHP/Composer, Python, Docker, GitHub
+  Actions, and database-schema changes.
+- Expand Repository Doctor with architecture, performance, tests, CI,
+  documentation, security, package-abandonment, maintainer-change,
+  typosquatting, reputation, install-script, and replacement intelligence.
+- Add provider-first cross-repository rollout coordination with linked pull
+  requests, blast-radius ordering, and a guarded post-merge regression monitor.
+- Add repository-scoped Project Memory for accepted conventions, reviewers,
+  test commands, and prior fixes, plus canonical `Safe`, `Review required`, and
+  `Blocked` decisions.
 - Add diagnostic-directed source and configuration auto-fix for failed
   dependency updates, with bounded retries, diff budgets, repository test
   verification, and review-gated pull requests.
@@ -14,7 +27,7 @@ All notable Hawk changes are documented here.
   excessive workflow permissions, secrets, and unsafe code with bounded
   exact-line annotations and a signed `Safe`, `Review required`, or `Blocked`
   verdict.
-- Added GitHub-only zero-day response that scans organization SBOMs against
+- Add GitHub-only zero-day response that scans organization SBOMs against
   OSV every 15 minutes, enriches CVEs with EPSS and CISA KEV, identifies
   affected repositories and services, records signed package-scoped
   containment, and dispatches review-gated exact-version emergency
@@ -22,7 +35,9 @@ All notable Hawk changes are documented here.
 
 ### Security
 
-- Added fail-closed incomplete-evidence handling, idempotent zero-day markers,
+- Add symlink-resistant path validation and race-safe writes for generated
+  tests, migration changes, and diagnostic source repairs.
+- Add fail-closed incomplete-evidence handling, idempotent zero-day markers,
   trusted-PR closure, retryable partial dispatch state, and separate
   short-lived target and control tokens for multi-organization isolation.
 

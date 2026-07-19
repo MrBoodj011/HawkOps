@@ -5,8 +5,8 @@
 <h1 align="center">Hawk</h1>
 
 <p align="center">
-  Organization-wide dependency maintenance, governance intelligence, security
-  SLA tracking, health reporting, and trusted ChatOps.
+  GitHub-native dependency intelligence, pull-request review, autonomous
+  remediation, zero-day response, and trusted ChatOps.
 </p>
 
 <p align="center">
@@ -18,6 +18,9 @@
   </a>
   <a href="https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/health.yml">
     <img src="https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/health.yml/badge.svg" alt="Organization health status">
+  </a>
+  <a href="https://www.npmjs.com/package/cybrense-hawk">
+    <img src="https://img.shields.io/npm/v/cybrense-hawk?logo=npm&logoColor=white" alt="npm package version">
   </a>
   <img src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white" alt="Node.js 20 or newer">
   <img src="https://img.shields.io/badge/Renovate-powered-1A1F6C?logo=renovatebot&logoColor=white" alt="Powered by Renovate">
@@ -61,8 +64,8 @@
 Hawk is a self-hosted, organization-owned GitHub App built on
 the proven [Renovate](https://github.com/renovatebot/renovate) engine. It gives
 engineering and security teams one controlled system for dependency updates,
-repository governance, security remediation visibility, onboarding, and
-operational commands.
+repository governance, code-aware pull-request review, bounded autonomous
+remediation, zero-day response, onboarding, and operational commands.
 
 It is designed around four rules:
 
@@ -242,6 +245,16 @@ npm ci
 npm run check
 ```
 
+For local CLI access from the published package:
+
+```bash
+npm install --global cybrense-hawk
+hawk --help
+```
+
+The CLI supports local inspection and operator commands. Organization-wide
+automation still requires the GitHub App installation described below.
+
 ### 2. Register the GitHub App
 
 ```bash
@@ -344,7 +357,7 @@ maintainer from an issue comment in this repository.
 | `/hawk snooze <package> <days>` | Pauses one package for 1 to 90 days with an auditable expiry |
 | `/hawk unsnooze <package>` | Removes the package pause for the next run |
 | `/hawk freeze` / `/hawk unfreeze` | Stops or resumes new dependency branches for that repository |
-| `/hawk remediate <PR>` on a repository dashboard | Uses failed checks to select and test a lower-risk npm/Composer fallback in an isolated branch, generates guarded public-contract tests for supported uncovered JavaScript files, then opens a review-gated PR; unsupported adapters stay on targeted Renovate |
+| `/hawk remediate <PR>` on a repository dashboard | Diagnoses failed checks in an isolated branch, keeps a verified target for bounded source/config repair when evidence supports it or selects a lower-risk npm/Composer fallback, generates guarded public-contract tests, applies deterministic migration repair, reruns repository checks, and opens a review-gated PR only after verification |
 | `/hawk rollback <PR>` on a repository dashboard | Opens a guarded rollback PR for a merged Hawk update |
 | `/hawk rollback-last` | Finds the latest merged trusted dependency PR and opens the guarded rollback flow |
 | `/hawk help` | Lists the accepted commands |
