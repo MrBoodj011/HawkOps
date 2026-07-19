@@ -43,6 +43,7 @@ function requirePinnedAction(relativePath, action, message) {
 
 for (const file of [
   ".gitattributes",
+  ".npmignore",
   "action.yml",
   ".github/workflows/renovate.yml",
   ".github/workflows/benchmark.yml",
@@ -59,6 +60,7 @@ for (const file of [
   ".github/workflows/installation-audit.yml",
   ".github/workflows/merge-queue.yml",
   ".github/workflows/migrate-dashboards.yml",
+  ".github/workflows/npm-publish.yml",
   ".github/workflows/provenance.yml",
   ".github/workflows/release.yml",
   ".github/workflows/remediate.yml",
@@ -66,6 +68,10 @@ for (const file of [
   ".github/workflows/scorecard.yml",
   ".github/workflows/secret-scan.yml",
   ".github/workflows/weekly-digest.yml",
+  ".github/ISSUE_TEMPLATE/bug_report.yml",
+  ".github/ISSUE_TEMPLATE/config.yml",
+  ".github/ISSUE_TEMPLATE/feature_request.yml",
+  ".github/ISSUE_TEMPLATE/security_configuration.yml",
   ".github/repository-settings.json",
   ".release-please-manifest.json",
   "assets/hawk.png",
@@ -76,7 +82,9 @@ for (const file of [
   "docs/MIGRATION.md",
   "docs/BENCHMARK.md",
   "docs/DISTRIBUTION.md",
+  "docs/GITHUB_APP_PERMISSIONS.md",
   "docs/INTELLIGENCE.md",
+  "docs/MULTI_ORGANIZATION_TEST.md",
   "docs/OPERATIONS.md",
   "docs/PLUGIN_SDK.md",
   "docs/POLICY.md",
@@ -115,6 +123,7 @@ for (const file of [
   "scripts/incident-response.test.mjs",
   "scripts/migrate-dashboards.mjs",
   "scripts/migrate-dashboards.test.mjs",
+  "scripts/multi-organization.test.mjs",
   "scripts/merge-queue.mjs",
   "scripts/merge-queue.test.mjs",
   "scripts/onboard.mjs",
@@ -793,6 +802,21 @@ requireText(
   "README.md",
   "docs/DISTRIBUTION.md",
   "the project README must link to GitHub-only distribution guidance"
+);
+requireText(
+  "README.md",
+  "docs/GITHUB_APP_PERMISSIONS.md",
+  "the project README must link to the reviewed GitHub App permission contract"
+);
+requireText(
+  "README.md",
+  "docs/MULTI_ORGANIZATION_TEST.md",
+  "the project README must link to multi-organization verification guidance"
+);
+requireText(
+  ".github/workflows/npm-publish.yml",
+  "npm publish --access public --provenance",
+  "npm distribution must publish a public package with provenance"
 );
 requireText(
   ".github/workflows/provenance.yml",

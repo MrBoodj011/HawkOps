@@ -35,6 +35,10 @@
   |
   <a href="docs/DISTRIBUTION.md"><strong>Distribution</strong></a>
   |
+  <a href="docs/GITHUB_APP_PERMISSIONS.md"><strong>Permissions</strong></a>
+  |
+  <a href="docs/MULTI_ORGANIZATION_TEST.md"><strong>Multi-org test</strong></a>
+  |
   <a href="docs/OPERATIONS.md"><strong>Operations</strong></a>
   |
   <a href="docs/ROADMAP.md"><strong>Roadmap</strong></a>
@@ -270,6 +274,10 @@ secret exist.
 
 The App requests only the permissions needed for dependency maintenance,
 governance inspection, reporting, and bot-authored pull requests.
+
+The complete reviewed permission contract, token boundaries, and audit
+procedure are documented in
+[docs/GITHUB_APP_PERMISSIONS.md](docs/GITHUB_APP_PERMISSIONS.md).
 
 ### Repository permissions
 
@@ -519,6 +527,10 @@ Before enabling writes:
 
 Do not reuse Cybrense credentials, App IDs, installation IDs, Slack webhooks, or
 private keys.
+
+Follow the automated isolation checks and live verification procedure in
+[docs/MULTI_ORGANIZATION_TEST.md](docs/MULTI_ORGANIZATION_TEST.md) before
+approving a new organization for production use.
 
 ## Security model
 

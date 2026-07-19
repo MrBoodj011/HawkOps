@@ -1,0 +1,61 @@
+name: Security or configuration problem
+description: Report a non-confidential permission, policy, or installation problem.
+title: "security-config: "
+labels:
+  - security
+  - configuration
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form only for non-confidential configuration problems. Do not disclose a vulnerability, credential, token, private key, exploit, or private repository data here. Report vulnerabilities through the private Security Advisory flow described in SECURITY.md.
+  - type: checkboxes
+    id: disclosure
+    attributes:
+      label: Safe disclosure
+      options:
+        - label: This report contains no secret or exploitable vulnerability details.
+          required: true
+        - label: I used `/hawk doctor` and removed sensitive values from its output.
+          required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Configuration area
+      options:
+        - GitHub App installation
+        - GitHub App permissions
+        - Repository access
+        - Branch protection or rulesets
+        - Actions variables or secrets
+        - Security scanning
+        - Policy profile
+        - Multi-organization isolation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: repository
+    attributes:
+      label: Public repository or safe identifier
+      description: Leave blank when the target is private.
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Sanitized `/hawk doctor` findings
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected configuration
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed configuration
+    validations:
+      required: true
+

@@ -1,0 +1,9 @@
+scripts/*.test.mjs
+reports/
+.reports/
+benchmarks/
+examples/
+docs/
+assets/
+.github/
+

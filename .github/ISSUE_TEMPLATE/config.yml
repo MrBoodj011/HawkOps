@@ -1,0 +1,9 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Confidential security report
+    url: https://github.com/Cybrense-IT-Services/Hawk/security/advisories/new
+    about: Privately report vulnerabilities, leaked credentials, or exploitable behavior.
+  - name: Hawk community discussions
+    url: https://github.com/Cybrense-IT-Services/Hawk/discussions
+    about: Ask usage questions, share ideas, and discuss integrations.
+

@@ -1,0 +1,74 @@
+name: Bug report
+description: Report a reproducible problem in Hawk.
+title: "bug: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve Hawk. Do not include credentials, tokens, private keys, or confidential repository data.
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Preflight
+      options:
+        - label: I searched existing issues for the same problem.
+          required: true
+        - label: I removed secrets and confidential data from this report.
+          required: true
+        - label: I reproduced the issue with the latest Hawk release.
+          required: true
+  - type: input
+    id: version
+    attributes:
+      label: Hawk version
+      description: Release, tag, or commit SHA.
+      placeholder: v1.7.1
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Affected surface
+      options:
+        - GitHub App
+        - GitHub Action
+        - ChatOps command
+        - Dependency update
+        - Security or policy check
+        - CLI
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Problem
+      description: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Provide the smallest safe sequence that reproduces the issue.
+      placeholder: |
+        1. Configure ...
+        2. Run ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sanitized evidence
+      description: Add relevant logs, run URLs, screenshots, or configuration with secrets removed.
+      render: shell
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, Node.js version, package ecosystem, and repository visibility.
+
