@@ -53,6 +53,7 @@
     "sign-report": "node scripts/sign-report.mjs",
     "verify-report": "node scripts/verify-report.mjs",
     "verify-audit": "node scripts/verify-audit.mjs",
+    "zero-day": "node scripts/zero-day-response.mjs",
     "repository-settings": "node scripts/repository-settings.mjs",
     "poll-github": "node scripts/poll-github.mjs",
     "post-merge-guardian": "node scripts/post-merge-guardian.mjs",

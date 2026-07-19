@@ -725,3 +725,100 @@ export function resolveRepositoryFreeze(comments = []) {
       )[0] || null
   );
 }
+
+const advisoryPattern =
+  /^(?:CVE-\d{4}-\d{4,}|GHSA-[A-Za-z0-9-]+|[A-Za-z0-9][A-Za-z0-9._:-]{2,63})$/i;
+const dependencyVersionPattern = /^[A-Za-z0-9][A-Za-z0-9._+:-]{0,127}$/;
+
+export function createZeroDayRecord({
+  active = true,
+  actor,
+  advisoryId,
+  affectedVersion,
+  createdAt = new Date().toISOString(),
+  ecosystem = "unknown",
+  fixedVersion = null,
+  packageName,
+  remediationDispatched = false,
+  severity = "critical"
+}) {
+  const created = new Date(createdAt);
+  if (
+    !actor ||
+    !advisoryPattern.test(String(advisoryId || "")) ||
+    !isPackageName(packageName) ||
+    !dependencyVersionPattern.test(String(affectedVersion || "")) ||
+    (fixedVersion !== null &&
+      !dependencyVersionPattern.test(String(fixedVersion))) ||
+    Number.isNaN(created.getTime())
+  ) {
+    throw new Error("Invalid Hawk zero-day record.");
+  }
+  return {
+    active: Boolean(active),
+    actor: String(actor),
+    advisoryId: String(advisoryId).toUpperCase(),
+    affectedVersion: String(affectedVersion),
+    createdAt: created.toISOString(),
+    ecosystem: String(ecosystem || "unknown").slice(0, 80),
+    fixedVersion: fixedVersion === null ? null : String(fixedVersion),
+    packageName: String(packageName),
+    remediationDispatched: Boolean(remediationDispatched),
+    severity: String(severity || "critical").toLowerCase().slice(0, 20),
+    version: 1
+  };
+}
+
+export function encodeZeroDayMarker(record) {
+  return `<!-- hawk-zero-day:${Buffer.from(JSON.stringify(record)).toString("base64url")} -->`;
+}
+
+export function decodeZeroDayMarkers(body = "") {
+  const records = [];
+  const pattern = /<!--\s*hawk-zero-day:([A-Za-z0-9_-]+)\s*-->/g;
+  for (const match of String(body).matchAll(pattern)) {
+    try {
+      const value = JSON.parse(Buffer.from(match[1], "base64url").toString());
+      if (
+        value.version === 1 &&
+        typeof value.active === "boolean" &&
+        typeof value.actor === "string" &&
+        advisoryPattern.test(String(value.advisoryId || "")) &&
+        isPackageName(value.packageName) &&
+        dependencyVersionPattern.test(String(value.affectedVersion || "")) &&
+        (value.fixedVersion === null ||
+          dependencyVersionPattern.test(String(value.fixedVersion))) &&
+        typeof value.remediationDispatched === "boolean" &&
+        Number.isFinite(Date.parse(value.createdAt))
+      ) {
+        records.push(value);
+      }
+    } catch {
+      // Ignore malformed or manually edited incident markers.
+    }
+  }
+  return records;
+}
+
+export function resolveActiveZeroDayRecords(comments = []) {
+  const latest = new Map();
+  for (const comment of comments) {
+    for (const record of decodeZeroDayMarkers(comment.body)) {
+      const key = `${record.advisoryId}:${record.packageName.toLowerCase()}`;
+      const current = latest.get(key);
+      if (
+        !current ||
+        Date.parse(record.createdAt) > Date.parse(current.createdAt)
+      ) {
+        latest.set(key, record);
+      }
+    }
+  }
+  return [...latest.values()]
+    .filter((record) => record.active)
+    .sort(
+      (left, right) =>
+        left.advisoryId.localeCompare(right.advisoryId) ||
+        left.packageName.localeCompare(right.packageName)
+    );
+}

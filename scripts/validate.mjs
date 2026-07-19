@@ -57,6 +57,7 @@ for (const file of [
   ".github/workflows/github-events.yml",
   ".github/workflows/impact.yml",
   ".github/workflows/incident.yml",
+  ".github/workflows/zero-day.yml",
   ".github/workflows/validate.yml",
   ".github/workflows/installation-audit.yml",
   ".github/workflows/merge-queue.yml",
@@ -129,6 +130,8 @@ for (const file of [
   "scripts/impact-report.test.mjs",
   "scripts/incident-response.mjs",
   "scripts/incident-response.test.mjs",
+  "scripts/zero-day-response.mjs",
+  "scripts/zero-day-response.test.mjs",
   "scripts/migrate-dashboards.mjs",
   "scripts/migrate-dashboards.test.mjs",
   "scripts/multi-organization.test.mjs",
@@ -1039,6 +1042,41 @@ requireText(
   ".github/workflows/incident.yml",
   "environment: production",
   "incident containment must require the protected production environment"
+);
+requireText(
+  ".github/workflows/zero-day.yml",
+  'cron: "7,22,37,52 * * * *"',
+  "zero-day response must scan organization exposure every 15 minutes"
+);
+requireText(
+  ".github/workflows/zero-day.yml",
+  "HAWK_ZERO_DAY_AUTO_CONTAIN",
+  "scheduled zero-day writes must support an organization analysis-only switch"
+);
+requireText(
+  ".github/workflows/zero-day.yml",
+  "HAWK_CONTROL_TOKEN",
+  "zero-day response must separate target and control repository tokens"
+);
+requireText(
+  ".github/workflows/zero-day.yml",
+  "vars.HAWK_KILL_SWITCH != 'true'",
+  "zero-day response must honor the global kill switch"
+);
+requireText(
+  "scripts/zero-day-response.mjs",
+  "Missing SBOM or version evidence is reported as incomplete visibility",
+  "zero-day response must not report missing evidence as safe"
+);
+requireText(
+  "scripts/zero-day-response.mjs",
+  "Emergency pull requests are review-gated and are never auto-merged",
+  "zero-day response must keep emergency remediation review-gated"
+);
+requireText(
+  "scripts/runtime-policy.mjs",
+  "resolveActiveZeroDayRecords",
+  "runtime policy must enforce active zero-day containment records"
 );
 requireText(
   "scripts/github-events.mjs",

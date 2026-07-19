@@ -12,14 +12,14 @@ review, updated tests, and an installation audit.
 
 | Permission | Level | Required operation | Write boundary |
 | --- | --- | --- | --- |
-| Actions | Write | Dispatch approved Hawk workflows, cancel targeted runs, and inspect run conclusions | Hawk workflows only |
+| Actions | Write | Dispatch approved Hawk workflows, zero-day remediation, cancel targeted runs, and inspect run conclusions | Hawk workflows only |
 | Administration | Read | Inspect branch protection, rulesets, merge settings, and repository security configuration | No administration writes |
 | Checks | Write | Publish the Hawk PR Reviewer, dependency-focused Hawk PR Check, and exact-line findings | Pull requests evaluated by Hawk |
 | Commit statuses | Write | Publish update and remediation state for guarded branches | Hawk-created dependency branches |
 | Contents | Write | Create update branches, refresh lockfiles, onboard configuration, and open rollback branches | Installation-selected repositories |
-| Dependabot alerts | Read | Correlate visible advisories with OSV, EPSS, reachability, and remediation SLAs | No alert mutation |
+| Dependabot alerts | Read | Correlate visible advisories with OSV, EPSS, reachability, remediation SLAs, and zero-day exposure | No alert mutation |
 | Deployments | Read | Monitor deployment conclusions for the exact merged dependency commit | No deployment creation or mutation |
-| Issues | Write | Maintain dependency dashboards, weekly digests, alerts, and trusted ChatOps replies | Hawk-labeled issues |
+| Issues | Write | Maintain dependency dashboards, zero-day containment markers, weekly digests, alerts, and trusted ChatOps replies | Hawk-labeled issues |
 | Metadata | Read | Resolve repository identity and installation scope | Required by GitHub for every App |
 | Pull requests | Write | Open, update, label, comment on, and close Hawk pull requests | Hawk-authored or explicitly targeted PRs |
 | Workflows | Write | Update immutable GitHub Action pins and onboard the repository-owned Hawk workflow | Workflow updates still require protected-branch review |
@@ -42,6 +42,12 @@ Commands also require:
 3. a trusted organization member or repository collaborator;
 4. an exact documented `/hawk` command;
 5. idempotency evidence showing that the event was not processed already.
+
+Organization-wide zero-day response creates two independent short-lived
+tokens: one scoped to the target organization repositories for SBOM inspection
+and containment, and one scoped only to `Cybrense-IT-Services/Hawk` for
+dispatching the reviewed maintenance workflow. A target-organization token is
+never reused as a central control token.
 
 `HAWK_KILL_SWITCH` blocks write-oriented commands during an incident. Protected
 branches, required checks, CODEOWNERS review, and conversation resolution remain

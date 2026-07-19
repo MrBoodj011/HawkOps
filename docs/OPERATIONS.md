@@ -327,6 +327,40 @@ and recovery procedures are documented in
 The **OpenSSF Scorecard** workflow publishes SARIF findings to GitHub code
 scanning and retains the source result as an artifact.
 
+## Zero-day response
+
+**Hawk zero-day response** runs every 15 minutes and can also be dispatched
+manually with a CVE, GHSA, or OSV identifier. An empty advisory input scans the
+PURLs present in every visible organization SBOM against OSV.
+
+The response sequence is:
+
+1. inventory active, non-fork repositories through the dependency graph SBOM;
+2. enrich matching advisories with EPSS and CISA KEV evidence;
+3. classify each repository as confirmed affected, possible, or not matched;
+4. identify affected services and images from `.github/hawk-impact.json`;
+5. close only trusted obsolete Hawk or Renovate pull requests;
+6. record a signed, repository-scoped zero-day marker on the dependency
+   dashboard;
+7. freeze the package when no fixed version exists, or block vulnerable
+   versions and dispatch exact fixed-version remediation when a fix exists;
+8. retain `response.json` and `response.md` as 90-day GitHub Actions evidence.
+
+Missing SBOMs, missing versions, unsupported version syntax, and inaccessible
+repositories are incomplete visibility. Hawk never reports them as unaffected.
+Dispatch failures produce `containment-partial`; the marker remains retryable
+on the next run. Existing markers and emergency PRs make processing idempotent.
+
+Scheduled runs contain confirmed critical exposure by default. Set the
+organization Actions variable `HAWK_ZERO_DAY_AUTO_CONTAIN=false` to make the
+schedule analysis-only. Manual runs default to `dry-run`. Set
+`HAWK_KILL_SWITCH=true` to stop all zero-day writes during an operator freeze.
+
+Target-repository access and Hawk-control access use separate short-lived App
+tokens. This keeps external organization installations isolated while allowing
+the central Hawk repository to dispatch the reviewed maintenance workflow.
+Emergency remediation never auto-merges.
+
 ## Incident containment
 
 Run **Hawk incident containment** only through the protected `production`

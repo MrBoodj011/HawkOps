@@ -14,6 +14,17 @@ All notable Hawk changes are documented here.
   excessive workflow permissions, secrets, and unsafe code with bounded
   exact-line annotations and a signed `Safe`, `Review required`, or `Blocked`
   verdict.
+- Added GitHub-only zero-day response that scans organization SBOMs against
+  OSV every 15 minutes, enriches CVEs with EPSS and CISA KEV, identifies
+  affected repositories and services, records signed package-scoped
+  containment, and dispatches review-gated exact-version emergency
+  remediation without auto-merge.
+
+### Security
+
+- Added fail-closed incomplete-evidence handling, idempotent zero-day markers,
+  trusted-PR closure, retryable partial dispatch state, and separate
+  short-lived target and control tokens for multi-organization isolation.
 
 ## [1.8.0](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.7.1...v1.8.0) (2026-07-19)
 
