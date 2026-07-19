@@ -1,11 +1,40 @@
 # Security policy
 
+## Supported versions
+
+Security fixes are applied to the latest published Hawk release and the
+default branch. Older releases are unsupported unless a maintainer explicitly
+announces an extended support window.
+
 ## Reporting
 
 Do not open a public issue for a vulnerability involving credentials,
 repository write access, token handling, or dependency-update execution.
 
-Use the repository's private **Security advisory** reporting flow.
+Use the repository's private
+[Security advisory reporting flow](https://github.com/Cybrense-IT-Services/Hawk/security/advisories/new).
+Include the affected version, impact, safe reproduction steps, and any proposed
+mitigation. Do not test against repositories or organizations you do not own or
+have written authorization to assess.
+
+## Response targets
+
+- **Initial acknowledgement:** within 2 business days.
+- **Triage and severity decision:** within 5 business days.
+- **Critical remediation target:** 7 calendar days after confirmed triage.
+- **High remediation target:** 30 calendar days after confirmed triage.
+- **Moderate and low findings:** scheduled according to exploitability and
+  maintenance risk.
+
+If a target cannot be met, maintainers will document containment, owner, and
+the revised date in the private advisory.
+
+## Coordinated disclosure
+
+Please allow maintainers to validate and release a fix before public
+disclosure. After remediation, the advisory should record affected versions,
+fixed versions, CVE information when applicable, credits, and any required key
+rotation or repository-owner action.
 
 ## Credential handling
 

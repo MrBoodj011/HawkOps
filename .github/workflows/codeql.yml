@@ -11,10 +11,7 @@ on:
     - cron: "27 5 * * 2"
   workflow_dispatch:
 
-permissions:
-  actions: read
-  contents: read
-  security-events: write
+permissions: read-all
 
 concurrency:
   group: codeql-${{ github.ref }}
@@ -26,6 +23,10 @@ jobs:
     name: Analyze JavaScript
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
 
     steps:
       - name: Checkout

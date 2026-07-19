@@ -24,14 +24,15 @@ on:
         default: status,doctor,apply,retry
         type: string
 
-permissions:
-  actions: write
-  contents: read
+permissions: read-all
 
 jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 70
+    permissions:
+      actions: write
+      contents: read
 
     steps:
       - name: Checkout Hawk

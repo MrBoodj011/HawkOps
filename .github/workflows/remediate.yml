@@ -16,9 +16,7 @@ on:
         required: true
         type: string
 
-permissions:
-  actions: write
-  contents: read
+permissions: read-all
 
 concurrency:
   group: hawk-remediate-${{ inputs.repository }}-${{ inputs.pull_number }}
@@ -29,6 +27,9 @@ jobs:
     if: ${{ vars.HAWK_KILL_SWITCH != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    permissions:
+      actions: write
+      contents: read
     steps:
       - name: Checkout Hawk
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
