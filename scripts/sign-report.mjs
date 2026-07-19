@@ -30,16 +30,21 @@ export async function signComplianceBundle({
   const files = [];
   for (const name of names) {
     const filePath = path.join(directory, name);
-    const stat = await fs.stat(filePath);
-    if (!stat.isFile()) {
-      continue;
+    const handle = await fs.open(filePath, "r");
+    try {
+      const stat = await handle.stat();
+      if (!stat.isFile()) {
+        continue;
+      }
+      const content = await handle.readFile();
+      files.push({
+        name,
+        sha256: crypto.createHash("sha256").update(content).digest("hex"),
+        size: content.length
+      });
+    } finally {
+      await handle.close();
     }
-    const content = await fs.readFile(filePath);
-    files.push({
-      name,
-      sha256: crypto.createHash("sha256").update(content).digest("hex"),
-      size: content.length
-    });
   }
   const publicObject =
     publicKey?.type === "public" ? publicKey : crypto.createPublicKey(publicKey);
