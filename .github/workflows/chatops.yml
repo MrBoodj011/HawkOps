@@ -5,9 +5,7 @@ on:
     types:
       - created
 
-permissions:
-  actions: write
-  contents: read
+permissions: read-all
 
 concurrency:
   group: hawk-chatops-${{ github.event.comment.id }}
@@ -21,6 +19,9 @@ jobs:
        startsWith(github.event.comment.body, '/cybrense'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
 
     steps:
       - name: Checkout bot configuration
