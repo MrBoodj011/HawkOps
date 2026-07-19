@@ -62,7 +62,7 @@ transitive dependency alone is a heuristic, not proof of reachability.
 The protected base branch may provide every status. Pull request evidence can
 raise a finding to `possible`, `likely`, or `reachable`, but it cannot downgrade
 protected evidence to `unknown` or `unreachable`. Any pull request that changes
-a Hawk security-evidence contract is forced to `Review`.
+a Hawk security-evidence contract is forced to `Review required`.
 
 Hawk enriches matching findings with:
 
@@ -180,7 +180,7 @@ API and reports unavailable evidence explicitly.
 
 The App-authored Hawk check includes:
 
-- a `Safe`, `Review`, or `Blocked` verdict;
+- exactly one `Safe`, `Review required`, or `Blocked` verdict;
 - exploit and reachability risk;
 - semantic compatibility findings;
 - licence and policy violations;
@@ -229,3 +229,8 @@ protected supply-chain evidence.
 Evidence files influence a verdict but do not grant write access. Protected
 branches, reviewed evidence-generation workflows, required checks, and human
 approval remain the enforcement boundary.
+
+Repository-specific learning and the decision contract are documented in
+[Project Memory and Clear Decisions](PROJECT_MEMORY.md). Learned history can
+add tests and reviewer context, but it cannot lower security risk or bypass a
+policy block.

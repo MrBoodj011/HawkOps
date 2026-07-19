@@ -39,6 +39,8 @@
   |
   <a href="docs/CROSS_REPOSITORY_COORDINATION.md"><strong>Cross-repo safety</strong></a>
   |
+  <a href="docs/PROJECT_MEMORY.md"><strong>Project memory</strong></a>
+  |
   <a href="docs/GITHUB_APP_PERMISSIONS.md"><strong>Permissions</strong></a>
   |
   <a href="docs/MULTI_ORGANIZATION_TEST.md"><strong>Multi-org test</strong></a>
@@ -84,7 +86,8 @@ It is designed around four rules:
 | Runtime dependency audit | 0 known vulnerabilities |
 | GitHub-native commands | Apply, retry, cancel, status, explain, preview, doctor, snooze, freeze, remediate, and rollback |
 | Repository Doctor | Read-only architecture, performance, tests, CI, documentation, security, and bounded SBOM package analysis |
-| Pull request intelligence | Dependabot + OSV, EPSS, CISA KEV, reachability, semantic breaking changes, Scorecard, licences, and Safe/Review/Blocked verdict |
+| Pull request intelligence | Dependabot + OSV, EPSS, CISA KEV, reachability, semantic breaking changes, Scorecard, licences, and exact Safe/Review required/Blocked verdict |
+| Project Memory | Repository-scoped merged-PR history, accepted reviewers, coding conventions, and test commands, learned live from GitHub |
 | Tenant boundary | Explicit organization allowlist, scoped tokens, and tenant-derived encryption |
 | Event reliability | App-authored idempotency markers, bounded retries, rate limiting, circuit breaking, and workflow failure alerts |
 | Autonomous remediation | Failed-check evidence, stable fallback selection, shell-free npm/Composer adapters, guarded missing-test generation, deterministic multi-ecosystem migrations, bounded failure repair, isolated branches, repository tests, and review-gated PRs |
@@ -135,6 +138,8 @@ The GitHub issue and report artifacts include:
 | Onboarding | Bot-authored pull requests that connect repositories to policy, a secret-free canary, and commit-pinned real-time events |
 | ChatOps | Permission-checked apply, retry, cancel, status, explain, preview, full repository doctor, snooze, freeze, remediation, and guarded rollback |
 | Pull request checks | Professional App-authored summary with risk, licences, vulnerabilities, tests, rollback plan, and signed audit evidence |
+| Repository context | Merged-PR patterns, approved reviewers, CODEOWNERS, coding conventions, and manifest-defined test commands scoped to each repository |
+| Decisions | One canonical Safe, Review required, or Blocked verdict with explicit reason codes and a matching GitHub Check conclusion |
 | Authentication | Scoped, short-lived GitHub App installation tokens |
 | Operations | Installation audits, GitHub workflow monitoring, failure alerts, and signed end-to-end verification |
 | Cross-repository coordination | SBOM plus explicit contract graph, ordered rollout campaigns, predecessor gates, and linked GitHub pull requests |

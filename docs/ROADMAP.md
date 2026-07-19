@@ -40,7 +40,7 @@ workflow verification.
 - Package reputation evidence and vulnerability priority scoring.
 - Guarded dependency remediation and rollback ChatOps commands.
 - Command processing and failure telemetry in GitHub Actions summaries.
-- App-authored Hawk PR Check with Safe, Review, or Blocked verdicts.
+- App-authored Hawk PR Check with exact Safe, Review required, or Blocked verdicts.
 - Direct and transitive SPDX dependency graph analysis.
 - Multi-ecosystem canaries for npm, Composer/PHP, Docker, GitHub Actions,
   Python, Maven, and NuGet.

@@ -62,6 +62,12 @@ repository's default branch, GitHub can list Hawk in that
 repository's contributor graph. The workflow never pushes directly to a
 default branch and never replaces existing Renovate configuration.
 
+Hawk rebuilds Project Memory from each target repository when it assesses a
+dependency pull request. No memory refresh job or external datastore is
+required. The PR Check must always display exactly one `Safe`,
+`Review required`, or `Blocked` verdict; investigate any check that does not
+follow this contract.
+
 ## Manual runs
 
 Open the **Hawk** workflow in this repository and select

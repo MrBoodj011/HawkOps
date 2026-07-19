@@ -140,7 +140,7 @@ test("PR intelligence enforces risk, reachability, Scorecard, and package policy
   assert.equal(analysis.policy.scorecardBlocked, true);
 });
 
-test("pull request evidence changes require review", () => {
+test("pull request evidence changes require an explicit review decision", () => {
   const analysis = assessPullRequest({
     files: [
       {
@@ -157,7 +157,7 @@ test("pull request evidence changes require review", () => {
       packages: []
     }
   });
-  assert.equal(analysis.verdict, "Review");
+  assert.equal(analysis.verdict, "Review required");
   assert.equal(analysis.riskScore, 70);
   assert.deepEqual(analysis.evidenceChanges, [
     ".github/hawk-reachability.json"
@@ -166,4 +166,39 @@ test("pull request evidence changes require review", () => {
     analysis.findings.at(-1).message,
     /requires protected-workflow or maintainer review/
   );
+});
+
+test("PR intelligence uses repository memory without overriding safety gates", () => {
+  const analysis = assessPullRequest({
+    files: [{ filename: "package-lock.json" }],
+    pull: {
+      body: "Patch update",
+      labels: [{ name: "risk-score:20" }],
+      title: "chore(deps): update dependency react to v19.1.1"
+    },
+    projectMemory: {
+      confidence: "high",
+      conventions: ["ESLint rules"],
+      mergedPullsAnalyzed: 18,
+      reviewers: [{ approvals: 4, login: "maintainer" }],
+      testCommands: ["npm run check"]
+    },
+    sbom
+  });
+  assert.equal(analysis.verdict, "Safe");
+  assert.equal(
+    analysis.tests.tests.some((entry) => entry.test === "npm run check"),
+    true
+  );
+  const comment = renderPullRequestComment({
+    analysis,
+    pull: {
+      html_url: "https://github.com/example/repo/pull/10",
+      number: 10,
+      title: "Update package"
+    }
+  });
+  assert.match(comment, /Project memory/);
+  assert.match(comment, /@maintainer/);
+  assert.match(comment, /Clear decision.*Safe/);
 });

@@ -92,6 +92,7 @@ for (const file of [
   "docs/OPERATIONS.md",
   "docs/PLUGIN_SDK.md",
   "docs/POLICY.md",
+  "docs/PROJECT_MEMORY.md",
   "docs/REPOSITORY_DOCTOR.md",
   "docs/ROADMAP.md",
   "docs/SETUP.md",
@@ -137,6 +138,8 @@ for (const file of [
   "scripts/onboard.test.mjs",
   "scripts/platform-controls.mjs",
   "scripts/platform-controls.test.mjs",
+  "scripts/decision-engine.mjs",
+  "scripts/decision-engine.test.mjs",
   "scripts/post-merge-guardian.mjs",
   "scripts/post-merge-guardian.test.mjs",
   "scripts/poll-github.mjs",
@@ -147,6 +150,8 @@ for (const file of [
   "scripts/pull-operations.test.mjs",
   "scripts/pr-intelligence.mjs",
   "scripts/pr-intelligence.test.mjs",
+  "scripts/project-memory.mjs",
+  "scripts/project-memory.test.mjs",
   "scripts/provenance.mjs",
   "scripts/provenance.test.mjs",
   "scripts/reliability.mjs",
@@ -663,6 +668,26 @@ requireText(
   "scripts/github-events.mjs",
   "processPullRequestEvent",
   "GitHub event automation must publish Hawk PR checks"
+);
+requireText(
+  "scripts/github-events.mjs",
+  "loadProjectMemory",
+  "pull request checks must load repository-scoped Project Memory"
+);
+requireText(
+  "scripts/pr-intelligence.mjs",
+  "HAWK_VERDICTS.REVIEW_REQUIRED",
+  "pull request checks must use the canonical Clear Decision contract"
+);
+requireText(
+  "scripts/project-memory.mjs",
+  "mergedPullsAnalyzed",
+  "Project Memory must report the accepted history it actually inspected"
+);
+requireText(
+  "docs/PROJECT_MEMORY.md",
+  "lower the calculated risk score",
+  "Project Memory documentation must preserve its security boundary"
 );
 requireText(
   "scripts/github-events.mjs",

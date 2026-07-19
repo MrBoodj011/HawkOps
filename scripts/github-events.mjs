@@ -24,6 +24,7 @@ import {
   prCommentMarker,
   renderPullRequestComment
 } from "./pr-intelligence.mjs";
+import { loadProjectMemory } from "./project-memory.mjs";
 import {
   buildDoctorReport,
   buildPreviewReport
@@ -806,7 +807,8 @@ export async function processPullRequestEvent({
     scorecard,
     semanticBefore,
     semanticAfter,
-    securityEvidence
+    securityEvidence,
+    projectMemory
   ] = await Promise.all([
     client.paginate(`/repos/${encoded}/pulls/${pull.number}/files`),
     repositorySbom(client, repository),
@@ -842,7 +844,12 @@ export async function processPullRequestEvent({
       repository,
       ".github/hawk-security-evidence.json",
       headRef
-    )
+    ),
+    loadProjectMemory({
+      client,
+      defaultBranch: baseRef,
+      repository
+    })
   ]);
   const changedPackages = new Set(changedPackageNames(pull));
   const changedSbomPackages = (sbom.packages || []).filter((entry) =>
@@ -877,6 +884,7 @@ export async function processPullRequestEvent({
     ],
     licensePolicy: profileLicensePolicy(policy.profile),
     pull,
+    projectMemory,
     reachabilityEvidence,
     sbom,
     scorecard: scorecardEvidence,
@@ -894,6 +902,8 @@ export async function processPullRequestEvent({
     evidence: {
       files: files.map((file) => file.filename),
       pullHead: pull.head.sha,
+      projectMemoryConfidence: projectMemory.confidence,
+      projectMemoryHistory: projectMemory.mergedPullsAnalyzed,
       riskScore: analysis.riskScore
     },
     privateKey,
