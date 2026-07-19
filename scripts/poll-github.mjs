@@ -12,6 +12,34 @@ const defaultOrganization = "Cybrense-IT-Services";
 const hawkBotLogin = "cybrense-hawk[bot]";
 const processedReactions = new Set(["confused", "rocket"]);
 
+export function normalizeAllowedOrganizations(
+  value = defaultOrganization
+) {
+  return new Set(
+    String(value)
+      .split(",")
+      .map((organization) => organization.trim())
+      .filter((organization) =>
+        /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(
+          organization
+        )
+      )
+  );
+}
+
+export function assertAllowedOrganization(
+  organization,
+  allowedOrganizations = defaultOrganization
+) {
+  const allowed = normalizeAllowedOrganizations(allowedOrganizations);
+  if (!allowed.has(organization)) {
+    throw new Error(
+      `Organization ${organization} is not present in HAWK_ALLOWED_ORGANIZATIONS.`
+    );
+  }
+  return organization;
+}
+
 function encodeRepository(repository) {
   return repository.split("/").map(encodeURIComponent).join("/");
 }
@@ -210,18 +238,21 @@ function selectedRepositories(repositories, requested = "") {
 }
 
 export async function pollGitHub({
+  allowedOrganizations = defaultOrganization,
   appId,
   client,
   installationId,
   lookbackHours = 48,
   mode = "all",
+  organization = defaultOrganization,
   privateKey,
   repositories = ""
 }) {
+  assertAllowedOrganization(organization, allowedOrganizations);
   const installed = selectedRepositories(
     await client.paginate("/installation/repositories"),
     repositories
-  );
+  ).filter((repository) => repository.owner?.login === organization);
   const since = new Date(
     Date.now() - Number(lookbackHours) * 60 * 60_000
   ).toISOString();
@@ -297,11 +328,14 @@ export async function main() {
     );
   }
   const result = await pollGitHub({
+    allowedOrganizations:
+      process.env.HAWK_ALLOWED_ORGANIZATIONS || defaultOrganization,
     appId,
     client: new GitHubApi(token),
     installationId,
     lookbackHours: Number(process.env.HAWK_POLL_LOOKBACK_HOURS || 48),
     mode: process.env.HAWK_POLL_MODE || "all",
+    organization: process.env.HAWK_ORGANIZATION || defaultOrganization,
     privateKey,
     repositories: process.env.HAWK_REPOSITORIES || ""
   });

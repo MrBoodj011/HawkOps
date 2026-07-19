@@ -39,8 +39,10 @@ export function buildScenarioComment(scenario) {
 }
 
 export function buildPollDispatch(repository) {
+  const [organization] = repository.split("/");
   return {
     inputs: {
+      organization,
       mode: "commands",
       repositories: repository
     },
