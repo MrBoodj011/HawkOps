@@ -14,7 +14,7 @@ on:
         default: Cybrense-IT-Services/CBS_WorkSpace
         type: string
       denied_repository:
-        description: Optional unselected repository that the installation token must not access
+        description: Optional repository that must not be selected in the App installation
         required: false
         type: string
       issue:
