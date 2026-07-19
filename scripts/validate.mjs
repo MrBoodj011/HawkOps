@@ -148,6 +148,8 @@ for (const file of [
   "scripts/remediation-executor.test.mjs",
   "scripts/remediation-publish.mjs",
   "scripts/remediation-publish.test.mjs",
+  "scripts/remediation-repair.mjs",
+  "scripts/remediation-repair.test.mjs",
   "scripts/report.mjs",
   "scripts/report.test.mjs",
   "scripts/repository-settings.mjs",
@@ -684,12 +686,32 @@ requireText(
 requireText(
   "scripts/remediation-executor.mjs",
   "Guarded remediation changed unexpected files",
-  "remediation must reject application source changes"
+  "remediation must reject source changes outside diagnostic scope"
 );
 requireText(
   "scripts/remediation-executor.mjs",
   "changes outside the requested dependency",
   "remediation must reject unrelated dependency manifest changes"
+);
+requireText(
+  "scripts/remediation-repair.mjs",
+  "parseFailureDiagnostics",
+  "remediation must parse exact compiler and linter diagnostics"
+);
+requireText(
+  "scripts/remediation-repair.mjs",
+  "Hawk auto-fix exceeded",
+  "remediation must enforce bounded source and configuration edits"
+);
+requireText(
+  "scripts/remediation-executor.mjs",
+  "maxChangedLines",
+  "remediation must enforce a changed-line budget"
+);
+requireText(
+  ".github/workflows/remediate.yml",
+  "steps.plan.outputs.selected_version",
+  "remediation pull requests must publish the version verified by the executor"
 );
 requireText(
   ".github/workflows/renovate.yml",
