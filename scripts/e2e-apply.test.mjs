@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  assertRepositoryDenied,
+  assertInstallationRepositoryScope,
   buildApplyComment,
   buildPollDispatch,
   buildScenarioComment,
@@ -41,30 +41,47 @@ test("E2E scenario suite deduplicates and validates commands", () => {
 });
 
 test("E2E requires an unselected repository to remain inaccessible", async () => {
-  let deniedRequest;
+  let scopeRequest;
   await assert.doesNotReject(() =>
-    assertRepositoryDenied(
+    assertInstallationRepositoryScope(
       "token",
+      "ViperQB/hawk-e2e",
       "ViperQB/public-repo",
-      async (token, endpoint, options) => {
-        deniedRequest = { endpoint, options, token };
-        return { status: 404 };
+      async (token, endpoint) => {
+        scopeRequest = { endpoint, token };
+        return {
+          repositories: [{ full_name: "ViperQB/hawk-e2e" }]
+        };
       }
     )
   );
-  assert.deepEqual(deniedRequest, {
-    endpoint: "/repos/ViperQB/public-repo/issues",
-    options: {
-      body: "{}",
-      method: "POST"
-    },
+  assert.deepEqual(scopeRequest, {
+    endpoint: "/installation/repositories?per_page=100",
     token: "token"
   });
   await assert.rejects(
     () =>
-      assertRepositoryDenied("token", "ViperQB/public-repo", async () => ({
-        status: 200
-      })),
+      assertInstallationRepositoryScope(
+        "token",
+        "ViperQB/hawk-e2e",
+        "ViperQB/public-repo",
+        async () => ({
+          repositories: [
+            { full_name: "ViperQB/hawk-e2e" },
+            { full_name: "ViperQB/public-repo" }
+          ]
+        })
+      ),
     /Installation isolation failed/
+  );
+  await assert.rejects(
+    () =>
+      assertInstallationRepositoryScope(
+        "token",
+        "ViperQB/hawk-e2e",
+        "ViperQB/public-repo",
+        async () => ({ repositories: [] })
+      ),
+    /Installation scope failed/
   );
 });

@@ -83,19 +83,27 @@ async function githubRequest(token, endpoint, options = {}) {
   return text ? JSON.parse(text) : null;
 }
 
-export async function assertRepositoryDenied(
+export async function assertInstallationRepositoryScope(
   token,
+  selectedRepository,
   repository,
-  request = githubResponse
+  request = githubRequest
 ) {
-  const endpoint = `/repos/${encodeRepository(repository)}/issues`;
-  const response = await request(token, endpoint, {
-    body: "{}",
-    method: "POST"
-  });
-  if (response.status !== 404) {
+  const result = await request(
+    token,
+    "/installation/repositories?per_page=100"
+  );
+  const selected = new Set(
+    (result?.repositories || []).map((entry) => entry.full_name)
+  );
+  if (!selected.has(selectedRepository)) {
     throw new Error(
-      `Installation isolation failed: a privileged request to ${repository} returned ${response.status}, expected 404.`
+      `Installation scope failed: ${selectedRepository} is not selected.`
+    );
+  }
+  if (selected.has(repository)) {
+    throw new Error(
+      `Installation isolation failed: ${repository} is unexpectedly selected.`
     );
   }
 }
@@ -126,9 +134,13 @@ export async function main() {
   }
 
   if (deniedRepository) {
-    await assertRepositoryDenied(token, deniedRepository);
+    await assertInstallationRepositoryScope(
+      token,
+      repository,
+      deniedRepository
+    );
     console.log(
-      `Installation isolation passed: ${deniedRepository} is inaccessible.`
+      `Installation isolation passed: ${repository} is selected and ${deniedRepository} is not.`
     );
   }
 
