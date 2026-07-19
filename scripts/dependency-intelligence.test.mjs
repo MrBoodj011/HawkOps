@@ -315,9 +315,10 @@ test("npm registry fetch enriches package history without trusting missing evide
   const reputation = await fetchNpmPackageReputation(
     "expres",
     async (url) => {
+      const parsedUrl = new URL(url);
       const value = url.includes("/downloads/")
         ? { downloads: 5 }
-        : url.includes("api.github.com")
+        : parsedUrl.hostname === "api.github.com"
           ? { archived: true }
           : url.includes("/-/v1/search")
             ? {

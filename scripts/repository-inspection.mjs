@@ -326,9 +326,12 @@ export function inspectRepository({
       "large-files"
     );
   }
-  if (
-    hasFile(paths, /(^|\/)(?:dist|build|coverage)\/|\.map$/i)
-  ) {
+  const hasGeneratedArtifacts = paths.some(
+    (file) =>
+      /(^|\/)(?:dist|build|coverage)\//i.test(file) ||
+      file.toLowerCase().endsWith(".map")
+  );
+  if (hasGeneratedArtifacts) {
     add(
       "performance",
       "Generated build, coverage, or source-map artifacts appear to be tracked",
