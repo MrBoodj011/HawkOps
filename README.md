@@ -101,7 +101,7 @@ It is designed around four rules:
 | Autonomous remediation | Failed-check diagnostics, verified target or stable fallback selection, bounded JavaScript, TypeScript, PHP, Java, C#, Go, Rust, Ruby, and Kotlin source/config fixes, guarded missing-test generation, deterministic multi-ecosystem migrations, bounded failure repair, shell-free npm/Composer adapters, isolated branches, repository tests, and review-gated PRs |
 | Production hardening | Deterministic outage, expired-token, replay, rate-limit, partial-rollout, and rollback-failure simulations plus a protected second-organization pilot |
 | Security verification | Threat model, immutable-workflow audit, deterministic parser fuzzing, and an explicit independent penetration-test gate |
-| Release evidence | SPDX, OpenVEX, SLSA provenance, and verified Ed25519 DSSE envelope |
+| Release evidence | SPDX, OpenVEX, SLSA provenance, and keyless GitHub OIDC/Sigstore attestations verified with `gh attestation verify` |
 | Installation audit | Permission and repository-scope validation |
 | GitHub event worker | Immediate repository events with a five-minute idempotent recovery poller |
 | Cross-repository safety | Provider-first rollout stages, linked pull requests, dependency-cycle blocking, and post-merge regression guarding |
@@ -131,6 +131,7 @@ The GitHub issue and report artifacts include:
 - repository policy profile, package reputation, and vulnerability priority evidence;
 - repository inspection failures and unavailable security visibility;
 - direct links to every repository Dependency Dashboard and source workflow run.
+- weekly success rate, median repair-time evidence, blocked PRs, rollback rate, and security SLA compliance.
 
 ## Capabilities
 
@@ -142,8 +143,8 @@ The GitHub issue and report artifacts include:
 | Update policy | Repository-scoped strict, balanced, or fast profiles with approval-gated majors |
 | Guarded merge queue | Low-risk updates only after canary/CI checks pass and a reviewer approves |
 | Security | OSV/Dependabot correlation, EPSS, CISA KEV, bounded language-aware reachability, semantic compatibility, dependency abandonment/takeover/typosquatting/install-script evidence, remediation SLAs, automated zero-day containment, and explicit unknown visibility |
-| Governance | Branch protection, CI, CODEOWNERS, security policy, license, contribution guide, and central policy checks |
-| Supply chain | Direct/transitive SPDX graph, SLSA provenance, signed SBOM/VEX coverage, immutable Action digests, multi-ecosystem canaries, and package research |
+| Governance | Branch protection, CI, CODEOWNERS, security policy, license, central policy checks, per-organization profiles, retention, delegated admins, and isolation tests |
+| Supply chain | Direct/transitive SPDX graph, keyless GitHub OIDC/Sigstore SLSA provenance and SBOM attestations, OpenVEX, immutable Action digests, multi-ecosystem canaries, and package research |
 | Reporting | Daily health issue, weekly digest, signed compliance bundle, HTML, Markdown, JSON, CSV, and optional Slack alerts |
 | Onboarding | Bot-authored pull requests that connect repositories to policy, a secret-free canary, and commit-pinned real-time events |
 | ChatOps | Permission-checked apply, retry, cancel, status, explain, preview, full repository doctor, snooze, freeze, remediation, and guarded rollback |
@@ -156,7 +157,7 @@ The GitHub issue and report artifacts include:
 | Cross-repository coordination | SBOM plus explicit contract graph, ordered rollout campaigns, predecessor gates, and linked GitHub pull requests |
 | Post-merge protection | Same-SHA check, status, and deployment monitoring with idempotent, review-gated rollback pull requests |
 | Releases | Automated version, changelog, tag, and release pull requests |
-| Extensibility | Offline CLI and capability-declared analyzer Plugin SDK for reviewed code |
+| Extensibility | Offline CLI plus analyzer and policy Plugin SDK with capability allowlists, worker isolation, timeouts, and JSON validation |
 
 ## Architecture
 
@@ -458,9 +459,10 @@ hawk verify --envelope hawk-provenance.dsse.json \
   --key security/hawk-report-signing-public-key.pub
 ```
 
-Online scans query OSV. The analyzer SDK supports reviewed community
-ecosystems through an explicit capability contract. Plugins execute in the
-Hawk process and must be trusted. Read [docs/PLUGIN_SDK.md](docs/PLUGIN_SDK.md) and the
+Online scans query OSV. The Plugin SDK supports reviewed in-process plugins and
+sandboxed community analyzers or policy plugins with explicit capabilities.
+Read [docs/PLUGIN_SDK.md](docs/PLUGIN_SDK.md), the
+[organization governance model](docs/GOVERNANCE.md), and the
 [public benchmark rules](docs/BENCHMARK.md).
 
 ## Reports and notifications
@@ -498,6 +500,14 @@ Add `HAWK_SLACK_WEBHOOK` as an optional Actions secret to enable
 Slack. Healthy runs remain quiet. Notifications are sent only for high-risk
 repositories, failed checks, critical/high alerts, SLA breaches, or inspection
 errors.
+
+Release archives are signed keylessly by GitHub Actions OIDC through Sigstore.
+Consumers verify the source repository and workflow with:
+
+```bash
+gh attestation verify hawk-release-evidence.tar.gz \
+  --repo Cybrense-IT-Services/Hawk
+```
 
 Hawk has no public web dashboard, public event receiver, health endpoint, or
 external runtime. GitHub remains the source of truth for approvals, run
@@ -632,9 +642,11 @@ The current platform includes GitHub-only operations, multi-organization
 isolation, auditable commands and signed attestations, reachability-aware
 vulnerability intelligence, semantic compatibility checks, cross-repository
 impact, GitHub-native event idempotency, package research, incident
-containment, an offline CLI, and a restricted Plugin SDK. Planned work focuses
-on language-native evidence producers, independent benchmark datasets,
-hardware-backed signing, and reviewed external integrations.
+containment, an offline CLI, a restricted Plugin SDK, keyless release
+attestations, versioned benchmark corpus, GitHub-native performance metrics,
+and cross-organization governance. Planned work focuses on language-native
+evidence producers, independently executed benchmark datasets, and reviewed
+external integrations.
 
 Only tested and live-verified capabilities are documented as available. See
 [docs/ROADMAP.md](docs/ROADMAP.md) for delivery rules and the complete roadmap.

@@ -9,6 +9,10 @@ import {
   classifyVulnerabilityPriority,
   evaluateLicensePolicy
 } from "./supply-chain.mjs";
+import {
+  calculateWeeklyPerformance,
+  renderWeeklyPerformance
+} from "./performance-metrics.mjs";
 
 const apiVersion = "2022-11-28";
 const dashboardTitles = new Set([
@@ -466,6 +470,7 @@ export function buildMarkdown({
   runUrl
 }) {
   const summary = summarize(repositories);
+  const performance = calculateWeeklyPerformance(repositories);
   const actionQueue = createActionQueue(repositories);
   const rows = [...repositories]
     .sort((left, right) => left.name.localeCompare(right.name))
@@ -549,6 +554,8 @@ Central dependency-maintenance status for \`${organization}\`.
 | Repository inspection errors | ${summary.inspectionErrors} |
 | Renovate outcome | ${escapeCell(outcome)} |
 | Run mode | ${escapeCell(mode)} |
+
+${renderWeeklyPerformance(performance)}
 
 ## Priority queue
 
@@ -1220,7 +1227,9 @@ async function inspectRepository(client, organization, repository, botLogin) {
     const [hawkIssues, legacyIssues, pulls, governance, sbom] = await Promise.all([
       client.paginate(`${base}/issues?state=all&labels=hawk`),
       client.paginate(`${base}/issues?state=all&labels=cybrense-maintainer`),
-      client.paginate(`${base}/pulls?state=open`),
+      client.request(
+        `${base}/pulls?state=all&sort=updated&direction=desc&per_page=100`
+      ),
       inspectGovernance(client, base, metadata),
       inspectSbom(client, base, policy.licensePolicy)
     ]);
@@ -1260,13 +1269,35 @@ async function inspectRepository(client, organization, repository, botLogin) {
     const dashboard = issues.find(
       (issue) => !issue.pull_request && dashboardTitles.has(issue.title)
     );
-    const updatePulls = pulls.filter(
+    const allUpdatePulls = pulls.filter(
       (pull) =>
         pull.user?.login === botLogin || pull.head?.ref?.startsWith("renovate/")
     );
+    const updatePulls = allUpdatePulls.filter((pull) => pull.state === "open");
     const inspectedPulls = await mapWithConcurrency(updatePulls, 3, (pull) =>
       inspectPullRequest(client, base, pull, staleDays)
     );
+    const performanceCutoff = Date.now() - 7 * 86_400_000;
+    const performancePulls = allUpdatePulls
+      .filter((pull) => Date.parse(pull.updated_at || "") >= performanceCutoff)
+      .map((pull) => {
+        const inspected = inspectedPulls.find(
+          (value) => value.number === pull.number
+        );
+        return {
+          checkState: inspected?.checkState || null,
+          closedAt: pull.closed_at || null,
+          createdAt: pull.created_at,
+          greenAt: pull.merged_at || null,
+          mergedAt: pull.merged_at || null,
+          number: pull.number,
+          repairStartedAt: pull.created_at,
+          rollback: /rollback|revert/i.test(
+            `${pull.title || ""} ${pull.head?.ref || ""}`
+          ),
+          url: pull.html_url
+        };
+      });
 
     return {
       dashboardState: dashboard?.state || null,
@@ -1280,6 +1311,7 @@ async function inspectRepository(client, organization, repository, botLogin) {
       inspectionError: null,
       name: metadata.name,
       openUpdatePulls: inspectedPulls.length,
+      performancePulls,
       pendingUpdatePulls: inspectedPulls.filter(
         (pull) => pull.checkState === "pending"
       ).length,
@@ -1318,6 +1350,7 @@ async function inspectRepository(client, organization, repository, botLogin) {
       inspectionError: error.message,
       name: repository.name,
       openUpdatePulls: 0,
+      performancePulls: [],
       pendingUpdatePulls: 0,
       securityBreakdown: {
         critical: 0,

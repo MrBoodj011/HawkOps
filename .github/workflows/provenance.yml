@@ -7,7 +7,9 @@ on:
   workflow_dispatch:
 
 permissions:
+  attestations: write
   contents: read
+  id-token: write
 
 jobs:
   attest:
@@ -31,15 +33,46 @@ jobs:
       - name: Generate SPDX SBOM
         run: npm sbom --sbom-format spdx > hawk-sbom.spdx.json
 
-      - name: Generate and verify SLSA provenance and OpenVEX
-        env:
-          HAWK_REPORT_SIGNING_KEY: ${{ secrets.HAWK_REPORT_SIGNING_KEY }}
+      - name: Generate SLSA predicate, SPDX SBOM, and OpenVEX
         run: npm run provenance
 
-      - name: Upload signed evidence
+      - name: Build immutable release evidence archive
+        shell: bash
+        run: tar --sort=name --mtime="@0" --owner=0 --group=0 --numeric-owner -czf hawk-release-evidence.tar.gz -C reports/attestations .
+
+      - name: Create keyless build-provenance attestation
+        id: provenance
+        uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4.1.1
+        with:
+          subject-path: hawk-release-evidence.tar.gz
+
+      - name: Create keyless SPDX SBOM attestation
+        id: sbom
+        uses: actions/attest@a1948c3f048ba23858d222213b7c278aabede763 # v4.1.1
+        with:
+          subject-path: hawk-release-evidence.tar.gz
+          sbom-path: reports/attestations/hawk-sbom.spdx.json
+
+      - name: Verify GitHub OIDC and Sigstore attestations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh attestation verify hawk-release-evidence.tar.gz \
+            --repo "${GITHUB_REPOSITORY}" \
+            --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/provenance.yml"
+          gh attestation verify hawk-release-evidence.tar.gz \
+            --repo "${GITHUB_REPOSITORY}" \
+            --predicate-type "https://spdx.dev/Document/v2.3"
+
+      - name: Upload keyless release evidence
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: hawk-slsa-provenance-${{ github.sha }}
-          path: reports/attestations/
+          path: |
+            hawk-release-evidence.tar.gz
+            reports/attestations/
+            ${{ steps.provenance.outputs.bundle-path }}
+            ${{ steps.sbom.outputs.bundle-path }}
           if-no-files-found: error
           retention-days: 90

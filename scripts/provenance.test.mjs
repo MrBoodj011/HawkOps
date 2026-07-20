@@ -85,3 +85,34 @@ test("attestation generator writes a verified SLSA, SBOM, and VEX bundle", async
     "hawk-vex.openvex.json"
   ]);
 });
+
+test("keyless release evidence does not require or write a long-lived signature", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "hawk-keyless-"));
+  const result = await generateSupplyChainAttestations({
+    outputDirectory: directory,
+    repository: "Example/app",
+    revision: "c".repeat(40),
+    sbom: { packages: [] }
+  });
+  assert.equal(result.envelope, null);
+  assert.deepEqual((await fs.readdir(directory)).sort(), [
+    "hawk-provenance.intoto.json",
+    "hawk-sbom.spdx.json",
+    "hawk-vex.openvex.json"
+  ]);
+});
+
+test("legacy signing cannot silently accept a partial key configuration", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "hawk-partial-key-"));
+  const { privateKey } = crypto.generateKeyPairSync("ed25519");
+  await assert.rejects(
+    generateSupplyChainAttestations({
+      outputDirectory: directory,
+      privateKey,
+      repository: "Example/app",
+      revision: "d".repeat(40),
+      sbom: { packages: [] }
+    }),
+    /requires both/
+  );
+});

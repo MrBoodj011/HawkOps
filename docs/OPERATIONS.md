@@ -292,7 +292,9 @@ does not mean the repository has zero security alerts.
 ## Weekly digest and compliance verification
 
 **Hawk weekly digest** runs Monday at 07:47 UTC. It opens or updates one weekly
-GitHub issue and retains the signed compliance artifact for 90 days.
+GitHub issue and uses the selected organization's reviewed artifact-retention
+policy. The issue includes success rate, median repair-time evidence, blocked
+PRs, rollback rate, and security SLA compliance.
 
 Download and unpack the artifact, then verify it with:
 
@@ -312,16 +314,20 @@ It creates:
 
 - an SPDX SBOM;
 - OpenVEX statements;
-- an in-toto SLSA provenance statement; and
-- an Ed25519 DSSE envelope whose subjects cover the SBOM and VEX digests.
+- an in-toto SLSA provenance predicate; and
+- keyless GitHub OIDC/Sigstore provenance and SPDX SBOM attestations.
 
-The workflow verifies the envelope before uploading a 90-day artifact. Use the
-local CLI to verify a downloaded envelope:
+The workflow needs `id-token: write` and `attestations: write`, but no
+long-lived release-signing secret. It verifies both attestations before upload:
 
 ```bash
-hawk verify --envelope hawk-provenance.dsse.json \
-  --key security/hawk-report-signing-public-key.pub
+gh attestation verify hawk-release-evidence.tar.gz \
+  --repo Cybrense-IT-Services/Hawk \
+  --signer-workflow Cybrense-IT-Services/Hawk/.github/workflows/provenance.yml
 ```
+
+The Ed25519 report key remains limited to weekly compliance bundles and legacy
+offline DSSE compatibility; release provenance no longer depends on it.
 
 ## Security intelligence and impact
 

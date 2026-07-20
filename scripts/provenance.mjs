@@ -232,8 +232,10 @@ export async function generateSupplyChainAttestations({
   vexStatements = [],
   build = {}
 }) {
-  if (!privateKey || !publicKey) {
-    throw new Error("Supply-chain attestations require signing and verification keys.");
+  if (Boolean(privateKey) !== Boolean(publicKey)) {
+    throw new Error(
+      "Legacy DSSE signing requires both signing and verification keys."
+    );
   }
   await fs.mkdir(outputDirectory, { recursive: true });
   const sbomContent = `${JSON.stringify(sbom, null, 2)}\n`;
@@ -251,14 +253,16 @@ export async function generateSupplyChainAttestations({
     repository,
     revision
   });
-  const envelope = createDsseEnvelope({
-    payload: provenance,
-    privateKey
-  });
-  if (!verifyDsseEnvelope({ envelope, publicKey })) {
-    throw new Error("Generated SLSA DSSE envelope did not verify.");
+  const envelope = privateKey
+    ? createDsseEnvelope({
+        payload: provenance,
+        privateKey
+      })
+    : null;
+  if (envelope && !verifyDsseEnvelope({ envelope, publicKey })) {
+    throw new Error("Generated legacy SLSA DSSE envelope did not verify.");
   }
-  await Promise.all([
+  const writes = [
     fs.writeFile(
       path.join(outputDirectory, "hawk-sbom.spdx.json"),
       sbomContent
@@ -270,12 +274,17 @@ export async function generateSupplyChainAttestations({
     fs.writeFile(
       path.join(outputDirectory, "hawk-provenance.intoto.json"),
       `${JSON.stringify(provenance, null, 2)}\n`
-    ),
-    fs.writeFile(
-      path.join(outputDirectory, "hawk-provenance.dsse.json"),
-      `${JSON.stringify(envelope, null, 2)}\n`
     )
-  ]);
+  ];
+  if (envelope) {
+    writes.push(
+      fs.writeFile(
+        path.join(outputDirectory, "hawk-provenance.dsse.json"),
+        `${JSON.stringify(envelope, null, 2)}\n`
+      )
+    );
+  }
+  await Promise.all(writes);
   return { envelope, provenance, vex };
 }
 
@@ -288,17 +297,18 @@ async function main() {
   const outputDirectory = path.resolve(
     process.env.HAWK_ATTESTATION_DIRECTORY || "reports/attestations"
   );
-  const privateKey = (process.env.HAWK_REPORT_SIGNING_KEY || "").replaceAll(
-    "\\n",
-    "\n"
-  );
-  const publicKey = await fs.readFile(
-    path.resolve(
-      process.env.HAWK_REPORT_VERIFY_KEY_PATH ||
-        "security/hawk-report-signing-public-key.pub"
-    ),
-    "utf8"
-  );
+  const privateKey = (process.env.HAWK_REPORT_SIGNING_KEY || "")
+    .replaceAll("\\n", "\n")
+    .trim();
+  const publicKey = privateKey
+    ? await fs.readFile(
+        path.resolve(
+          process.env.HAWK_REPORT_VERIFY_KEY_PATH ||
+            "security/hawk-report-signing-public-key.pub"
+        ),
+        "utf8"
+      )
+    : null;
   const sbom = JSON.parse(await fs.readFile(input, "utf8"));
   await generateSupplyChainAttestations({
     build: {
@@ -313,7 +323,11 @@ async function main() {
     revision,
     sbom
   });
-  console.log("Hawk SLSA provenance, signed SBOM, and OpenVEX generated.");
+  console.log(
+    privateKey
+      ? "Hawk SLSA provenance, legacy DSSE, SBOM, and OpenVEX generated."
+      : "Hawk SLSA predicate, SBOM, and OpenVEX generated for keyless GitHub OIDC attestation."
+  );
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
