@@ -1,6 +1,6 @@
 {
   "name": "cybrense-hawk",
-  "version": "1.11.0",
+  "version": "1.11.1",
   "description": "GitHub-native dependency intelligence, pull-request review, autonomous remediation, and zero-day response.",
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/Cybrense-IT-Services/Hawk#readme",
