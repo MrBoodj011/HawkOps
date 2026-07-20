@@ -156,7 +156,7 @@ test("runChatOps accepts a targeted apply only from the HawkOps App relay", asyn
     comment: {
       author_association: "NONE",
       body: "/hawk apply Cybrense-IT-Services/CBS_WorkSpace",
-      user: { login: "cybrense-hawk[bot]" }
+      user: { login: "hawkops-maintainer[bot]" }
     }
   });
 
@@ -216,7 +216,7 @@ test("runChatOps cancels only active runs matching the target repository", async
       comment: {
         author_association: "NONE",
         body: "/hawk cancel Cybrense-IT-Services/CBS_WorkSpace",
-        user: { login: "cybrense-hawk[bot]" }
+        user: { login: "hawkops-maintainer[bot]" }
       }
     }),
     fetchImplementation
@@ -288,7 +288,7 @@ test("runChatOps dispatches a guarded rollback with repository-scoped inputs", a
       comment: {
         author_association: "NONE",
         body: "/hawk rollback Cybrense-IT-Services/CBS_Mail#42",
-        user: { login: "cybrense-hawk[bot]" }
+        user: { login: "hawkops-maintainer[bot]" }
       }
     }),
     fetchImplementation
@@ -328,7 +328,7 @@ test("runChatOps dispatches remediation only through the trusted App relay", asy
       comment: {
         author_association: "NONE",
         body: "/hawk remediate Cybrense-IT-Services/CBS_Mail#7",
-        user: { login: "cybrense-hawk[bot]" }
+        user: { login: "hawkops-maintainer[bot]" }
       }
     }),
     fetchImplementation

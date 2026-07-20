@@ -29,7 +29,7 @@ permissions:
 
 jobs:
   fault-simulation:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, hawkops]
     timeout-minutes: 10
 
     steps:
@@ -63,7 +63,7 @@ jobs:
   live-isolation:
     needs: fault-simulation
     if: ${{ inputs.authorization == 'AUTHORIZED-PILOT' }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, hawkops]
     timeout-minutes: 70
     environment: hawk-pilot
     permissions:

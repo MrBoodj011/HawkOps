@@ -9,7 +9,7 @@ import {
 
 const apiVersion = "2022-11-28";
 const defaultOrganization = "Cybrense-IT-Services";
-const hawkBotLogin = "cybrense-hawk[bot]";
+const hawkBotLogin = "hawkops-maintainer[bot]";
 const processedReactions = new Set(["confused", "rocket"]);
 
 export function normalizeAllowedOrganizations(
@@ -72,7 +72,7 @@ export function isDependencyPullRequest(pull) {
     Number.isInteger(pull?.number) &&
       pull?.head?.sha &&
       (pull.head?.ref?.startsWith("renovate/") ||
-        ["cybrense-hawk[bot]", "dependabot[bot]", "renovate[bot]"].includes(
+        ["hawkops-maintainer[bot]", "dependabot[bot]", "renovate[bot]"].includes(
           pull.user?.login
         ) ||
         labels.has("dependencies"))
@@ -210,7 +210,7 @@ async function processPull({
   if (
     (checks.check_runs || []).some(
       (check) =>
-        check.app?.slug === "cybrense-hawk" &&
+        check.app?.slug === "hawkops-maintainer" &&
         check.external_id === `hawk-review:github-poll:${pull.head.sha}`
     )
   ) {

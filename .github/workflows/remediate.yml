@@ -25,7 +25,7 @@ concurrency:
 jobs:
   remediate:
     if: ${{ vars.HAWK_KILL_SWITCH != 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, hawkops]
     timeout-minutes: 35
     permissions:
       contents: read
@@ -73,9 +73,11 @@ jobs:
       - name: Publish remediation report
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          HAWK_PULL_NUMBER: ${{ inputs.pull_number }}
+          HAWK_REPOSITORY: ${{ inputs.repository }}
         run: >-
           gh api
-          "repos/${{ inputs.repository }}/issues/${{ inputs.pull_number }}/comments"
+          "repos/${HAWK_REPOSITORY}/issues/${HAWK_PULL_NUMBER}/comments"
           --method POST
           -f body="$(cat .reports/remediation-plan.md)"
 
@@ -127,7 +129,7 @@ jobs:
         run: |
           set -euo pipefail
           git config user.name "HawkOps"
-          git config user.email "${HAWK_BOT_USER_ID}+cybrense-hawk[bot]@users.noreply.github.com"
+          git config user.email "${HAWK_BOT_USER_ID}+hawkops-maintainer[bot]@users.noreply.github.com"
           git add --all
           git diff --cached --quiet && {
             echo "The guarded remediation produced no dependency change." >&2
@@ -159,6 +161,8 @@ jobs:
               steps.execute.outcome == 'failure' }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          HAWK_PULL_NUMBER: ${{ inputs.pull_number }}
+          HAWK_REPOSITORY: ${{ inputs.repository }}
         shell: bash
         run: |
           set -euo pipefail
@@ -171,7 +175,7 @@ jobs:
           Execution stopped before a complete evidence report could be produced. Review the attached workflow logs and remediation plan."
           fi
           gh api \
-            "repos/${{ inputs.repository }}/issues/${{ inputs.pull_number }}/comments" \
+            "repos/${HAWK_REPOSITORY}/issues/${HAWK_PULL_NUMBER}/comments" \
             --method POST \
             -f body="$body"
 
@@ -188,17 +192,22 @@ jobs:
         if: ${{ steps.plan.outputs.autonomous_executable != 'true' }}
         env:
           GH_TOKEN: ${{ steps.control-token.outputs.token }}
+          HAWK_DATASOURCE: ${{ steps.plan.outputs.datasource }}
+          HAWK_FALLBACK_VERSION: ${{ steps.plan.outputs.fallback_version }}
+          HAWK_PACKAGE: ${{ steps.plan.outputs.package_name }}
+          HAWK_REPOSITORY: ${{ inputs.repository }}
+          HAWK_TARGET_REF: ${{ github.event.repository.default_branch }}
         run: >-
           gh workflow run renovate.yml
           --repo MrBoodj011/HawkOps
-          --ref "${{ github.event.repository.default_branch }}"
+          --ref "${HAWK_TARGET_REF}"
           -f organization=Cybrense-IT-Services
           -f mode=apply
-          -f repositories="${{ inputs.repository }}"
+          -f repositories="${HAWK_REPOSITORY}"
           -f log_level=info
-          -f remediation_package="${{ steps.plan.outputs.package_name }}"
-          -f remediation_version="${{ steps.plan.outputs.fallback_version }}"
-          -f remediation_datasource="${{ steps.plan.outputs.datasource }}"
+          -f remediation_package="${HAWK_PACKAGE}"
+          -f remediation_version="${HAWK_FALLBACK_VERSION}"
+          -f remediation_datasource="${HAWK_DATASOURCE}"
 
       - name: Upload remediation evidence
         if: ${{ always() }}

@@ -21,7 +21,7 @@ concurrency:
 jobs:
   digest:
     if: ${{ vars.HAWK_CLIENT_ID != '' }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, hawkops]
     timeout-minutes: 20
 
     steps:
@@ -59,7 +59,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           REPORT_GITHUB_TOKEN: ${{ steps.report-token.outputs.token }}
-          HAWK_BOT_LOGIN: cybrense-hawk[bot]
+          HAWK_BOT_LOGIN: hawkops-maintainer[bot]
           HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
           REPORT_ISSUE_MODE: weekly
           REPORT_PUBLISH_ISSUE: true

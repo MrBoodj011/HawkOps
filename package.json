@@ -1,6 +1,6 @@
 {
   "name": "cybrense-hawk",
-  "version": "1.11.2",
+  "version": "1.11.3",
   "description": "GitHub-native dependency intelligence, pull-request review, autonomous remediation, and zero-day response.",
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/MrBoodj011/HawkOps#readme",
@@ -33,6 +33,7 @@
     "config.js",
     "default.json",
     "docs/",
+    "deploy/",
     "governance/",
     "policy-profiles.json",
     "scripts/",
@@ -70,6 +71,8 @@
     "repository-settings": "node scripts/repository-settings.mjs",
     "poll-github": "node scripts/poll-github.mjs",
     "post-merge-guardian": "node scripts/post-merge-guardian.mjs",
+    "operational-slo": "node scripts/operational-slo.mjs",
+    "release-readiness": "node scripts/release-readiness.mjs",
     "remediation-executor": "node scripts/remediation-executor.mjs",
     "prepublishOnly": "npm run check"
   },

@@ -3,7 +3,7 @@ name: HawkOps failure alerts
 on:
   workflow_run:
     workflows:
-      - CodeQL
+      - Open-source security
       - HawkOps
       - HawkOps ChatOps
       - HawkOps apply E2E
@@ -30,7 +30,7 @@ concurrency:
 jobs:
   reconcile:
     if: ${{ github.event.workflow_run.conclusion != 'skipped' }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, hawkops]
     timeout-minutes: 5
 
     steps:

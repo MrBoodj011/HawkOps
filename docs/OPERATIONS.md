@@ -27,7 +27,7 @@ Health** in the bot repository. This central report contains:
 - security alert SLA breaches;
 - SPDX SBOM package, unknown-license, and blocked-license inventory;
 - repository policy profile and highest vulnerability priority;
-- CodeQL, secret-scanning, and isolated-canary coverage;
+- open-source static analysis, secret-scanning, and isolated-canary coverage;
 - repository inspection errors;
 - the source workflow run and generation time.
 
@@ -49,7 +49,7 @@ excluded.
 The **Onboard repositories** workflow creates a small, functional
 `renovate.json` pull request in every active repository that does not already
 have Renovate configuration. The commit is created with the GitHub App
-installation token, so GitHub attributes it to `cybrense-hawk[bot]`.
+installation token, so GitHub attributes it to `hawkops-maintainer[bot]`.
 It runs automatically every Monday at 03:47 UTC, before the main dependency
 maintenance workflow, so newly created repositories are discovered as well.
 The onboarding pull request also installs
@@ -481,4 +481,24 @@ deployment.
 Release Please maintains the version, changelog, tag, and GitHub release.
 Conventional commits on `main` update one release pull request. Merging that
 release pull request publishes the tag and release notes; maintainers should
-not create competing manual tags.
+not create competing manual tags. Before npm publication,
+`release-readiness.mjs` requires the package manifest, lockfile, changelog, and
+release tag to agree exactly. A mismatch blocks publication and writes a
+machine-readable release evidence report.
+
+## Operational SLO
+
+The weekly **HawkOps production readiness** workflow measures workflow success,
+queue delay, execution duration, stalled jobs, and pull-request merge lead
+time. It updates one GitHub issue and attaches JSON and Markdown evidence.
+
+The default production objectives are:
+
+- at least 10 completed workflow runs in 30 days;
+- at least 95% workflow success;
+- median queue delay no greater than five minutes;
+- median workflow duration no greater than 30 minutes;
+- no workflow stalled in the queue for more than 20 minutes.
+
+A missing evidence volume or stalled runner is **Blocked**, not healthy.
+Override thresholds only through reviewed workflow configuration.

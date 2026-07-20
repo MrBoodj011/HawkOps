@@ -546,7 +546,7 @@ Central dependency-maintenance status for \`${organization}\`.
 | Repositories with SPDX SBOM | ${summary.sbomRepositories} |
 | Tracked packages / unknown licenses | ${summary.trackedPackages} / ${summary.unknownPackageLicenses} |
 | Blocked package license violations | ${summary.blockedPackageLicenses} |
-| Repositories with CodeQL workflow | ${summary.codeqlRepositories} |
+| Repositories with static security analysis | ${summary.codeqlRepositories} |
 | Repositories with secret scanning enabled | ${summary.secretScanningRepositories} |
 | Repositories with unknown secret-scanning visibility | ${summary.secretScanningUnknown} |
 | Repositories with HawkOps dependency canary | ${summary.canaryRepositories} |
@@ -1096,7 +1096,16 @@ async function inspectGovernance(client, base, repository) {
       contentExists(
         client,
         base,
-        [".github/workflows/codeql.yml", ".github/workflows/codeql.yaml"],
+        [
+          ".github/workflows/codeql.yml",
+          ".github/workflows/codeql.yaml",
+          ".github/workflows/oss-security.yml",
+          ".github/workflows/oss-security.yaml",
+          ".github/workflows/semgrep.yml",
+          ".github/workflows/semgrep.yaml",
+          ".github/workflows/trivy.yml",
+          ".github/workflows/trivy.yaml"
+        ],
         defaultBranch
       ),
       contentExists(
@@ -1569,7 +1578,7 @@ async function main() {
   const botLogin =
     process.env.HAWK_BOT_LOGIN ||
     process.env.CYBRENSE_BOT_LOGIN ||
-    "cybrense-hawk[bot]";
+    "hawkops-maintainer[bot]";
   const reportRepository =
     process.env.GITHUB_REPOSITORY || `${organization}/HawkOps`;
   const mode = process.env.RUN_MODE || "manual";

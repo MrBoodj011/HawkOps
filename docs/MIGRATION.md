@@ -9,8 +9,8 @@ intact.
 | Previous | HawkOps |
 | --- | --- |
 | Repository | `Cybrense-IT-Services/cybrense-maintainer` | `MrBoodj011/HawkOps` |
-| GitHub App | Cybrense Maintainer | HawkOps |
-| App slug | `cybrense-maintainer` | `cybrense-hawk` |
+| GitHub App | Cybrense Maintainer | HawkOps Maintainer |
+| App slug | `cybrense-maintainer` | `hawkops-maintainer` |
 | ChatOps | `/cybrense` | `/hawk` |
 | Actions variables | `CYBRENSE_MAINTAINER_*` | `HAWK_*` |
 | Central preset | `github>Cybrense-IT-Services/cybrense-maintainer` | `github>MrBoodj011/HawkOps` |

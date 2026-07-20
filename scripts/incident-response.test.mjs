@@ -15,7 +15,7 @@ test("incident response closes only trusted matching PRs and freezes the dashboa
           head: { ref: "renovate/unsafe-package-2.x" },
           number: 7,
           title: "Update unsafe-package",
-          user: { login: "cybrense-hawk[bot]" }
+          user: { login: "hawkops-maintainer[bot]" }
         },
         {
           body: "Unrelated work",

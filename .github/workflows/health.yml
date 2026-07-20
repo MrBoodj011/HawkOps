@@ -21,7 +21,7 @@ concurrency:
 jobs:
   report:
     if: ${{ vars.HAWK_CLIENT_ID != '' }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, hawkops]
     timeout-minutes: 15
 
     steps:
@@ -60,7 +60,7 @@ jobs:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           REPORT_GITHUB_TOKEN: ${{ steps.report-token.outputs.token }}
           HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
-          HAWK_BOT_LOGIN: cybrense-hawk[bot]
+          HAWK_BOT_LOGIN: hawkops-maintainer[bot]
           RUN_MODE: health-check
           RUN_OUTCOME: success
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

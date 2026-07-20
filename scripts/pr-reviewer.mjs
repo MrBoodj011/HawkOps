@@ -735,7 +735,7 @@ export function renderReviewerComment({
       ? "**Evidence warning:** part of the diff was omitted, binary, or above HawkOps's review budget."
       : `Reviewed ${review.filesReviewed} changed file(s) with complete bounded patch evidence.`,
     "",
-    "_Hawk reports high-confidence static evidence. Repository tests, CodeQL, secret scanning, and human review remain authoritative._",
+    "_Hawk reports high-confidence static evidence. Repository tests, static security analysis, secret scanning, and human review remain authoritative._",
     ...(auditMarker ? ["", auditMarker] : [])
   ]
     .join("\n");

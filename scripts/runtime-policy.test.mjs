@@ -144,7 +144,7 @@ test("createRemediationRule scopes an exact fallback to one repository", () => {
 
 test("zero-day runtime policy blocks vulnerable versions and allows a fixed floor", () => {
   const record = createZeroDayRecord({
-    actor: "cybrense-hawk[bot]",
+    actor: "hawkops-maintainer[bot]",
     advisoryId: "CVE-2026-12345",
     affectedVersion: "3.1.0",
     ecosystem: "npm",

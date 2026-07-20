@@ -4,6 +4,17 @@ All notable HawkOps changes are documented here.
 
 ## Unreleased
 
+## [1.11.3](https://github.com/MrBoodj011/HawkOps/compare/v1.11.2...v1.11.3) (2026-07-20)
+
+### Branding
+
+- Transfer the GitHub App to `MrBoodj011` and publish it as **HawkOps
+  Maintainer** with the `hawkops-maintainer` slug.
+- Replace the legacy App URL, bot login, commit identity, workflow defaults,
+  migration targets, and tests with the canonical HawkOps App identity.
+- Refresh the repository README and visual identity with the final HawkOps
+  logo and badge colors.
+
 ### Features
 
 - Add bounded language-aware reachability traces for JavaScript, TypeScript,
@@ -20,6 +31,22 @@ All notable HawkOps changes are documented here.
 - Add a repository-native threat model, immutable-workflow and permission
   audit, over-privileged App installation detection, and deterministic fuzzing
   of command, path, and delivery-id parsers.
+- Move routine private-repository automation to a dedicated self-hosted runner
+  and replace paid private CodeQL analysis with digest-pinned Semgrep, OSV,
+  Trivy, and Gitleaks gates.
+
+### Operations
+
+- Add a zero-cost private CI runbook, runner doctor, USD 0 budget guardrails,
+  and self-hosted onboarding templates. npm trusted publishing remains the
+  only GitHub-hosted workflow because its OIDC flow does not support
+  self-hosted runners.
+- Add a repository-scoped JIT runner controller that creates one disposable
+  runner per job and removes the complete working copy afterward.
+- Add GitHub-native operational SLO evidence and block npm publication when
+  the release tag, manifest, lockfile, or changelog disagree.
+- Add cryptographic final-state digests for remediation evidence and
+  adversarial workflow-security regression tests.
 
 ## [1.11.2](https://github.com/MrBoodj011/HawkOps/compare/v1.11.1...v1.11.2) (2026-07-20)
 

@@ -34,7 +34,7 @@ const result = spawnSync(
       ...(repositories ? { RENOVATE_REPOSITORIES: repositories } : {})
     },
     stdio: "inherit",
-    shell: process.platform === "win32"
+    shell: false
   }
 );
 

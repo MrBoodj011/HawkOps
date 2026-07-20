@@ -19,7 +19,7 @@ import {
 } from "./audit-trail.mjs";
 
 const apiVersion = "2022-11-28";
-const botLogin = "cybrense-hawk[bot]";
+const botLogin = "hawkops-maintainer[bot]";
 const dashboardTitles = new Set([
   "HawkOps Dependency Dashboard",
   "Cybrense Maintainer Dashboard"

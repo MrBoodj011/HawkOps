@@ -56,7 +56,7 @@ const apiVersion = "2022-11-28";
 const defaultOrganization = "Cybrense-IT-Services";
 const defaultMaintainerRepository = "MrBoodj011/HawkOps";
 const contractNamePattern = /^[A-Za-z0-9_.:@/-]{1,214}$/;
-const hawkBotLogin = "cybrense-hawk[bot]";
+const hawkBotLogin = "hawkops-maintainer[bot]";
 const trustedAssociations = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 const trustedDashboardProfiles = [
   {
@@ -615,7 +615,7 @@ async function upsertPullRequestComment(
   );
   const existing = comments.find(
     (comment) =>
-      comment.user?.login === "cybrense-hawk[bot]" &&
+      comment.user?.login === "hawkops-maintainer[bot]" &&
       String(comment.body || "").includes(marker)
   );
   if (existing) {
@@ -641,7 +641,7 @@ async function statusMessage(client, repository, issueNumber) {
   ]);
   const updatePulls = pulls.filter(
     (pull) =>
-      pull.user?.login === "cybrense-hawk[bot]" ||
+      pull.user?.login === "hawkops-maintainer[bot]" ||
       pull.head?.ref?.startsWith("renovate/")
   );
   return [
@@ -652,7 +652,7 @@ async function statusMessage(client, repository, issueNumber) {
     `- Open dependency update PRs: **${updatePulls.length}**`,
     `- Active package snoozes: **${resolveActiveSnoozes(
       comments.filter(
-        (comment) => comment.user?.login === "cybrense-hawk[bot]"
+        (comment) => comment.user?.login === "hawkops-maintainer[bot]"
       )
     ).length}**`,
     "",
@@ -918,7 +918,7 @@ export async function processPullRequestEvent({
   });
   const signedMarker = auditMarker({
     action: "pr-check",
-    actor: "cybrense-hawk[bot]",
+    actor: "hawkops-maintainer[bot]",
     decision: analysis.verdict,
     deliveryId,
     evidence: {
@@ -934,7 +934,7 @@ export async function processPullRequestEvent({
   const review = reviewPullRequest({ files, pull });
   const reviewerSignedMarker = auditMarker({
     action: "pr-review",
-    actor: "cybrense-hawk[bot]",
+    actor: "hawkops-maintainer[bot]",
     decision: review.verdict,
     deliveryId,
     evidence: {
@@ -1068,6 +1068,13 @@ async function doctorMessage(client, repository, installationPermissions) {
   ) {
     workflows.push({ name: "CodeQL" });
   }
+  if (
+    files.some((file) =>
+      /^\.github\/workflows\/(?:oss-security|semgrep|trivy)\.ya?ml$/i.test(file)
+    )
+  ) {
+    workflows.push({ name: "Open-source security" });
+  }
   const dependabotStatus =
     metadata.security_and_analysis?.dependabot_security_updates?.status;
   const secretScanningStatus =
@@ -1146,7 +1153,7 @@ async function latestMergedDependencyPull(client, repository) {
   return pulls.find(
     (pull) =>
       pull.merged_at &&
-      (pull.user?.login === "cybrense-hawk[bot]" ||
+      (pull.user?.login === "hawkops-maintainer[bot]" ||
         pull.user?.login === "renovate[bot]" ||
         pull.head?.ref?.startsWith("renovate/"))
   );

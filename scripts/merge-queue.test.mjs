@@ -18,7 +18,7 @@ function candidate(overrides = {}) {
       ],
       mergeable: true,
       mergeable_state: "clean",
-      user: { login: "cybrense-hawk[bot]" }
+      user: { login: "hawkops-maintainer[bot]" }
     },
     reviews: [
       {

@@ -50,7 +50,7 @@ for (const file of [
   ".github/workflows/onboard.yml",
   ".github/workflows/health.yml",
   ".github/workflows/chatops.yml",
-  ".github/workflows/codeql.yml",
+  ".github/workflows/oss-security.yml",
   ".github/workflows/cross-repo.yml",
   ".github/workflows/e2e-apply.yml",
   ".github/workflows/failure-alerts.yml",
@@ -66,9 +66,11 @@ for (const file of [
   ".github/workflows/p0-pilot.yml",
   ".github/workflows/provenance.yml",
   ".github/workflows/post-merge-guardian.yml",
+  ".github/workflows/production-readiness.yml",
   ".github/workflows/release.yml",
   ".github/workflows/remediate.yml",
   ".github/workflows/rollback.yml",
+  ".github/workflows/runner-doctor.yml",
   ".github/workflows/scorecard.yml",
   ".github/workflows/secret-scan.yml",
   ".github/workflows/security-audit.yml",
@@ -80,7 +82,6 @@ for (const file of [
   ".github/repository-settings.json",
   ".release-please-manifest.json",
   "assets/hawk.png",
-  "assets/readme/hero.png",
   "CHANGELOG.md",
   "config.js",
   "default.json",
@@ -89,6 +90,8 @@ for (const file of [
   "docs/BENCHMARK.md",
   "docs/CROSS_REPOSITORY_COORDINATION.md",
   "docs/DISTRIBUTION.md",
+  "docs/FREE_CI.md",
+  "docs/EPHEMERAL_RUNNER.md",
   "docs/GITHUB_APP_PERMISSIONS.md",
   "docs/GOVERNANCE.md",
   "docs/INTELLIGENCE.md",
@@ -187,12 +190,16 @@ for (const file of [
   "scripts/fault-injection.test.mjs",
   "scripts/language-reachability.mjs",
   "scripts/language-reachability.test.mjs",
+  "scripts/operational-slo.mjs",
+  "scripts/operational-slo.test.mjs",
   "scripts/migration-engine.mjs",
   "scripts/migration-engine.test.mjs",
   "scripts/remediation-publish.mjs",
   "scripts/remediation-publish.test.mjs",
   "scripts/remediation-repair.mjs",
   "scripts/remediation-repair.test.mjs",
+  "scripts/release-readiness.mjs",
+  "scripts/release-readiness.test.mjs",
   "scripts/report.mjs",
   "scripts/report.test.mjs",
   "scripts/repository-settings.mjs",
@@ -205,6 +212,7 @@ for (const file of [
   "scripts/runtime-policy.test.mjs",
   "scripts/security-audit.mjs",
   "scripts/security-audit.test.mjs",
+  "scripts/adversarial-audit.test.mjs",
   "scripts/security-fuzz.test.mjs",
   "scripts/sign-report.mjs",
   "scripts/sign-report.test.mjs",
@@ -222,6 +230,8 @@ for (const file of [
   "governance/organizations.json",
   "policy-profiles.json",
   "security/hawk-report-signing-public-key.pub",
+  "scripts/ephemeral-runner.sh",
+  "deploy/systemd/hawkops-jit-runner.service",
   "release-please-config.json"
 ]) {
   requireFile(file);
@@ -953,23 +963,33 @@ forbidText(
   "/api/snapshots",
   "health runs must publish reports only through GitHub"
 );
-const codeqlPins = requirePinnedAction(
-  ".github/workflows/codeql.yml",
-  "github/codeql-action/init",
-  "CodeQL init must be pinned to an immutable commit"
-);
-codeqlPins.push(
-  ...requirePinnedAction(
-    ".github/workflows/codeql.yml",
-    "github/codeql-action/analyze",
-    "CodeQL analyze must be pinned to an immutable commit"
-  )
-);
-if (new Set(codeqlPins).size > 1) {
-  failures.push(
-    ".github/workflows/codeql.yml: CodeQL init and analyze must use the same immutable release"
+for (const scanner of [
+  "semgrep/semgrep@sha256:",
+  "ghcr.io/google/osv-scanner@sha256:",
+  "aquasec/trivy@sha256:",
+  "ghcr.io/gitleaks/gitleaks@sha256:"
+]) {
+  requireText(
+    ".github/workflows/oss-security.yml",
+    scanner,
+    `${scanner.split("@")[0]} must use an immutable container digest`
   );
 }
+requireText(
+  ".github/workflows/oss-security.yml",
+  "runs-on: [self-hosted, linux, x64, hawkops]",
+  "open-source security scans must run on the isolated HawkOps runner"
+);
+requireText(
+  "scripts/onboard.mjs",
+  "runs-on: [self-hosted, linux, x64, hawkops]",
+  "onboarded repositories must use the isolated HawkOps runner"
+);
+forbidText(
+  "scripts/onboard.mjs",
+  "runs-on: ubuntu-latest",
+  "onboarding must not recreate billable GitHub-hosted automation"
+);
 requirePinnedAction(
   ".github/workflows/release.yml",
   "googleapis/release-please-action",
@@ -1002,8 +1022,8 @@ requireText(
 );
 requireText(
   "README.md",
-  "assets/readme/hero.png",
-  "the project README must include the branded hero"
+  "assets/hawk.png",
+  "the project README must include the HawkOps identity mark"
 );
 requireText(
   "README.md",
@@ -1111,9 +1131,9 @@ requireText(
   "Scorecard must use a short-lived read-only App token for branch-protection evidence"
 );
 requireText(
-  ".github/workflows/codeql.yml",
+  ".github/workflows/oss-security.yml",
   '- "**"',
-  "CodeQL must analyze pushes to every branch"
+  "open-source security must analyze pushes to every branch"
 );
 requireText(
   "scripts/language-reachability.mjs",
@@ -1141,9 +1161,59 @@ requireText(
   "npm distribution must publish a public package with provenance"
 );
 requireText(
+  ".github/workflows/npm-publish.yml",
+  "npm run release-readiness",
+  "npm publishing must block mismatched tags, versions, lockfiles, and changelog evidence"
+);
+requireText(
+  ".github/workflows/production-readiness.yml",
+  "node scripts/operational-slo.mjs",
+  "production readiness must publish measured GitHub-native SLO evidence"
+);
+requireText(
+  ".github/workflows/production-readiness.yml",
+  "runs-on: [self-hosted, linux, x64, hawkops]",
+  "production readiness must use the isolated HawkOps runner"
+);
+requireText(
+  ".github/workflows/security-audit.yml",
+  "scripts/adversarial-audit.test.mjs",
+  "the security gate must exercise adversarial workflow fixtures"
+);
+requireText(
+  "scripts/ephemeral-runner.sh",
+  "generate-jitconfig",
+  "the runner controller must use GitHub just-in-time registration"
+);
+requireText(
+  "scripts/ephemeral-runner.sh",
+  'env -i',
+  "the runner controller must sanitize its job process environment"
+);
+requireText(
+  "scripts/ephemeral-runner.sh",
+  'unset HAWK_RUNNER_ADMIN_TOKEN',
+  "the runner administration token must not enter the workflow process"
+);
+requireText(
+  "scripts/ephemeral-runner.sh",
+  '--reuid="${runner_job_uid}"',
+  "workflow execution must use an identity separate from the runner controller"
+);
+requireText(
+  "scripts/remediation-executor.mjs",
+  "evidenceDigest",
+  "remediation evidence must include a cryptographic final-state digest"
+);
+requireText(
   ".github/workflows/provenance.yml",
   "npm run provenance",
   "release evidence must generate SLSA provenance and OpenVEX"
+);
+requireText(
+  ".github/workflows/provenance.yml",
+  "npm run release-readiness",
+  "release attestations must use the same release-integrity gate as npm publishing"
 );
 requireText(
   ".github/workflows/provenance.yml",
@@ -1252,7 +1322,7 @@ requireText(
 );
 requireText(
   ".github/workflows/renovate.yml",
-  "cybrense-hawk[bot]@users.noreply.github.com",
+  "hawkops-maintainer[bot]@users.noreply.github.com",
   "bot commits must use the GitHub App identity"
 );
 requireText(

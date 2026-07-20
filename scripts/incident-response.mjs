@@ -46,7 +46,7 @@ function encodedRepository(repository) {
 
 function trustedDependencyPull(pull, packageNames) {
   const trusted =
-    pull.user?.login === "cybrense-hawk[bot]" ||
+    pull.user?.login === "hawkops-maintainer[bot]" ||
     String(pull.head?.ref || "").startsWith("renovate/");
   const text = `${pull.title || ""}\n${pull.body || ""}`.toLowerCase();
   return (
@@ -59,7 +59,7 @@ function trustedDependencyPull(pull, packageNames) {
 
 export async function executeIncidentResponse({
   affectedPackages,
-  actor = "cybrense-hawk[bot]",
+  actor = "hawkops-maintainer[bot]",
   fetchImplementation = fetch,
   owners = [],
   repositories,

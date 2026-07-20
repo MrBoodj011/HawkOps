@@ -1,8 +1,9 @@
 # Independent security review
 
-HawkOps's automated tests, CodeQL analysis, property-based fuzzing, OpenSSF
-Scorecard, and production-failure simulations are engineering controls. They
-do not replace an independent security assessment.
+HawkOps's automated tests, Semgrep, OSV, Trivy, secret scanning,
+property-based fuzzing, OpenSSF Scorecard, and production-failure simulations
+are engineering controls. They do not replace an independent security
+assessment.
 
 ## Release gate
 

@@ -183,14 +183,18 @@ export function inspectRepository({
   }
   if (
     !workflowNames.has("CodeQL") &&
-    !hasFile(workflowFiles, /(?:codeql|code-scanning)\.ya?ml$/i)
+    !workflowNames.has("Open-source security") &&
+    !hasFile(
+      workflowFiles,
+      /(?:codeql|code-scanning|oss-security|semgrep|trivy)\.ya?ml$/i
+    )
   ) {
     add(
       "security",
-      "CodeQL workflow is not visible",
-      "Add a least-privilege CodeQL workflow for supported languages",
+      "Static security analysis workflow is not visible",
+      "Add CodeQL or an open-source Semgrep, OSV, and Trivy security gate",
       "moderate",
-      "codeql"
+      "static-analysis"
     );
   }
   if (

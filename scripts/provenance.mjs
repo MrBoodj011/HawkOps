@@ -105,7 +105,7 @@ function normalizedVexStatus(status) {
 }
 
 export function createOpenVex({
-  author = "https://github.com/apps/cybrense-hawk",
+  author = "https://github.com/apps/hawkops-maintainer",
   generatedAt = new Date().toISOString(),
   product,
   statements = []

@@ -47,19 +47,19 @@ test("GitHub poller recognizes exact HawkOps commands", () => {
 test("GitHub poller retries interrupted claims and keeps terminal reactions idempotent", () => {
   assert.equal(
     wasClaimedByHawk([
-      { content: "eyes", user: { login: "cybrense-hawk[bot]" } }
+      { content: "eyes", user: { login: "hawkops-maintainer[bot]" } }
     ]),
     false
   );
   assert.equal(
     wasClaimedByHawk([
-      { content: "rocket", user: { login: "cybrense-hawk[bot]" } }
+      { content: "rocket", user: { login: "hawkops-maintainer[bot]" } }
     ]),
     true
   );
   assert.equal(
     wasClaimedByHawk([
-      { content: "confused", user: { login: "cybrense-hawk[bot]" } }
+      { content: "confused", user: { login: "hawkops-maintainer[bot]" } }
     ]),
     true
   );
@@ -76,7 +76,7 @@ test("GitHub poller still identifies dependency pull requests", () => {
     isDependencyPullRequest({
       head: { ref: "renovate/react-19", sha: "abc" },
       number: 8,
-      user: { login: "cybrense-hawk[bot]" }
+      user: { login: "hawkops-maintainer[bot]" }
     }),
     true
   );

@@ -197,6 +197,7 @@ test("guarded executor records a successful dependency-only change", async () =>
     workspace
   });
   assert.equal(report.status, "passed");
+  assert.match(report.evidenceDigest, /^sha256:[a-f0-9]{64}$/);
   assert.equal(
     JSON.parse(await fs.readFile(path.join(workspace, "composer.json"), "utf8"))
       .require["vendor/package"],
