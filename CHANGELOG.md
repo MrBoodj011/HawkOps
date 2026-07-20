@@ -4,6 +4,8 @@ All notable Hawk changes are documented here.
 
 ## Unreleased
 
+## [1.9.0](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.8.0...v1.9.0) (2026-07-20)
+
 ### Features
 
 - Add guarded characterization-test generation for supported uncovered public
