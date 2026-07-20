@@ -80,7 +80,6 @@ for (const file of [
   ".github/repository-settings.json",
   ".release-please-manifest.json",
   "assets/hawk.png",
-  "assets/readme/hero.png",
   "CHANGELOG.md",
   "config.js",
   "default.json",
@@ -1002,8 +1001,8 @@ requireText(
 );
 requireText(
   "README.md",
-  "assets/readme/hero.png",
-  "the project README must include the branded hero"
+  "assets/hawk.png",
+  "the project README must include the HawkOps identity mark"
 );
 requireText(
   "README.md",
