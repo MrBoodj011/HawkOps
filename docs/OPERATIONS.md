@@ -315,10 +315,10 @@ It creates:
 - an SPDX SBOM;
 - OpenVEX statements;
 - an in-toto SLSA provenance predicate; and
-- keyless GitHub OIDC/Sigstore provenance and SPDX SBOM attestations.
+- keyless provenance bound to the GitHub Actions OIDC identity.
 
-The workflow needs `id-token: write` and `attestations: write`, but no
-long-lived release-signing secret. It verifies both attestations before upload:
+The workflow needs `id-token: write`, but no long-lived release-signing secret.
+Public repositories use GitHub-native provenance and SPDX SBOM attestations:
 
 ```bash
 gh attestation verify hawk-release-evidence.tar.gz \
@@ -326,8 +326,21 @@ gh attestation verify hawk-release-evidence.tar.gz \
   --signer-workflow MrBoodj011/HawkOps/.github/workflows/provenance.yml
 ```
 
+GitHub does not expose its native attestation API to user-owned private
+repositories. In that mode, the same workflow signs the immutable evidence
+archive directly with Sigstore Cosign and the GitHub OIDC identity, verifies
+the certificate identity and issuer, and uploads the portable Sigstore bundle:
+
+```bash
+cosign verify-blob hawk-release-evidence.tar.gz \
+  --bundle hawk-release-evidence.sigstore.json \
+  --certificate-identity-regexp \
+  '^https://github.com/MrBoodj011/HawkOps/.github/workflows/provenance.yml@refs/(heads/main|tags/.+)$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
 The Ed25519 report key remains limited to weekly compliance bundles and legacy
-offline DSSE compatibility; release provenance no longer depends on it.
+offline DSSE compatibility; release provenance does not depend on it.
 
 ## Security intelligence and impact
 
