@@ -435,8 +435,18 @@ requireText(
 );
 requireText(
   ".github/workflows/secret-scan.yml",
-  "ghcr.io/trufflesecurity/trufflehog@sha256:977f8eb3c0172ece02bd41875656ed67b955ed595c472a42f819cc8ce9eec3ff",
-  "secret scanning must use the reviewed immutable scanner image"
+  'version="3.95.9"',
+  "secret scanning must use the reviewed TruffleHog release"
+);
+requireText(
+  ".github/workflows/secret-scan.yml",
+  'expected_sha256="f6d1106b85107d79527ed7a5b98b592beadd8b770dc3c9e8c1ad99e1b2cf127e"',
+  "secret scanning must verify the reviewed TruffleHog checksum"
+);
+forbidText(
+  ".github/workflows/secret-scan.yml",
+  "docker run",
+  "secret scanning must remain compatible with the Docker-free ephemeral runner baseline"
 );
 requireText(
   ".github/workflows/secret-scan.yml",
