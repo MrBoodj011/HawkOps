@@ -4,6 +4,8 @@ All notable Hawk changes are documented here.
 
 ## Unreleased
 
+## [1.9.0](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.8.0...v1.9.0) (2026-07-20)
+
 ### Features
 
 - Add guarded characterization-test generation for supported uncovered public
@@ -40,13 +42,6 @@ All notable Hawk changes are documented here.
 - Add fail-closed incomplete-evidence handling, idempotent zero-day markers,
   trusted-PR closure, retryable partial dispatch state, and separate
   short-lived target and control tokens for multi-organization isolation.
-
-## [1.9.0](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.8.0...v1.9.0) (2026-07-20)
-
-
-### Features
-
-* integrate Hawk autonomous maintenance intelligence ([#64](https://github.com/Cybrense-IT-Services/Hawk/issues/64)) ([5f9b833](https://github.com/Cybrense-IT-Services/Hawk/commit/5f9b83309d19fae9f3217dffb39a8cab9d183247))
 
 ## [1.8.0](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.7.1...v1.8.0) (2026-07-19)
 
