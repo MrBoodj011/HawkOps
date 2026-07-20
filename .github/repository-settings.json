@@ -5,7 +5,8 @@
     "patternsAllowed": [
       "renovatebot/github-action@*",
       "googleapis/release-please-action@*",
-      "ossf/scorecard-action@*"
+      "ossf/scorecard-action@*",
+      "sigstore/cosign-installer@*"
     ],
     "shaPinningRequired": true,
     "verifiedAllowed": false

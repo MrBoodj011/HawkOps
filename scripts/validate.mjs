@@ -1017,6 +1017,11 @@ requireText(
 );
 requireText(
   ".github/repository-settings.json",
+  '"sigstore/cosign-installer@*"',
+  "repository policy must allow the reviewed Sigstore Cosign installer"
+);
+requireText(
+  ".github/repository-settings.json",
   '"requiredConversationResolution": true',
   "repository policy must resolve review conversations before merge"
 );
@@ -1137,8 +1142,8 @@ requireText(
 );
 requireText(
   ".github/workflows/scorecard.yml",
-  "permission-administration: read",
-  "Scorecard must use a short-lived read-only App token for branch-protection evidence"
+  "repo_token: ${{ github.token }}",
+  "Scorecard must use the current repository read token for private-repository evidence"
 );
 requireText(
   ".github/workflows/oss-security.yml",
@@ -1240,6 +1245,21 @@ requireText(
   "gh attestation verify",
   "release evidence must verify its keyless attestations"
 );
+requireText(
+  ".github/workflows/provenance.yml",
+  "cosign sign-blob",
+  "private repositories must create portable keyless Sigstore evidence"
+);
+requireText(
+  ".github/workflows/provenance.yml",
+  "cosign verify-blob",
+  "private repositories must verify portable keyless Sigstore evidence"
+);
+requireText(
+  ".github/workflows/provenance.yml",
+  "github.event.repository.private",
+  "release evidence must support private repositories without weakening public attestations"
+);
 forbidText(
   ".github/workflows/provenance.yml",
   "HAWK_REPORT_SIGNING_KEY",
@@ -1249,6 +1269,11 @@ requireText(
   ".github/workflows/scorecard.yml",
   "ossf/scorecard-action@",
   "OpenSSF Scorecard analysis must be enabled"
+);
+requireText(
+  ".github/workflows/scorecard.yml",
+  "publish_results: ${{ !github.event.repository.private }}",
+  "private Scorecard results must remain repository-local"
 );
 requireText(
   ".github/workflows/scorecard.yml",
