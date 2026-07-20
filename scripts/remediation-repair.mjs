@@ -5,15 +5,22 @@ import path from "node:path";
 const safeExtensions = new Set([
   ".cjs",
   ".css",
+  ".cs",
   ".cts",
+  ".go",
+  ".java",
   ".js",
   ".json",
   ".jsonc",
   ".jsx",
+  ".kt",
+  ".kts",
   ".less",
   ".mjs",
   ".mts",
   ".php",
+  ".rb",
+  ".rs",
   ".scss",
   ".svelte",
   ".ts",
@@ -102,28 +109,100 @@ function addDiagnostic(diagnostics, value, workspace) {
     !Number.isInteger(column) ||
     column < 1
   ) {
-    return;
+    return null;
   }
-  diagnostics.push({
+  const diagnostic = {
     code: bounded(value.code, 80),
     column,
     file: filename,
     line,
     message: bounded(value.message, 2_000),
     source: value.source || "compiler"
-  });
+  };
+  diagnostics.push(diagnostic);
+  return diagnostic;
+}
+
+function diagnosticSource(filename, code = "") {
+  const extension = path.extname(String(filename || "")).toLowerCase();
+  if (extension === ".php") return "php";
+  if (extension === ".java") return "java";
+  if (extension === ".cs") return "csharp";
+  if (extension === ".go") return "go";
+  if (extension === ".rs") return "rust";
+  if (extension === ".rb") return "ruby";
+  if ([".kt", ".kts"].includes(extension)) return "kotlin";
+  if ([".ts", ".tsx", ".mts", ".cts"].includes(extension) || /^TS\d+$/i.test(code)) {
+    return "typescript";
+  }
+  return "compiler";
 }
 
 export function parseFailureDiagnostics(output, workspace) {
   const diagnostics = [];
   let eslintFile = null;
+  let lastDiagnostic = null;
+  let pendingCompilerMessage = null;
   for (const rawLine of String(output || "").split(/\r?\n/)) {
     const line = rawLine.replace(/\u001b\[[0-9;]*m/g, "");
+    const rustError = line.match(/^\s*error(?:\[([A-Z]\d+)\])?:\s*(.+)$/i);
+    if (rustError) {
+      pendingCompilerMessage = {
+        code: rustError[1] || "",
+        message: rustError[2],
+        source: "rust"
+      };
+      continue;
+    }
+    const rustLocation = line.match(
+      /^\s*-->\s*((?:[A-Za-z]:)?[^\r\n]+?\.rs):(\d+):(\d+)\s*$/
+    );
+    if (rustLocation && pendingCompilerMessage) {
+      lastDiagnostic = addDiagnostic(
+        diagnostics,
+        {
+          ...pendingCompilerMessage,
+          column: rustLocation[3],
+          file: rustLocation[1],
+          line: rustLocation[2]
+        },
+        workspace
+      );
+      pendingCompilerMessage = null;
+      continue;
+    }
+    const suggestion = line.match(
+      /^\s*(?:help|suggestion|note):\s*(.+(?:similar name|did you mean|perhaps you meant).*)$/i
+    );
+    if (suggestion && lastDiagnostic) {
+      lastDiagnostic.message = bounded(
+        `${lastDiagnostic.message}. ${suggestion[1]}`,
+        2_000
+      );
+      continue;
+    }
+    const kotlin = line.match(
+      /^\s*(?:e:?\s*)?((?:[A-Za-z]:)?[^\r\n]+?\.kts?):\s*\((\d+),\s*(\d+)\):\s*(.+)$/i
+    );
+    if (kotlin) {
+      lastDiagnostic = addDiagnostic(
+        diagnostics,
+        {
+          column: kotlin[3],
+          file: kotlin[1],
+          line: kotlin[2],
+          message: kotlin[4],
+          source: "kotlin"
+        },
+        workspace
+      );
+      continue;
+    }
     const typescript = line.match(
-      /^(.+?\.(?:[cm]?[jt]sx?|php|vue|svelte|jsonc?))\((\d+),(\d+)\):\s*(?:error|warning)\s*(TS\d+)?\s*:?\s*(.+)$/i
+      /^(.+?\.(?:[cm]?[jt]sx?|php|vue|svelte|jsonc?|java|cs|go|rs|rb|kts?))\((\d+),(\d+)\):\s*(?:error|warning)\s*([A-Z]{1,4}\d+)?\s*:?\s*(.+)$/i
     );
     if (typescript) {
-      addDiagnostic(
+      lastDiagnostic = addDiagnostic(
         diagnostics,
         {
           code: typescript[4],
@@ -131,17 +210,17 @@ export function parseFailureDiagnostics(output, workspace) {
           file: typescript[1],
           line: typescript[2],
           message: typescript[5],
-          source: /\.php$/i.test(typescript[1]) ? "php" : "typescript"
+          source: diagnosticSource(typescript[1], typescript[4])
         },
         workspace
       );
       continue;
     }
     const colon = line.match(
-      /^((?:[A-Za-z]:)?[^:\r\n]+?\.(?:[cm]?[jt]sx?|php|vue|svelte|jsonc?)):(\d+):(\d+)\s*(?:[-:]\s*)?(?:error|warning)?\s*(TS\d+)?\s*:?\s*(.+)$/i
+      /^((?:[A-Za-z]:)?[^:\r\n]+?\.(?:[cm]?[jt]sx?|php|vue|svelte|jsonc?|java|cs|go|rs|rb|kts?)):(\d+):(\d+)\s*(?:[-:]\s*)?(?:error|warning)?\s*([A-Z]{1,4}\d+)?\s*:?\s*(.+)$/i
     );
     if (colon) {
-      addDiagnostic(
+      lastDiagnostic = addDiagnostic(
         diagnostics,
         {
           code: colon[4],
@@ -149,11 +228,24 @@ export function parseFailureDiagnostics(output, workspace) {
           file: colon[1],
           line: colon[2],
           message: colon[5],
-          source: /\.php$/i.test(colon[1])
-            ? "php"
-            : colon[4]
-              ? "typescript"
-              : "compiler"
+          source: diagnosticSource(colon[1], colon[4])
+        },
+        workspace
+      );
+      continue;
+    }
+    const lineOnly = line.match(
+      /^((?:[A-Za-z]:)?[^:\r\n]+?\.(?:java|cs|go|rs|rb|kts?)):(\d+)(?::in `[^']+')?:\s*(?:error:?\s*)?(.+)$/i
+    );
+    if (lineOnly) {
+      lastDiagnostic = addDiagnostic(
+        diagnostics,
+        {
+          column: 1,
+          file: lineOnly[1],
+          line: lineOnly[2],
+          message: lineOnly[3],
+          source: diagnosticSource(lineOnly[1])
         },
         workspace
       );
@@ -168,7 +260,7 @@ export function parseFailureDiagnostics(output, workspace) {
       /^\s*(\d+):(\d+)\s+(error|warning)\s+(.+?)(?:\s{2,}([@A-Za-z0-9_./-]+))?\s*$/i
     );
     if (eslint && eslintFile) {
-      addDiagnostic(
+      lastDiagnostic = addDiagnostic(
         diagnostics,
         {
           code: eslint[5],
@@ -306,6 +398,37 @@ function replaceSuggestedPhpMember(line, message, filename) {
   };
 }
 
+function replaceExplicitNativeSuggestion(line, diagnostic) {
+  if (
+    !["csharp", "go", "java", "kotlin", "ruby", "rust"].includes(
+      diagnostic.source
+    )
+  ) {
+    return null;
+  }
+  const patterns = [
+    /(?:undefined|unresolved|unknown|cannot find|no)\s+(?:method|function|field|member|name|reference|symbol)?\s*(?:named\s*)?[`'"]([A-Za-z_$][\w$]*)[`'"].*?(?:did you mean|perhaps you meant)\??\s*[`'"]?([A-Za-z_$][\w$]*)/i,
+    /no\s+(?:method|function|field)\s+named\s+[`'"]([A-Za-z_$][\w$]*)[`'"].*?there is (?:a|an)\s+(?:method|function|field)\s+[`'"]([A-Za-z_$][\w$]*)[`'"]/i,
+    /undefined method\s+[`'"]([A-Za-z_$][\w$]*[!?=]?)[`'"].*?did you mean\??\s*[`'"]?([A-Za-z_$][\w$]*[!?=]?)/i,
+    /(?:symbol|method|member|reference)\s+[`'"]?([A-Za-z_$][\w$]*)[`'"]?.*?similar name\s+(?:is|:)\s*[`'"]([A-Za-z_$][\w$]*)[`'"]/i
+  ];
+  const suggestion = patterns
+    .map((pattern) => diagnostic.message.match(pattern))
+    .find(Boolean);
+  if (!suggestion) {
+    return null;
+  }
+  const [, previous, next] = suggestion;
+  const identifier = new RegExp(`\\b${escapeRegExp(previous)}\\b`, "g");
+  if ([...line.matchAll(identifier)].length !== 1) {
+    return null;
+  }
+  return {
+    line: line.replace(identifier, next),
+    strategy: `rename-${diagnostic.source}-symbol:${previous}->${next}`
+  };
+}
+
 function repairLine(line, diagnostic) {
   return (
     replaceSuggestedExport(line, diagnostic.message) ||
@@ -316,7 +439,8 @@ function repairLine(line, diagnostic) {
       line,
       diagnostic.message,
       diagnostic.file
-    )
+    ) ||
+    replaceExplicitNativeSuggestion(line, diagnostic)
   );
 }
 

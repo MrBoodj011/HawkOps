@@ -17,7 +17,8 @@
     "requiredApprovingReviewCount": 1,
     "requiredChecks": [
       "validate",
-      "Analyze JavaScript"
+      "Analyze JavaScript",
+      "security-audit"
     ],
     "requiredConversationResolution": true,
     "requiredLinearHistory": true

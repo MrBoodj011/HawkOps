@@ -53,3 +53,20 @@ test("installation audit reports missing permissions", () => {
     /Example/
   );
 });
+
+test("installation audit rejects excessive and unexpected permissions", () => {
+  const result = inspectInstallation({
+    account: { login: "Example" },
+    id: 44,
+    permissions: {
+      ...completePermissions,
+      administration: "write",
+      environments: "write"
+    },
+    repository_selection: "all",
+    suspended_at: null
+  });
+  assert.equal(result.status, "attention");
+  assert.match(result.findings.join(" "), /administration: over-privileged/);
+  assert.match(result.findings.join(" "), /environments: unexpected write/);
+});

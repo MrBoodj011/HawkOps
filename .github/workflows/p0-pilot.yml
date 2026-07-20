@@ -1,0 +1,96 @@
+name: Hawk P0 production pilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      authorization:
+        description: Type AUTHORIZED-PILOT to confirm the repository is approved for non-destructive testing
+        required: true
+        type: string
+      organization:
+        description: External organization where Hawk is installed
+        required: true
+        type: string
+      repository:
+        description: Authorized non-production repository containing a Hawk Dependency Dashboard
+        required: true
+        type: string
+      denied_repository:
+        description: Repository in the same organization that the installation must not access
+        required: true
+        type: string
+      issue:
+        description: Open Hawk Dependency Dashboard issue number
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  fault-simulation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Validate explicit pilot authorization
+        env:
+          PILOT_AUTHORIZATION: ${{ inputs.authorization }}
+        run: test "$PILOT_AUTHORIZATION" = "AUTHORIZED-PILOT"
+
+      - name: Checkout Hawk
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "20"
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run deterministic failure simulations
+        run: node scripts/production-pilot.mjs
+
+      - name: Upload pilot evidence
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: hawk-p0-pilot-${{ github.run_id }}
+          path: reports/p0-pilot/
+          if-no-files-found: error
+          retention-days: 90
+
+  live-isolation:
+    needs: fault-simulation
+    if: ${{ inputs.authorization == 'AUTHORIZED-PILOT' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    environment: hawk-pilot
+    permissions:
+      actions: write
+      contents: read
+
+    steps:
+      - name: Checkout Hawk
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Create short-lived pilot token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.HAWK_CLIENT_ID }}
+          private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
+          owner: ${{ inputs.organization }}
+          permission-administration: read
+          permission-issues: write
+          permission-metadata: read
+
+      - name: Verify external installation isolation and ChatOps
+        run: node scripts/e2e-apply.mjs
+        env:
+          HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          HAWK_E2E_DENIED_REPOSITORY: ${{ inputs.denied_repository }}
+          HAWK_E2E_ISSUE: ${{ inputs.issue }}
+          HAWK_E2E_REPOSITORY: ${{ inputs.repository }}
+          HAWK_E2E_SCENARIOS: status,doctor,apply,retry
+          HAWK_WORKFLOW_TOKEN: ${{ github.token }}

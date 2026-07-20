@@ -13,6 +13,7 @@ import {
   buildIncidentPlan,
   calculateBenchmark
 } from "./platform-controls.mjs";
+import { analyzeLanguageReachability } from "./language-reachability.mjs";
 import { verifyDsseEnvelope } from "./provenance.mjs";
 
 function option(args, name) {
@@ -81,6 +82,16 @@ export async function runCli(
     print(result, output);
     return result;
   }
+  if (command === "reachability") {
+    const input = await readJson(option(args, "--input"));
+    const result = analyzeLanguageReachability({
+      files: input.files || [],
+      packages: input.packages || [],
+      vulnerableSymbols: input.vulnerableSymbols || {}
+    });
+    print(result, output);
+    return result;
+  }
   if (command === "verify") {
     const envelope = await readJson(option(args, "--envelope"));
     const publicKey = await fs.readFile(
@@ -104,6 +115,7 @@ export async function runCli(
       "  hawk benchmark --input <results.json>",
       "  hawk incident --input <incident.json>",
       "  hawk research --input <package-metadata.json>",
+      "  hawk reachability --input <source-evidence.json>",
       "  hawk verify --envelope <dsse.json> --key <public.pem>"
     ].join("\n")
   );
@@ -115,4 +127,3 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(1);
   });
 }
-

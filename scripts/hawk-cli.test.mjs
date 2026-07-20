@@ -83,3 +83,28 @@ test("CLI builds cross-repository impact and incident plans", async () => {
   );
 });
 
+test("CLI reports language-aware reachability evidence", async () => {
+  const inputFile = await fixture("reachability.json", {
+    files: [
+      {
+        path: "src/main.ts",
+        content: [
+          'import { vulnerable } from "example-package";',
+          "function main() {",
+          "  vulnerable();",
+          "}",
+          "main();"
+        ].join("\n")
+      }
+    ],
+    packages: ["example-package"],
+    vulnerableSymbols: {
+      "example-package": ["vulnerable"]
+    }
+  });
+  const result = await runCli(["reachability", "--input", inputFile], {
+    output: sink().output
+  });
+  assert.equal(result.packages["example-package"].status, "reachable");
+  assert.ok(result.traces.length > 0);
+});

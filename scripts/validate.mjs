@@ -63,6 +63,7 @@ for (const file of [
   ".github/workflows/merge-queue.yml",
   ".github/workflows/migrate-dashboards.yml",
   ".github/workflows/npm-publish.yml",
+  ".github/workflows/p0-pilot.yml",
   ".github/workflows/provenance.yml",
   ".github/workflows/post-merge-guardian.yml",
   ".github/workflows/release.yml",
@@ -70,6 +71,7 @@ for (const file of [
   ".github/workflows/rollback.yml",
   ".github/workflows/scorecard.yml",
   ".github/workflows/secret-scan.yml",
+  ".github/workflows/security-audit.yml",
   ".github/workflows/weekly-digest.yml",
   ".github/ISSUE_TEMPLATE/bug_report.yml",
   ".github/ISSUE_TEMPLATE/config.yml",
@@ -91,12 +93,14 @@ for (const file of [
   "docs/INTELLIGENCE.md",
   "docs/MULTI_ORGANIZATION_TEST.md",
   "docs/OPERATIONS.md",
+  "docs/PRODUCTION_PILOT.md",
   "docs/PLUGIN_SDK.md",
   "docs/POLICY.md",
   "docs/PROJECT_MEMORY.md",
   "docs/REPOSITORY_DOCTOR.md",
   "docs/ROADMAP.md",
   "docs/SETUP.md",
+  "docs/THREAT_MODEL.md",
   "LICENSE",
   "README.md",
   "SECURITY.md",
@@ -145,6 +149,8 @@ for (const file of [
   "scripts/decision-engine.test.mjs",
   "scripts/post-merge-guardian.mjs",
   "scripts/post-merge-guardian.test.mjs",
+  "scripts/production-pilot.mjs",
+  "scripts/production-pilot.test.mjs",
   "scripts/poll-github.mjs",
   "scripts/poll-github.test.mjs",
   "scripts/policy-profiles.mjs",
@@ -167,6 +173,10 @@ for (const file of [
   "scripts/remediation-executor.test.mjs",
   "scripts/failure-repair.mjs",
   "scripts/failure-repair.test.mjs",
+  "scripts/fault-injection.mjs",
+  "scripts/fault-injection.test.mjs",
+  "scripts/language-reachability.mjs",
+  "scripts/language-reachability.test.mjs",
   "scripts/migration-engine.mjs",
   "scripts/migration-engine.test.mjs",
   "scripts/remediation-publish.mjs",
@@ -183,6 +193,9 @@ for (const file of [
   "scripts/runtime-policy-schema.cjs",
   "scripts/runtime-policy-schema.test.mjs",
   "scripts/runtime-policy.test.mjs",
+  "scripts/security-audit.mjs",
+  "scripts/security-audit.test.mjs",
+  "scripts/security-fuzz.test.mjs",
   "scripts/sign-report.mjs",
   "scripts/sign-report.test.mjs",
   "scripts/supply-chain.mjs",
@@ -1012,6 +1025,46 @@ requireText(
   "README.md",
   "docs/MULTI_ORGANIZATION_TEST.md",
   "the project README must link to multi-organization verification guidance"
+);
+requireText(
+  "README.md",
+  "docs/PRODUCTION_PILOT.md",
+  "the project README must link to the protected production pilot"
+);
+requireText(
+  "README.md",
+  "docs/THREAT_MODEL.md",
+  "the project README must link to the Hawk threat model"
+);
+requireText(
+  ".github/workflows/p0-pilot.yml",
+  "AUTHORIZED-PILOT",
+  "the production pilot must require an explicit authorization confirmation"
+);
+requireText(
+  ".github/workflows/p0-pilot.yml",
+  "environment: hawk-pilot",
+  "the live pilot must require its protected environment"
+);
+requireText(
+  ".github/workflows/security-audit.yml",
+  "node scripts/security-audit.mjs",
+  "the security workflow must execute the repository audit"
+);
+requireText(
+  ".github/workflows/security-audit.yml",
+  "node --test scripts/security-fuzz.test.mjs",
+  "the security workflow must fuzz untrusted parser boundaries"
+);
+requireText(
+  "scripts/language-reachability.mjs",
+  '"unknown"',
+  "language reachability must preserve an explicit unknown state"
+);
+requireText(
+  "scripts/audit-installations.mjs",
+  "over-privileged",
+  "installation audits must detect permissions above the reviewed contract"
 );
 requireText(
   ".github/workflows/npm-publish.yml",

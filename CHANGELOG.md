@@ -4,6 +4,23 @@ All notable Hawk changes are documented here.
 
 ## Unreleased
 
+### Features
+
+- Add bounded language-aware reachability traces for JavaScript, TypeScript,
+  Python, PHP, Java, C#, Go, Rust, Ruby, and Kotlin without unsafe
+  non-reachability claims.
+- Expand deterministic diagnostic-directed repair to Java, C#, Go, Rust,
+  Ruby, and Kotlin.
+- Add a protected second-organization P0 pilot and deterministic simulations
+  for API outages, expired tokens, duplicate events, rate limits, partial
+  rollouts, and rollback failures.
+
+### Security
+
+- Add a repository-native threat model, immutable-workflow and permission
+  audit, over-privileged App installation detection, and deterministic fuzzing
+  of command, path, and delivery-id parsers.
+
 ## [1.9.0](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.8.0...v1.9.0) (2026-07-20)
 
 ### Features

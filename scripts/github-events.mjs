@@ -50,6 +50,7 @@ import {
   withRetry
 } from "./reliability.mjs";
 import { isDependencyPull } from "./pull-operations.mjs";
+import { analyzeLanguageReachability } from "./language-reachability.mjs";
 
 const apiVersion = "2022-11-28";
 const defaultOrganization = "Cybrense-IT-Services";
@@ -878,9 +879,22 @@ export async function processPullRequestEvent({
   const scorecardEvidence = Object.keys(scorecard).length
     ? scorecard
     : await openSsfScorecard(repository, fetchImplementation);
+  const inferredReachabilityEvidence = analyzeLanguageReachability({
+    files: files
+      .filter((file) => file.status !== "removed" && file.patch)
+      .map((file) => ({
+        content: file.patch,
+        path: file.filename
+      })),
+    packages: [...changedPackages],
+    vulnerableSymbols: securityEvidence.vulnerableSymbols || {}
+  });
   const reachabilityEvidence = mergeReachabilityEvidence(
-    baseReachabilityEvidence,
-    headReachabilityEvidence
+    mergeReachabilityEvidence(
+      baseReachabilityEvidence,
+      headReachabilityEvidence
+    ),
+    inferredReachabilityEvidence
   );
   const analysis = assessPullRequest({
     alerts: vulnerabilityAlerts,
