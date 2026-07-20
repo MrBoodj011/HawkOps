@@ -66,4 +66,3 @@ clean verdict.
 - The npm scan is deliberately capped to protect GitHub and registry rate
   limits. Use `/hawk explain <package>` or `/hawk preview <package>` for a
   focused package assessment.
-
