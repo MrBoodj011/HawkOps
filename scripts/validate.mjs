@@ -1096,6 +1096,21 @@ requireText(
   "security fuzzing must use a recognized property-based fuzzing engine"
 );
 requireText(
+  "scripts/security-fuzz.scorecard.test.js",
+  'require("fast-check")',
+  "Scorecard must be able to detect Hawk's executable property fuzzing"
+);
+requireText(
+  ".github/workflows/security-audit.yml",
+  "scripts/security-fuzz.scorecard.test.js",
+  "the security workflow must execute the Scorecard-visible fuzz target"
+);
+requireText(
+  ".github/workflows/scorecard.yml",
+  "permission-administration: read",
+  "Scorecard must use a short-lived read-only App token for branch-protection evidence"
+);
+requireText(
   ".github/workflows/codeql.yml",
   '- "**"',
   "CodeQL must analyze pushes to every branch"
