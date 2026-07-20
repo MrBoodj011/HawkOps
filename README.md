@@ -10,6 +10,13 @@
 </p>
 
 <p align="center">
+  Created and maintained by
+  <a href="https://github.com/MrBoodj011"><strong>MrBoodj011</strong></a>,
+  a member of the <strong>CBS Team</strong> at
+  <a href="https://cybrense.com/">Cybrense IT Services</a>.
+</p>
+
+<p align="center">
   <a href="https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/validate.yml">
     <img src="https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/validate.yml/badge.svg" alt="Validation status">
   </a>
@@ -670,7 +677,11 @@ Hawk is licensed under
 [GPL-3.0-or-later](LICENSE). Renovate remains a separate upstream project
 governed by its own license and project terms.
 
-Built by [Cybrense IT Services](https://cybrense.com/) using
+Created and maintained by
+[MrBoodj011](https://github.com/MrBoodj011), a member of the **CBS Team** at
+[Cybrense IT Services](https://cybrense.com/).
+
+Hawk is built using
 [Renovate](https://github.com/renovatebot/renovate),
 [GitHub Apps](https://docs.github.com/en/apps), and
 [GitHub Actions](https://github.com/features/actions).
