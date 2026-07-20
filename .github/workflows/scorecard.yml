@@ -17,12 +17,7 @@ jobs:
     runs-on: [self-hosted, linux, x64, hawkops]
     timeout-minutes: 20
     permissions:
-      checks: read
       contents: read
-      id-token: write
-      issues: read
-      pull-requests: read
-      security-events: write
 
     steps:
       - name: Checkout
@@ -30,24 +25,50 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Analyze repository
-        uses: ossf/scorecard-action@4eaacf0543bb3f2c246792bd56e8cdeffafb205a # v2.4.3
-        with:
-          repo_token: ${{ github.token }}
-          results_file: results.sarif
-          results_format: sarif
-          publish_results: ${{ !github.event.repository.private }}
+      - name: Install verified OpenSSF Scorecard CLI
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --location \
+            --output scorecard.tar.gz \
+            https://github.com/ossf/scorecard/releases/download/v5.5.0/scorecard_5.5.0_linux_amd64.tar.gz
+          echo "83b90a05c1540ef1390db1cd5711e5fd04be9c1d8537fb84d39d02092d6a8dff  scorecard.tar.gz" \
+            | sha256sum --check --strict
+          tar --extract --gzip --file scorecard.tar.gz scorecard
+          ./scorecard version
+
+      - name: Analyze checked-out repository
+        shell: bash
+        run: |
+          ./scorecard \
+            --local=. \
+            --format=json \
+            --output=results.json \
+            --show-details
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const report = JSON.parse(fs.readFileSync("results.json", "utf8"));
+          const rows = report.checks
+            .map((check) => `| ${check.name} | ${check.score}/10 | ${check.reason} |`)
+            .join("\n");
+          fs.appendFileSync(
+            process.env.GITHUB_STEP_SUMMARY,
+            [
+              "## OpenSSF Scorecard",
+              "",
+              `**Repository-local score: ${report.score}/10**`,
+              "",
+              "| Check | Score | Evidence |",
+              "| --- | ---: | --- |",
+              rows,
+              ""
+            ].join("\n")
+          );
+          NODE
 
       - name: Upload evidence artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: hawk-openssf-scorecard
-          path: results.sarif
+          path: results.json
           if-no-files-found: error
           retention-days: 30
-
-      - name: Publish line-level security findings
-        if: ${{ !github.event.repository.private }}
-        uses: github/codeql-action/upload-sarif@7188fc363630916deb702c7fdcf4e481b751f97a # v4.37.1
-        with:
-          sarif_file: results.sarif
