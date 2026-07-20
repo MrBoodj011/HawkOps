@@ -44,9 +44,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm \
-            --volume "${GITHUB_WORKSPACE}:/src:ro" \
-            --workdir /src \
+          container="$(
+            docker create \
+              --workdir /src \
             semgrep/semgrep@sha256:2b33f46ba66cf8cc2ad59ccfa7d22951fd00c632c38f1339e84ec8e6e641a942 \
             semgrep scan \
               --config p/default \
@@ -55,43 +55,59 @@ jobs:
               --metrics=off \
               --exclude node_modules \
               --exclude reports
+          )"
+          trap 'docker rm --force "${container}" >/dev/null 2>&1 || true' EXIT
+          tar -C "${GITHUB_WORKSPACE}" -cf - . | docker cp - "${container}:/src"
+          docker start --attach "${container}"
 
       - name: OSV dependency vulnerability scan
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm \
-            --volume "${GITHUB_WORKSPACE}:/src:ro" \
-            --workdir /src \
+          container="$(
+            docker create \
+              --workdir /src \
             ghcr.io/google/osv-scanner@sha256:5116601dedc01c1c580eb92371883ec052fc4c13c3fbc109d621a63ac416d475 \
-            scan source --recursive /src
+              scan source --recursive /src
+          )"
+          trap 'docker rm --force "${container}" >/dev/null 2>&1 || true' EXIT
+          tar -C "${GITHUB_WORKSPACE}" -cf - . | docker cp - "${container}:/src"
+          docker start --attach "${container}"
 
       - name: Trivy filesystem and configuration scan
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm \
-            --mount type=volume,source=hawkops-trivy-cache,target=/root/.cache/trivy \
-            --volume "${GITHUB_WORKSPACE}:/workspace:ro" \
+          container="$(
+            docker create \
+              --mount type=volume,source=hawkops-trivy-cache,target=/root/.cache/trivy \
             aquasec/trivy@sha256:cffe3f5161a47a6823fbd23d985795b3ed72a4c806da4c4df16266c02accdd6f \
-            fs \
+              fs \
               --scanners vuln,misconfig,secret \
               --severity HIGH,CRITICAL \
               --ignore-unfixed \
               --exit-code 1 \
               --no-progress \
               /workspace
+          )"
+          trap 'docker rm --force "${container}" >/dev/null 2>&1 || true' EXIT
+          tar -C "${GITHUB_WORKSPACE}" -cf - . | docker cp - "${container}:/workspace"
+          docker start --attach "${container}"
 
       - name: Gitleaks current-tree scan
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm \
-            --volume "${GITHUB_WORKSPACE}:/src:ro" \
-            --workdir /src \
+          container="$(
+            docker create \
+              --workdir /src \
             ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
-            detect \
+              detect \
               --source /src \
               --no-git \
               --redact \
               --exit-code 1
+          )"
+          trap 'docker rm --force "${container}" >/dev/null 2>&1 || true' EXIT
+          tar -C "${GITHUB_WORKSPACE}" -cf - . | docker cp - "${container}:/src"
+          docker start --attach "${container}"
