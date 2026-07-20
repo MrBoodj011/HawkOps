@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  assertDeniedRepositoryAccess,
   assertInstallationRepositoryScope,
   buildApplyComment,
   buildPollDispatch,
@@ -83,5 +84,33 @@ test("E2E requires an unselected repository to remain inaccessible", async () =>
         async () => ({ repositories: [] })
       ),
     /Installation scope failed/
+  );
+});
+
+test("E2E verifies a denied repository exposes no privileged access", async () => {
+  await assertDeniedRepositoryAccess(
+    "token",
+    "External/denied",
+    async () => ({ status: 404 })
+  );
+  await assertDeniedRepositoryAccess(
+    "token",
+    "External/public-denied",
+    async () => ({
+      body: { permissions: { admin: false, pull: true, push: false } },
+      status: 200
+    })
+  );
+  await assert.rejects(
+    () =>
+      assertDeniedRepositoryAccess(
+        "token",
+        "External/denied",
+        async () => ({
+          body: { permissions: { push: true } },
+          status: 200
+        })
+      ),
+    /Installation isolation failed/
   );
 });

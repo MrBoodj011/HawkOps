@@ -48,6 +48,10 @@
   |
   <a href="docs/MULTI_ORGANIZATION_TEST.md"><strong>Multi-org test</strong></a>
   |
+  <a href="docs/PRODUCTION_PILOT.md"><strong>P0 pilot</strong></a>
+  |
+  <a href="docs/THREAT_MODEL.md"><strong>Threat model</strong></a>
+  |
   <a href="docs/OPERATIONS.md"><strong>Operations</strong></a>
   |
   <a href="docs/ROADMAP.md"><strong>Roadmap</strong></a>
@@ -94,7 +98,9 @@ It is designed around four rules:
 | Zero-day response | Organization SBOM scan, exploit-priority triage, repository-scoped containment, and review-gated emergency PRs |
 | Tenant boundary | Explicit organization allowlist, scoped tokens, and tenant-derived encryption |
 | Event reliability | App-authored idempotency markers, bounded retries, rate limiting, circuit breaking, and workflow failure alerts |
-| Autonomous remediation | Failed-check diagnostics, verified target or stable fallback selection, bounded source/config fixes, guarded missing-test generation, deterministic multi-ecosystem migrations, bounded failure repair, shell-free npm/Composer adapters, isolated branches, repository tests, and review-gated PRs |
+| Autonomous remediation | Failed-check diagnostics, verified target or stable fallback selection, bounded JavaScript, TypeScript, PHP, Java, C#, Go, Rust, Ruby, and Kotlin source/config fixes, guarded missing-test generation, deterministic multi-ecosystem migrations, bounded failure repair, shell-free npm/Composer adapters, isolated branches, repository tests, and review-gated PRs |
+| Production hardening | Deterministic outage, expired-token, replay, rate-limit, partial-rollout, and rollback-failure simulations plus a protected second-organization pilot |
+| Security verification | Threat model, immutable-workflow audit, deterministic parser fuzzing, and an explicit independent penetration-test gate |
 | Release evidence | SPDX, OpenVEX, SLSA provenance, and verified Ed25519 DSSE envelope |
 | Installation audit | Permission and repository-scope validation |
 | GitHub event worker | Immediate repository events with a five-minute idempotent recovery poller |
@@ -135,7 +141,7 @@ The GitHub issue and report artifacts include:
 | Repository discovery | Automatic coverage of active, non-fork organization repositories |
 | Update policy | Repository-scoped strict, balanced, or fast profiles with approval-gated majors |
 | Guarded merge queue | Low-risk updates only after canary/CI checks pass and a reviewer approves |
-| Security | OSV/Dependabot correlation, EPSS, CISA KEV, reachability, semantic compatibility, dependency abandonment/takeover/typosquatting/install-script evidence, remediation SLAs, automated zero-day containment, and explicit unknown visibility |
+| Security | OSV/Dependabot correlation, EPSS, CISA KEV, bounded language-aware reachability, semantic compatibility, dependency abandonment/takeover/typosquatting/install-script evidence, remediation SLAs, automated zero-day containment, and explicit unknown visibility |
 | Governance | Branch protection, CI, CODEOWNERS, security policy, license, contribution guide, and central policy checks |
 | Supply chain | Direct/transitive SPDX graph, SLSA provenance, signed SBOM/VEX coverage, immutable Action digests, multi-ecosystem canaries, and package research |
 | Reporting | Daily health issue, weekly digest, signed compliance bundle, HTML, Markdown, JSON, CSV, and optional Slack alerts |
@@ -144,7 +150,7 @@ The GitHub issue and report artifacts include:
 | Pull request checks | Separate App-authored code-review and dependency-intelligence checks with exact-line annotations, risk, licences, vulnerabilities, tests, rollback guidance, and signed audit evidence |
 | Repository context | Merged-PR patterns, approved reviewers, CODEOWNERS, coding conventions, and manifest-defined test commands scoped to each repository |
 | Decisions | One canonical Safe, Review required, or Blocked verdict with explicit reason codes and a matching GitHub Check conclusion |
-| Auto-fix | High-confidence TypeScript/PHP compiler suggestions, config migrations, and local ESLint fixes, limited to diagnostic files and accepted only after repository tests pass |
+| Auto-fix | High-confidence JavaScript, TypeScript, PHP, Java, C#, Go, Rust, Ruby, and Kotlin compiler suggestions, config migrations, and local ESLint fixes, limited to diagnostic files and accepted only after repository tests pass |
 | Authentication | Scoped, short-lived GitHub App installation tokens |
 | Operations | Installation audits, GitHub workflow monitoring, failure alerts, and signed end-to-end verification |
 | Cross-repository coordination | SBOM plus explicit contract graph, ordered rollout campaigns, predecessor gates, and linked GitHub pull requests |
@@ -220,8 +226,10 @@ flowchart LR
 | `chatops.yml` | Trusted issue comment | Dispatch approved operational workflows | Exact commands only |
 | `github-events.yml` | Every 5 minutes or manual | Process trusted dashboard commands and review every ready pull request | App-scoped writes only |
 | `secret-scan.yml` | Push, pull request, schedule, or manual | Scan verified committed secrets with an immutable scanner image | None |
+| `security-audit.yml` | Pull request, push, weekly, or manual | Audit workflow and App-permission policy and fuzz untrusted parser inputs | Evidence artifact only |
 | `installation-audit.yml` | Daily or manual | Audit App installations and permissions | Report and alert |
 | `e2e-apply.yml` | Manual | Verify status, doctor, apply, and retry through real GitHub dashboard comments and workflows | Test target only |
+| `p0-pilot.yml` | Manual with protected environment | Simulate production failures and verify a second-organization installation boundary | Authorized non-production test target only |
 | `release.yml` | Push to `main` | Maintain the release pull request and publish releases | Release PR or release |
 
 Concurrency controls prevent overlapping maintenance, onboarding, health, or

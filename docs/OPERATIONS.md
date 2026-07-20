@@ -86,6 +86,26 @@ coverage. Set `log_level` to `debug` only while troubleshooting.
 The workflow must finish with the same number of repositories started and
 finished, and no `ERROR` or `FATAL` log entries.
 
+## P0 production verification
+
+Run `npm run pilot` before changing App permissions, retry behavior,
+cross-repository rollout, or rollback controls. It exercises deterministic API
+outage, expired-token, duplicate-delivery, rate-limit, partial-rollout, and
+rollback-failure scenarios.
+
+For a real second-organization verification, follow
+[`PRODUCTION_PILOT.md`](PRODUCTION_PILOT.md). The live job requires the
+protected `hawk-pilot` environment and the exact `AUTHORIZED-PILOT`
+confirmation. A local simulation pass must never be reported as a completed
+external pilot.
+
+Run `npm run security-audit` and
+`node --test scripts/security-fuzz.test.mjs` before a release. The audit
+rejects mutable Actions, dangerous event interpolation, broad workflow
+permissions, credential-shaped files, and GitHub App permission drift.
+Independent penetration testing remains the release gate described in
+[`THREAT_MODEL.md`](THREAT_MODEL.md).
+
 ## ChatOps
 
 Trusted organization members and repository collaborators can comment in this

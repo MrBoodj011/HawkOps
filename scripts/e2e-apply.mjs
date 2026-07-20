@@ -108,6 +108,35 @@ export async function assertInstallationRepositoryScope(
   }
 }
 
+export async function assertDeniedRepositoryAccess(
+  token,
+  repository,
+  request = githubResponse
+) {
+  const response = await request(
+    token,
+    `/repos/${encodeRepository(repository)}`
+  );
+  if ([403, 404].includes(response.status)) {
+    return;
+  }
+  if (response.status === 200) {
+    const body =
+      typeof response.json === "function" ? await response.json() : response.body;
+    const permissions = body?.permissions || {};
+    if (
+      !permissions.admin &&
+      !permissions.maintain &&
+      !permissions.push
+    ) {
+      return;
+    }
+  }
+  throw new Error(
+    `Installation isolation failed: ${repository} exposed privileged repository access.`
+  );
+}
+
 async function waitFor(check, description, timeoutMs = 600_000) {
   const startedAt = Date.now();
   while (Date.now() - startedAt < timeoutMs) {
@@ -139,8 +168,9 @@ export async function main() {
       repository,
       deniedRepository
     );
+    await assertDeniedRepositoryAccess(token, deniedRepository);
     console.log(
-      `Installation isolation passed: ${repository} is selected and ${deniedRepository} is not.`
+      `Installation isolation passed: ${repository} is selected and ${deniedRepository} is inaccessible.`
     );
   }
 

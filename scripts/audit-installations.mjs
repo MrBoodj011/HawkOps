@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { createAppJwt } from "./github-events.mjs";
 
 const apiVersion = "2022-11-28";
-const expectedPermissions = {
+export const expectedPermissions = {
   actions: "write",
   administration: "read",
   checks: "write",
@@ -28,8 +28,23 @@ export function inspectInstallation(installation) {
   }
   for (const [permission, expected] of Object.entries(expectedPermissions)) {
     const actual = installation.permissions?.[permission] || "none";
-    if ((permissionRanks[actual] || 0) < permissionRanks[expected]) {
+    const actualRank = permissionRanks[actual] || 0;
+    const expectedRank = permissionRanks[expected] || 0;
+    if (actualRank < expectedRank) {
       findings.push(`${permission}: expected ${expected}, received ${actual}`);
+    } else if (actualRank > expectedRank) {
+      findings.push(
+        `${permission}: over-privileged; expected ${expected}, received ${actual}`
+      );
+    }
+  }
+  for (const [permission, actual] of Object.entries(
+    installation.permissions || {}
+  )) {
+    if (!(permission in expectedPermissions) && actual !== "none") {
+      findings.push(
+        `${permission}: unexpected ${actual} permission is outside the reviewed contract`
+      );
     }
   }
   return {

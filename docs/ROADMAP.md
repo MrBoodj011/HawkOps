@@ -67,13 +67,26 @@ workflow verification.
   reviewers, maintenance windows, and incident freeze.
 - Local offline CLI, restricted Plugin SDK, package security research mode,
   reproducible synthetic benchmark, and protected incident containment.
+- Bounded language-aware call traces for JavaScript, TypeScript, Python, PHP,
+  Java, C#, Go, Rust, Ruby, and Kotlin with explicit unknown evidence.
+- Diagnostic-directed native repair adapters for Java, C#, Go, Rust, Ruby, and
+  Kotlin in addition to the existing JavaScript, TypeScript, and PHP controls.
+- Deterministic production-failure simulation for outages, token expiry,
+  duplicate events, rate limits, partial rollout, and rollback failure.
+- Protected second-organization P0 pilot workflow with a denied-repository
+  isolation assertion.
+- Repository-native threat model, immutable-workflow audit, App-permission
+  drift detection, and deterministic parser fuzzing.
 
 ## Next improvements
 
 These improvements keep GitHub as the only operator interface and preserve
 Hawk's least-privileged design.
 
-- Language-native API-surface producers for additional ecosystems.
+- Compiler or AST-backed whole-program reachability for each supported
+  ecosystem.
+- Independent GitHub App penetration test and published remediation summary.
+- Recorded live second-organization pilot evidence for each production release.
 - Independently maintained public benchmark corpora with redacted production
   evidence.
 - Hardware-backed or keyless signing for attestations.

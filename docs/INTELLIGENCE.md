@@ -72,6 +72,14 @@ Hawk enriches matching findings with:
 - CISA Known Exploited Vulnerabilities membership; and
 - repository call, import, and explicit package evidence.
 
+For changed source patches, Hawk also builds a bounded call graph for
+JavaScript, TypeScript, Python, PHP, Java, C#, Go, Rust, Ruby, and Kotlin. It
+follows recognized entrypoints and function calls to vulnerable symbols from
+reviewed evidence. Imports without a symbol trace remain `likely`; missing or
+unsupported evidence remains `unknown`. The analyzer never emits
+`unreachable`, because proving non-reachability requires a language-native
+whole-program analyzer on a protected ref.
+
 ## Guarded missing-test generation
 
 When an npm dependency pull request also changes JavaScript source, Hawk
@@ -216,13 +224,18 @@ When a verified dependency target fails with source or configuration
 compatibility evidence, Hawk can keep that target instead of immediately
 downgrading it. The guarded executor then:
 
-1. parses exact TypeScript, PHP, compiler, and ESLint file/line diagnostics;
+1. parses exact JavaScript, TypeScript, PHP, Java, C#, Go, Rust, Ruby, Kotlin,
+   compiler, and ESLint file/line diagnostics;
 2. applies only explicit, high-confidence suggestions such as renamed
    properties, exports, identifiers, and JSON options;
 3. may run the repository's already-installed ESLint binary in offline fix
    mode against diagnostic files only;
 4. reruns the failed command and the remaining repository checks; and
 5. opens a new review-gated pull request only when every check passes.
+
+Native repair accepts only an explicit compiler-provided replacement with one
+exact occurrence in the referenced diagnostic file. It does not synthesize
+arbitrary application logic.
 
 Auto-fix defaults to two repair attempts, eight source/config files, 32
 deterministic edits, and 120 changed lines. Package manifests, lockfiles,

@@ -123,6 +123,100 @@ test("deterministic repair supports explicit PHP method suggestions", async () =
   );
 });
 
+const nativeRepairFixtures = [
+  {
+    expectedSource: "java",
+    expectedStrategy: "rename-java-symbol:sendAsync->send",
+    filename: "src/Client.java",
+    line: "client.sendAsync(message);",
+    output:
+      "src/Client.java:1:8: error: cannot find method 'sendAsync'. Did you mean 'send'?"
+  },
+  {
+    expectedSource: "csharp",
+    expectedStrategy: "rename-csharp-symbol:SendAsync->Send",
+    filename: "src/Client.cs",
+    line: "client.SendAsync(message);",
+    output:
+      "src/Client.cs(1,8): error CS1061: unknown method 'SendAsync'. Did you mean 'Send'?"
+  },
+  {
+    expectedSource: "go",
+    expectedStrategy: "rename-go-symbol:SendAsync->Send",
+    filename: "src/client.go",
+    line: "client.SendAsync(message)",
+    output:
+      "src/client.go:1:8: error: undefined method 'SendAsync'. Did you mean 'Send'?"
+  },
+  {
+    expectedSource: "ruby",
+    expectedStrategy: "rename-ruby-symbol:send_async->send",
+    filename: "src/client.rb",
+    line: "client.send_async(message)",
+    output:
+      "src/client.rb:1:in `run': undefined method 'send_async'. Did you mean? send"
+  },
+  {
+    expectedSource: "kotlin",
+    expectedStrategy: "rename-kotlin-symbol:sendAsync->send",
+    filename: "src/Client.kt",
+    line: "client.sendAsync(message)",
+    output:
+      "e: src/Client.kt: (1, 8): unresolved method 'sendAsync'. Did you mean 'send'?"
+  }
+];
+
+for (const fixture of nativeRepairFixtures) {
+  test(`deterministic repair supports ${fixture.expectedSource} compiler suggestions`, async () => {
+    const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "hawk-repair-"));
+    await fs.mkdir(path.join(workspace, "src"));
+    await fs.writeFile(
+      path.join(workspace, path.basename(fixture.filename)),
+      "unused"
+    );
+    await fs.writeFile(path.join(workspace, fixture.filename), fixture.line);
+    const diagnostics = parseFailureDiagnostics(fixture.output, workspace);
+    assert.equal(diagnostics[0].source, fixture.expectedSource);
+    const changes = await applyDeterministicRepairs({
+      diagnostics,
+      workspace
+    });
+    assert.equal(changes[0].strategy, fixture.expectedStrategy);
+    assert.equal(
+      await fs.readFile(path.join(workspace, fixture.filename), "utf8"),
+      fixture.line.replace(/SendAsync|sendAsync|send_async/, (value) =>
+        value === "SendAsync" ? "Send" : "send"
+      )
+    );
+  });
+}
+
+test("deterministic repair combines Rust compiler help with its source location", async () => {
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "hawk-repair-"));
+  await fs.mkdir(path.join(workspace, "src"));
+  await fs.writeFile(
+    path.join(workspace, "src", "main.rs"),
+    "client.send_async(message);"
+  );
+  const diagnostics = parseFailureDiagnostics(
+    [
+      "error[E0599]: no method named `send_async` found for struct `Client`",
+      " --> src/main.rs:1:8",
+      " help: there is a method `send` with a similar name"
+    ].join("\n"),
+    workspace
+  );
+  const changes = await applyDeterministicRepairs({
+    diagnostics,
+    workspace
+  });
+  assert.equal(changes[0].strategy, "rename-rust-symbol:send_async->send");
+  assert.equal(
+    await fs.readFile(path.join(workspace, "src", "main.rs"), "utf8"),
+    "client.send(message);"
+  );
+});
+
 test("deterministic repair refuses ambiguous and protected changes", async () => {
   const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "hawk-repair-"));
   await fs.mkdir(path.join(workspace, "src"));
