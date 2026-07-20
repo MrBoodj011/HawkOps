@@ -21,6 +21,13 @@ All notable Hawk changes are documented here.
   audit, over-privileged App installation detection, and deterministic fuzzing
   of command, path, and delivery-id parsers.
 
+## [1.11.1](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.11.0...v1.11.1) (2026-07-20)
+
+
+### Bug Fixes
+
+* harden workflows and security verification ([#74](https://github.com/Cybrense-IT-Services/Hawk/issues/74)) ([3ff4a9c](https://github.com/Cybrense-IT-Services/Hawk/commit/3ff4a9cd3138bc74fc4b65d52032d807293ae860))
+
 ## [1.11.0](https://github.com/Cybrense-IT-Services/Hawk/compare/v1.10.0...v1.11.0) (2026-07-20)
 
 
