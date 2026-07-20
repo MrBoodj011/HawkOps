@@ -25,6 +25,9 @@ test("organization impact collector ranks repositories from live SBOM evidence",
             content: Buffer.from(
               JSON.stringify({
                 apis: ["shared-api"],
+                consumes: ["identity-contract"],
+                dependsOnRepositories: ["Example/identity"],
+                provides: ["checkout-api"],
                 services: ["checkout"]
               })
             ).toString("base64")
@@ -67,6 +70,15 @@ test("organization impact collector ranks repositories from live SBOM evidence",
     "api",
     "payments",
     "checkout"
+  ]);
+  assert.deepEqual(value.inventory[0].consumes, [
+    "shared-lib",
+    "shared-api",
+    "identity-contract"
+  ]);
+  assert.deepEqual(value.inventory[0].provides, ["api", "checkout-api"]);
+  assert.deepEqual(value.inventory[0].dependsOnRepositories, [
+    "Example/identity"
   ]);
   assert.match(renderImpactReport(value), /Example\/api/);
 });

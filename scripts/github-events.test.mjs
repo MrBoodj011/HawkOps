@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import test from "node:test";
 
 import {
+  changedContractNames,
   createAppJwt,
   isTrustedApplyEvent,
   isSupportedPullRequestEvent,
@@ -81,6 +82,20 @@ test("parseGitHubCommand accepts only exact documented dashboard commands", () =
   assert.equal(parseGitHubCommand("hello"), null);
 });
 
+test("changedContractNames accepts explicit bounded API contract declarations", () => {
+  assert.deepEqual(
+    changedContractNames({
+      body: [
+        "Migration notes",
+        "Hawk-Changed-Contracts: Users-API, @example/shared-auth, invalid value"
+      ].join("\n"),
+      labels: [{ name: "hawk-contract:billing-api" }],
+      title: "feat(api): add v2"
+    }),
+    ["users-api", "@example/shared-auth", "billing-api"]
+  );
+});
+
 test("processGitHubApply explains a package from open dependency pull requests", async () => {
   const { privateKey } = crypto.generateKeyPairSync("rsa", {
     modulusLength: 2048
@@ -137,6 +152,90 @@ test("processGitHubApply explains a package from open dependency pull requests",
     call.url.endsWith("/issues/3/comments")
   );
   assert.match(JSON.parse(comment.options.body).body, /high \(80\/100\)/);
+});
+
+test("processGitHubApply runs the read-only repository doctor end to end", async () => {
+  const { privateKey } = crypto.generateKeyPairSync("rsa", {
+    modulusLength: 2048
+  });
+  const calls = [];
+  const installationPermissions = {
+    checks: "write",
+    contents: "write",
+    issues: "write",
+    pull_requests: "write",
+    vulnerability_alerts: "read"
+  };
+  const fetchImplementation = async (url, options = {}) => {
+    calls.push({ options, url });
+    let result = { id: 1 };
+    let status = 200;
+    if (url.includes("/app/installations/123/access_tokens")) {
+      result = {
+        permissions: installationPermissions,
+        token: "target-token"
+      };
+      status = 201;
+    } else if (url.endsWith("/app/installations/123")) {
+      result = { permissions: installationPermissions };
+    } else if (url.endsWith("/collaborators/maintainer/permission")) {
+      result = { permission: "maintain" };
+    } else if (url.endsWith("/repos/Cybrense-IT-Services/example")) {
+      result = {
+        default_branch: "main",
+        security_and_analysis: {
+          dependabot_security_updates: { status: "enabled" },
+          secret_scanning: { status: "enabled" }
+        }
+      };
+    } else if (url.includes("/git/trees/main?recursive=1")) {
+      result = {
+        tree: [
+          { path: "README.md", size: 100, type: "blob" },
+          { path: "LICENSE", size: 100, type: "blob" }
+        ],
+        truncated: false
+      };
+    } else if (url.includes("/branches/main/protection")) {
+      result = { required_status_checks: {} };
+    } else if (url.endsWith("/dependency-graph/sbom")) {
+      result = { sbom: { packages: [] } };
+    } else if (url.endsWith("/languages")) {
+      result = { JavaScript: 100 };
+    }
+    return {
+      ok: true,
+      status,
+      text: async () => JSON.stringify(result)
+    };
+  };
+
+  const result = await processGitHubApply({
+    appId: 4323504,
+    deliveryId: "doctor-delivery",
+    fetchImplementation,
+    payload: payload({
+      comment: {
+        author_association: "MEMBER",
+        body: "/hawk doctor",
+        user: { login: "maintainer" }
+      }
+    }),
+    privateKey
+  });
+
+  assert.deepEqual(result, {
+    status: "repository-inspected",
+    targetRepository: "Cybrense-IT-Services/example"
+  });
+  const comment = calls.find((call) =>
+    call.url.endsWith("/issues/3/comments")
+  );
+  const body = JSON.parse(comment.options.body).body;
+  assert.match(body, /Hawk doctor/);
+  assert.match(body, /Secret scanning: enabled/);
+  assert.match(body, /Findings by category/);
+  assert.match(body, /hawk-audit:/);
 });
 
 test("processGitHubApply records an auditable package snooze", async () => {
@@ -416,7 +515,7 @@ test("processGitHubApply dispatches one targeted apply and confirms it", async (
   assert.match(JSON.parse(calls[5].options.body).body, /Hawk apply requested/);
 });
 
-test("pull request events create a Hawk check and one professional comment", async () => {
+test("pull request events create separate dependency and reviewer checks", async () => {
   const { privateKey } = crypto.generateKeyPairSync("rsa", {
     modulusLength: 2048
   });
@@ -446,7 +545,13 @@ test("pull request events create a Hawk check and one professional comment", asy
       result = { token: "target-token" };
       status = 201;
     } else if (url.includes("/pulls/4/files")) {
-      result = [{ filename: "package-lock.json" }];
+      result = [
+        {
+          filename: "package-lock.json",
+          patch: "@@ -1 +1 @@\n-old\n+new",
+          status: "modified"
+        }
+      ];
     } else if (url.endsWith("/dependency-graph/sbom")) {
       result = {
         sbom: {
@@ -497,16 +602,55 @@ test("pull request events create a Hawk check and one professional comment", asy
     JSON.parse(tokenCall.options.body).permissions.pull_requests,
     "write"
   );
-  const checkCall = calls.find((call) => call.url.endsWith("/check-runs"));
-  assert.equal(JSON.parse(checkCall.options.body).conclusion, "success");
-  const commentCall = calls.find(
+  const checkCalls = calls.filter((call) => call.url.endsWith("/check-runs"));
+  assert.equal(checkCalls.length, 2);
+  const dependencyCheck = checkCalls
+    .map((call) => JSON.parse(call.options.body))
+    .find((check) => check.name === "Hawk PR Check");
+  const reviewerCheck = checkCalls
+    .map((call) => JSON.parse(call.options.body))
+    .find((check) => check.name === "Hawk PR Reviewer");
+  assert.equal(dependencyCheck.conclusion, "success");
+  assert.equal(reviewerCheck.conclusion, "success");
+  const commentCalls = calls.filter(
     (call) =>
       call.url.endsWith("/issues/4/comments") &&
       call.options.method === "POST"
   );
-  const comment = JSON.parse(commentCall.options.body).body;
-  assert.match(comment, /Hawk PR Check: Safe/);
-  assert.match(comment, /hawk-audit:/);
+  assert.equal(commentCalls.length, 2);
+  const comments = commentCalls.map(
+    (call) => JSON.parse(call.options.body).body
+  );
+  assert.match(
+    comments.find((comment) => comment.includes("hawk-pr-intelligence")),
+    /Hawk PR Check: Safe/
+  );
+  assert.match(
+    comments.find((comment) => comment.includes("hawk-pr-reviewer")),
+    /Hawk PR Reviewer: Safe/
+  );
+  assert.equal(comments.every((comment) => comment.includes("hawk-audit:")), true);
+  assert.equal(result.reviewVerdict, "Safe");
+  assert.equal(result.reviewerCommentStatus, "posted");
+});
+
+test("pull request events defer draft reviews until ready_for_review", () => {
+  assert.equal(
+    isSupportedPullRequestEvent({
+      action: "opened",
+      installation: { id: 123 },
+      pull_request: {
+        draft: true,
+        head: { sha: "draft123" },
+        number: 6
+      },
+      repository: {
+        full_name: "Cybrense-IT-Services/example",
+        owner: { login: "Cybrense-IT-Services" }
+      }
+    }),
+    false
+  );
 });
 
 test("pull request checks survive a temporarily unavailable PR comment API", async () => {
@@ -537,7 +681,13 @@ test("pull request checks survive a temporarily unavailable PR comment API", asy
       result = { token: "target-token" };
       status = 201;
     } else if (url.includes("/pulls/5/files")) {
-      result = [{ filename: "package-lock.json" }];
+      result = [
+        {
+          filename: "package-lock.json",
+          patch: "@@ -1 +1 @@\n-old\n+new",
+          status: "modified"
+        }
+      ];
     } else if (url.endsWith("/dependency-graph/sbom")) {
       result = { sbom: { packages: [] } };
     } else if (url.includes("/dependabot/alerts")) {
@@ -569,7 +719,175 @@ test("pull request checks survive a temporarily unavailable PR comment API", asy
 
   assert.equal(result.status, "pull-request-assessed");
   assert.equal(result.commentStatus, "unavailable");
+  assert.equal(result.reviewerCommentStatus, "unavailable");
   assert.equal(result.verdict, "Safe");
+  assert.equal(result.reviewVerdict, "Safe");
+});
+
+test("merged dependency pull requests dispatch guardian and ordered rollout", async () => {
+  const { privateKey } = crypto.generateKeyPairSync("rsa", {
+    modulusLength: 2048
+  });
+  const calls = [];
+  const pullPayload = {
+    action: "closed",
+    installation: { id: 123 },
+    pull_request: {
+      body: "Updates shared-auth from 1.0.0 to 2.0.0.",
+      head: {
+        ref: "renovate/shared-auth-2.x",
+        sha: "merge-source"
+      },
+      merge_commit_sha: "merge123",
+      merged_at: "2026-07-19T00:00:00Z",
+      number: 17,
+      state: "closed",
+      title: "chore(deps): update dependency shared-auth to v2",
+      user: { login: "cybrense-hawk[bot]" }
+    },
+    repository: {
+      default_branch: "main",
+      full_name: "Example/auth",
+      owner: { login: "Example" }
+    }
+  };
+  const fetchImplementation = async (url, options = {}) => {
+    calls.push({ options, url });
+    let result = {};
+    let status = 200;
+    if (url.endsWith("/repos/Cybrense-IT-Services/Hawk/installation")) {
+      result = { id: 456 };
+    } else if (url.includes("/app/installations/456/access_tokens")) {
+      result = { token: "maintainer-token" };
+      status = 201;
+    } else if (url.includes("/actions/workflows/")) {
+      status = 204;
+    }
+    return {
+      ok: status >= 200 && status < 300,
+      status,
+      text: async () => (status === 204 ? "" : JSON.stringify(result))
+    };
+  };
+
+  const result = await processPullRequestEvent({
+    allowedOrganizations: ["Example"],
+    appId: 4323504,
+    deliveryId: "delivery-pr-17",
+    fetchImplementation,
+    payload: pullPayload,
+    privateKey
+  });
+
+  assert.deepEqual(result, {
+    guardianDispatched: true,
+    pullNumber: 17,
+    rolloutDispatched: true,
+    status: "post-merge-automation-dispatched",
+    targetRepository: "Example/auth"
+  });
+  const tokenCall = calls.find((call) =>
+    call.url.includes("/app/installations/456/access_tokens")
+  );
+  assert.deepEqual(JSON.parse(tokenCall.options.body).permissions, {
+    actions: "write",
+    issues: "write",
+    metadata: "read"
+  });
+  const guardian = calls.find((call) =>
+    call.url.endsWith(
+      "/actions/workflows/post-merge-guardian.yml/dispatches"
+    )
+  );
+  assert.deepEqual(JSON.parse(guardian.options.body), {
+    inputs: {
+      pull_number: "17",
+      repository: "Example/auth",
+      repository_name: "auth",
+      repository_owner: "Example"
+    },
+    ref: "main"
+  });
+  const coordinator = calls.find((call) =>
+    call.url.endsWith("/actions/workflows/cross-repo.yml/dispatches")
+  );
+  assert.deepEqual(JSON.parse(coordinator.options.body), {
+    inputs: {
+      changed_packages: "shared-auth",
+      organization: "Example",
+      source_pull_number: "17",
+      source_repository: "Example/auth"
+    },
+    ref: "main"
+  });
+});
+
+test("merged API contracts dispatch rollout without dependency rollback monitoring", async () => {
+  const { privateKey } = crypto.generateKeyPairSync("rsa", {
+    modulusLength: 2048
+  });
+  const calls = [];
+  const fetchImplementation = async (url, options = {}) => {
+    calls.push({ options, url });
+    const tokenRequest = url.includes("/app/installations/456/access_tokens");
+    const workflowDispatch = url.includes("/actions/workflows/");
+    const value = url.endsWith("/repos/Cybrense-IT-Services/Hawk/installation")
+      ? { id: 456 }
+      : tokenRequest
+        ? { token: "maintainer-token" }
+        : {};
+    return {
+      ok: true,
+      status: workflowDispatch ? 204 : tokenRequest ? 201 : 200,
+      text: async () => (workflowDispatch ? "" : JSON.stringify(value))
+    };
+  };
+
+  const result = await processPullRequestEvent({
+    allowedOrganizations: ["Example"],
+    appId: 4323504,
+    deliveryId: "delivery-pr-18",
+    fetchImplementation,
+    payload: {
+      action: "closed",
+      installation: { id: 123 },
+      pull_request: {
+        body: "Hawk-Changed-Contracts: users-api",
+        head: { ref: "feat/users-v2", sha: "source-sha" },
+        merge_commit_sha: "merge-api",
+        merged_at: "2026-07-19T00:00:00Z",
+        number: 18,
+        state: "closed",
+        title: "feat(api): publish users v2",
+        user: { login: "developer" }
+      },
+      repository: {
+        default_branch: "main",
+        full_name: "Example/users",
+        owner: { login: "Example" }
+      }
+    },
+    privateKey
+  });
+
+  assert.deepEqual(result, {
+    guardianDispatched: false,
+    pullNumber: 18,
+    rolloutDispatched: true,
+    status: "post-merge-automation-dispatched",
+    targetRepository: "Example/users"
+  });
+  assert.equal(
+    calls.some((call) =>
+      call.url.includes("/post-merge-guardian.yml/dispatches")
+    ),
+    false
+  );
+  assert.equal(
+    calls.filter((call) => call.url.includes("/cross-repo.yml/dispatches"))
+      .length,
+    1
+  );
 });
 
 test("processGitHubApply ignores unrelated issue comments", async () => {

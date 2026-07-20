@@ -50,6 +50,7 @@ test("createRealtimeWorkflow is instant, secret-scoped, and commit-pinned", () =
   const workflow = createRealtimeWorkflow();
   assert.match(workflow, /issue_comment:/);
   assert.match(workflow, /pull_request_target:/);
+  assert.match(workflow, /- closed/);
   assert.match(
     workflow,
     /uses: actions\/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1/

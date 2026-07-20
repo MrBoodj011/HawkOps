@@ -5,6 +5,28 @@ Known Exploited Vulnerabilities, SPDX, OpenSSF Scorecard, and pull request
 metadata. Missing evidence stays `unknown`; it is never converted into a clean
 result.
 
+## Repository Doctor and package research
+
+`/hawk doctor` now produces a categorized, read-only repository assessment for
+architecture, performance, tests, CI, documentation, security, and dependency
+health. The report includes a health score, but the score is only a
+prioritization heuristic. Each actionable item carries concrete evidence and a
+recommended fix.
+
+For npm packages, Hawk correlates registry deprecation, release age, downloads,
+maintainer-set changes, provenance, archived source repositories, lifecycle
+scripts, close high-popularity package names, and named replacements. Signals
+are confidence-scored and bounded before they enter a GitHub comment.
+Unavailable registry evidence remains unavailable instead of being interpreted
+as safe.
+
+The Doctor inspects no more than five npm packages from the repository SPDX
+SBOM per run. Focused `/hawk explain <package>` and `/hawk preview <package>`
+commands expose the same package intelligence without requiring an open update
+pull request. See
+[`REPOSITORY_DOCTOR.md`](REPOSITORY_DOCTOR.md) for the complete contract and
+limitations.
+
 ## Reachability evidence
 
 A repository can generate `.github/hawk-reachability.json` on the pull request
@@ -40,7 +62,7 @@ transitive dependency alone is a heuristic, not proof of reachability.
 The protected base branch may provide every status. Pull request evidence can
 raise a finding to `possible`, `likely`, or `reachable`, but it cannot downgrade
 protected evidence to `unknown` or `unreachable`. Any pull request that changes
-a Hawk security-evidence contract is forced to `Review`.
+a Hawk security-evidence contract is forced to `Review required`.
 
 Hawk enriches matching findings with:
 
@@ -49,6 +71,61 @@ Hawk enriches matching findings with:
 - EPSS exploitation probability;
 - CISA Known Exploited Vulnerabilities membership; and
 - repository call, import, and explicit package evidence.
+
+## Guarded missing-test generation
+
+When an npm dependency pull request also changes JavaScript source, Hawk
+compares those files with the trusted base tree. A source is considered covered
+when Hawk finds a colocated `.test.*` or `.spec.*` file, a matching test under
+`test/`, `tests/`, or `__tests__/`, or a previously generated deterministic
+Hawk test.
+
+For uncovered `.js`, `.mjs`, and `.cjs` files, the remediation plan allocates an
+exact path under `hawk-tests/`. The executor then:
+
+1. parses the source without executing it;
+2. records statically detectable public exports and function/class types;
+3. writes a deterministic Node test only at the planned path;
+4. installs dependencies with lifecycle scripts disabled;
+5. runs repository checks and the generated test with token and secret
+   environment variables removed; and
+6. rejects every changed file outside the manifest, lockfile, and exact
+   generated-test allowlist.
+
+The generated test verifies that the module still loads and that its detectable
+public contract remains present after the dependency change. It does not invoke
+application functions or claim full business-logic coverage. TypeScript and
+other sources that need a repository-specific runtime are reported as
+unsupported instead of being marked as tested. The remediation pull request
+contains the generated files, skipped sources, command evidence, and rollback
+instructions for human review.
+
+## Guarded migration repair
+
+When a dependency fallback still breaks repository checks, Hawk classifies the
+failure and can apply one deterministic migration recipe. The built-in
+TypeScript adapter removes compiler options that TypeScript explicitly reports
+as retired. Repository-specific React/Next, ESLint, PHP/Composer, Python,
+Docker, GitHub Actions, and database changes come from a reviewed
+`.github/hawk-migrations.json` file on the protected base branch.
+
+The repair loop:
+
+1. records the failing command, bounded log, root-cause category, and
+   fingerprint;
+2. selects one unused recipe whose category and literal failure signal match;
+3. applies only `json-set`, `json-delete`, or `replace-exact` operations to
+   existing regular files;
+4. reruns the lockfile refresh and the complete repository check suite with
+   secrets removed from the environment;
+5. stops after three attempts, a repeated failure, an unchanged recipe, an
+   unexpected file, or the absence of a safe recipe; and
+6. pushes only a final state whose guarded local checks are green.
+
+Hawk never executes a command supplied by a recipe or by a failure log. It does
+not claim to rewrite arbitrary application logic. See
+[`MIGRATION_ENGINE.md`](MIGRATION_ENGINE.md) for the recipe contract and
+examples.
 
 ## Semantic compatibility evidence
 
@@ -101,9 +178,28 @@ API and reports unavailable evidence explicitly.
 
 ## Pull request output
 
-The App-authored Hawk check includes:
+Every ready pull request first receives the App-authored **Hawk PR Reviewer**.
+Its bounded deterministic diff review covers:
 
-- a `Safe`, `Review`, or `Blocked` verdict;
+- likely async and error-handling bugs;
+- secrets, dynamic execution, injection signals, unsafe TLS, and weak crypto;
+- removed exports, routes, source files, and destructive migrations;
+- source changes with no corresponding test change;
+- broad workflow write permissions, persisted credentials, mutable Action
+  references, and privileged execution of pull-request code; and
+- incomplete, binary, or oversized diff evidence.
+
+The reviewer publishes a separate check and idempotently updated pull-request
+comment. Exact-line annotations are limited to valid non-deleted textual
+patches and GitHub's first 50 annotations. Credential values are never copied
+into check output, comments, or signed evidence. A high-confidence critical or
+high-severity rule produces `Blocked`; lower-confidence or medium findings
+produce `Review`; no deterministic finding with complete evidence produces
+`Safe`.
+
+Dependency pull requests also receive the **Hawk PR Check**, which includes:
+
+- exactly one `Safe`, `Review required`, or `Blocked` verdict;
 - exploit and reachability risk;
 - semantic compatibility findings;
 - licence and policy violations;
@@ -113,6 +209,35 @@ The App-authored Hawk check includes:
 
 Repository policy can require reachability evidence, set a maximum risk score,
 deny packages, enforce a minimum Scorecard, and activate incident freeze mode.
+
+## Diagnostic-directed auto-fix
+
+When a verified dependency target fails with source or configuration
+compatibility evidence, Hawk can keep that target instead of immediately
+downgrading it. The guarded executor then:
+
+1. parses exact TypeScript, PHP, compiler, and ESLint file/line diagnostics;
+2. applies only explicit, high-confidence suggestions such as renamed
+   properties, exports, identifiers, and JSON options;
+3. may run the repository's already-installed ESLint binary in offline fix
+   mode against diagnostic files only;
+4. reruns the failed command and the remaining repository checks; and
+5. opens a new review-gated pull request only when every check passes.
+
+Auto-fix defaults to two repair attempts, eight source/config files, 32
+deterministic edits, and 120 changed lines. Package manifests, lockfiles,
+workflows, environment files, generated output, dependencies, symlinks, and
+paths outside the checkout are never accepted as source-repair targets.
+Dependency-resolution failures continue to use a verified lower-risk version
+instead of editing application code.
+
+Every attempt, diagnostic, strategy, changed file, command, and failure is
+recorded in the remediation evidence artifact. Ambiguous suggestions or
+unexpected diffs fail closed.
+
+Both checks are advisory evidence unless the repository explicitly makes them
+required through branch protection. Tests, CodeQL, secret scanning, repository
+reviewers, and protected-branch policy remain authoritative.
 
 ## Cross-repository impact
 
@@ -147,8 +272,43 @@ Repositories can extend the SBOM inventory with `.github/hawk-impact.json`:
 This file is optional and should be generated or reviewed like any other
 protected supply-chain evidence.
 
+## Zero-day exposure and containment
+
+The scheduled zero-day engine uses the same organization SBOM inventory and
+impact evidence, but it writes controls only for confirmed critical exposure.
+Criticality requires at least one of:
+
+- advisory severity reported as critical;
+- membership in CISA Known Exploited Vulnerabilities; or
+- EPSS exploitation probability of at least 70 percent.
+
+OSV affected ranges are evaluated against the installed SBOM version. Exact
+matches and comparable introduced/fixed ranges are confirmed evidence.
+Unsupported or missing version syntax remains `unknown` and is listed as
+possible exposure; it cannot trigger an automatic write and is never described
+as safe.
+
+For confirmed repositories, Hawk stores a signed `hawk-zero-day` marker on the
+dependency dashboard. Runtime policy converts the latest active marker into a
+repository- and package-scoped Renovate rule:
+
+- without a fix, the package is disabled;
+- with a fix, versions below the fixed floor are blocked;
+- an emergency run is constrained to the exact fixed version and repository.
+
+The marker is staged before dispatch and patched after a successful workflow
+dispatch. A failed dispatch remains pending and can be retried without
+duplicating completed remediation. Existing emergency PRs also prevent
+duplicate dispatches. Pull requests remain subject to branch protection,
+required checks, review, and the guarded merge policy.
+
 ## Trust boundary
 
 Evidence files influence a verdict but do not grant write access. Protected
 branches, reviewed evidence-generation workflows, required checks, and human
 approval remain the enforcement boundary.
+
+Repository-specific learning and the decision contract are documented in
+[Project Memory and Clear Decisions](PROJECT_MEMORY.md). Learned history can
+add tests and reviewer context, but it cannot lower security risk or bypass a
+policy block.

@@ -51,17 +51,20 @@ for (const file of [
   ".github/workflows/health.yml",
   ".github/workflows/chatops.yml",
   ".github/workflows/codeql.yml",
+  ".github/workflows/cross-repo.yml",
   ".github/workflows/e2e-apply.yml",
   ".github/workflows/failure-alerts.yml",
   ".github/workflows/github-events.yml",
   ".github/workflows/impact.yml",
   ".github/workflows/incident.yml",
+  ".github/workflows/zero-day.yml",
   ".github/workflows/validate.yml",
   ".github/workflows/installation-audit.yml",
   ".github/workflows/merge-queue.yml",
   ".github/workflows/migrate-dashboards.yml",
   ".github/workflows/npm-publish.yml",
   ".github/workflows/provenance.yml",
+  ".github/workflows/post-merge-guardian.yml",
   ".github/workflows/release.yml",
   ".github/workflows/remediate.yml",
   ".github/workflows/rollback.yml",
@@ -80,7 +83,9 @@ for (const file of [
   "config.js",
   "default.json",
   "docs/MIGRATION.md",
+  "docs/MIGRATION_ENGINE.md",
   "docs/BENCHMARK.md",
+  "docs/CROSS_REPOSITORY_COORDINATION.md",
   "docs/DISTRIBUTION.md",
   "docs/GITHUB_APP_PERMISSIONS.md",
   "docs/INTELLIGENCE.md",
@@ -88,6 +93,8 @@ for (const file of [
   "docs/OPERATIONS.md",
   "docs/PLUGIN_SDK.md",
   "docs/POLICY.md",
+  "docs/PROJECT_MEMORY.md",
+  "docs/REPOSITORY_DOCTOR.md",
   "docs/ROADMAP.md",
   "docs/SETUP.md",
   "LICENSE",
@@ -107,6 +114,8 @@ for (const file of [
   "scripts/chatops.test.mjs",
   "scripts/benchmark-report.mjs",
   "scripts/benchmark-report.test.mjs",
+  "scripts/cross-repo-coordinator.mjs",
+  "scripts/cross-repo-coordinator.test.mjs",
   "scripts/dependency-intelligence.mjs",
   "scripts/dependency-intelligence.test.mjs",
   "scripts/dependency-graph.mjs",
@@ -121,6 +130,8 @@ for (const file of [
   "scripts/impact-report.test.mjs",
   "scripts/incident-response.mjs",
   "scripts/incident-response.test.mjs",
+  "scripts/zero-day-response.mjs",
+  "scripts/zero-day-response.test.mjs",
   "scripts/migrate-dashboards.mjs",
   "scripts/migrate-dashboards.test.mjs",
   "scripts/multi-organization.test.mjs",
@@ -130,6 +141,10 @@ for (const file of [
   "scripts/onboard.test.mjs",
   "scripts/platform-controls.mjs",
   "scripts/platform-controls.test.mjs",
+  "scripts/decision-engine.mjs",
+  "scripts/decision-engine.test.mjs",
+  "scripts/post-merge-guardian.mjs",
+  "scripts/post-merge-guardian.test.mjs",
   "scripts/poll-github.mjs",
   "scripts/poll-github.test.mjs",
   "scripts/policy-profiles.mjs",
@@ -138,6 +153,10 @@ for (const file of [
   "scripts/pull-operations.test.mjs",
   "scripts/pr-intelligence.mjs",
   "scripts/pr-intelligence.test.mjs",
+  "scripts/project-memory.mjs",
+  "scripts/project-memory.test.mjs",
+  "scripts/pr-reviewer.mjs",
+  "scripts/pr-reviewer.test.mjs",
   "scripts/provenance.mjs",
   "scripts/provenance.test.mjs",
   "scripts/reliability.mjs",
@@ -146,8 +165,14 @@ for (const file of [
   "scripts/remediation-plan.test.mjs",
   "scripts/remediation-executor.mjs",
   "scripts/remediation-executor.test.mjs",
+  "scripts/failure-repair.mjs",
+  "scripts/failure-repair.test.mjs",
+  "scripts/migration-engine.mjs",
+  "scripts/migration-engine.test.mjs",
   "scripts/remediation-publish.mjs",
   "scripts/remediation-publish.test.mjs",
+  "scripts/remediation-repair.mjs",
+  "scripts/remediation-repair.test.mjs",
   "scripts/report.mjs",
   "scripts/report.test.mjs",
   "scripts/repository-settings.mjs",
@@ -633,6 +658,11 @@ requireText(
 );
 requireText(
   "scripts/register-github-app.mjs",
+  'deployments: "read"',
+  "new GitHub Apps must be able to inspect post-merge deployment state"
+);
+requireText(
+  "scripts/register-github-app.mjs",
   "default_events: []",
   "new GitHub Apps must not require external webhook deliveries"
 );
@@ -648,8 +678,113 @@ requireText(
 );
 requireText(
   "scripts/github-events.mjs",
+  "loadProjectMemory",
+  "pull request checks must load repository-scoped Project Memory"
+);
+requireText(
+  "scripts/pr-intelligence.mjs",
+  "HAWK_VERDICTS.REVIEW_REQUIRED",
+  "pull request checks must use the canonical Clear Decision contract"
+);
+requireText(
+  "scripts/project-memory.mjs",
+  "mergedPullsAnalyzed",
+  "Project Memory must report the accepted history it actually inspected"
+);
+requireText(
+  "docs/PROJECT_MEMORY.md",
+  "lower the calculated risk score",
+  "Project Memory documentation must preserve its security boundary"
+);
+requireText(
+  "scripts/github-events.mjs",
+  "buildReviewerCheck",
+  "GitHub event automation must publish the general Hawk PR Reviewer check"
+);
+requireText(
+  "scripts/pr-reviewer.mjs",
+  "Hawk PR Reviewer",
+  "every ready pull request must receive a separate code-review check"
+);
+requireText(
+  "scripts/pr-reviewer.mjs",
+  "Potential secret committed",
+  "the PR reviewer must detect and redact credential-like additions"
+);
+requireText(
+  "scripts/pr-reviewer.mjs",
+  "source-change-without-tests",
+  "the PR reviewer must report source changes without corresponding tests"
+);
+requireText(
+  "scripts/pr-reviewer.mjs",
+  "privileged-pr-code-checkout",
+  "the PR reviewer must block privileged execution of untrusted PR code"
+);
+requireText(
+  "scripts/poll-github.mjs",
+  "isReviewablePullRequest",
+  "the recovery poller must review every ready pull request"
+);
+requireText(
+  "scripts/github-events.mjs",
   "HAWK_KILL_SWITCH",
   "GitHub event automation must support the secure global kill switch"
+);
+requireText(
+  "scripts/github-events.mjs",
+  "dispatchPostMergeGuardian",
+  "merged dependency pull requests must start post-merge monitoring"
+);
+requireText(
+  "scripts/github-events.mjs",
+  "dispatchCrossRepositoryCoordinator",
+  "merged dependency pull requests must start cross-repository coordination"
+);
+requireText(
+  ".github/workflows/cross-repo.yml",
+  "node scripts/cross-repo-coordinator.mjs",
+  "cross-repository campaigns must use the tested coordinator"
+);
+requireText(
+  ".github/workflows/cross-repo.yml",
+  "actions: write",
+  "the coordinator control token must dispatch only approved Hawk workflows"
+);
+requireText(
+  ".github/workflows/cross-repo.yml",
+  "HAWK_CONTROL_TOKEN: ${{ github.token }}",
+  "cross-organization campaigns must separate control and target credentials"
+);
+requireText(
+  ".github/workflows/cross-repo.yml",
+  "permission-checks: read",
+  "the coordinator must verify merged predecessor checks"
+);
+requireText(
+  ".github/workflows/cross-repo.yml",
+  "permission-statuses: read",
+  "the coordinator must verify merged predecessor commit statuses"
+);
+requireText(
+  ".github/workflows/post-merge-guardian.yml",
+  "node scripts/post-merge-guardian.mjs",
+  "post-merge monitoring must use the tested guardian"
+);
+requireText(
+  ".github/workflows/post-merge-guardian.yml",
+  "permission-deployments: read",
+  "the guardian must inspect target deployment outcomes read-only"
+);
+requireText(
+  "scripts/post-merge-guardian.mjs",
+  "guardianMarker",
+  "post-merge rollback dispatch must be idempotent"
+);
+requireText(
+  "scripts/cross-repo-coordinator.mjs",
+  "dependency cycle",
+  "cross-repository rollout cycles must block instead of guessing"
 );
 requireText(
   ".github/workflows/remediate.yml",
@@ -677,6 +812,21 @@ requireText(
   "the command E2E must cover diagnostics and failure recovery"
 );
 requireText(
+  "scripts/repository-inspection.mjs",
+  "inspectRepository",
+  "repository doctor must use the structured repository assessment"
+);
+requireText(
+  "scripts/dependency-intelligence.mjs",
+  "assessNpmPackageIntelligence",
+  "dependency intelligence must combine registry and supply-chain evidence"
+);
+requireText(
+  "scripts/dependency-intelligence.mjs",
+  "maximumRegistryBytes",
+  "registry responses must remain bounded"
+);
+requireText(
   "scripts/remediation-executor.mjs",
   "shell: false",
   "remediation commands must not execute through a shell"
@@ -684,12 +834,47 @@ requireText(
 requireText(
   "scripts/remediation-executor.mjs",
   "Guarded remediation changed unexpected files",
-  "remediation must reject application source changes"
+  "remediation must reject source changes outside diagnostic scope"
 );
 requireText(
   "scripts/remediation-executor.mjs",
   "changes outside the requested dependency",
   "remediation must reject unrelated dependency manifest changes"
+);
+requireText(
+  "scripts/remediation-executor.mjs",
+  "runFailureRepairLoop",
+  "remediation must use the bounded failure repair loop"
+);
+requireText(
+  "scripts/migration-engine.mjs",
+  "replace-exact",
+  "migration repair must use guarded deterministic operations"
+);
+requireText(
+  "scripts/migration-engine.mjs",
+  "Unsafe migration target",
+  "migration repair must reject unsafe repository paths"
+);
+requireText(
+  "scripts/remediation-repair.mjs",
+  "parseFailureDiagnostics",
+  "remediation must parse exact compiler and linter diagnostics"
+);
+requireText(
+  "scripts/remediation-repair.mjs",
+  "Hawk auto-fix exceeded",
+  "remediation must enforce bounded source and configuration edits"
+);
+requireText(
+  "scripts/remediation-executor.mjs",
+  "maxChangedLines",
+  "remediation must enforce a changed-line budget"
+);
+requireText(
+  ".github/workflows/remediate.yml",
+  "steps.plan.outputs.selected_version",
+  "remediation pull requests must publish the version verified by the executor"
 );
 requireText(
   ".github/workflows/renovate.yml",
@@ -800,6 +985,11 @@ requireText(
 );
 requireText(
   "README.md",
+  "docs/MIGRATION_ENGINE.md",
+  "the project README must link to the guarded migration engine"
+);
+requireText(
+  "README.md",
   "docs/INTELLIGENCE.md",
   "the project README must link to security intelligence contracts"
 );
@@ -852,6 +1042,41 @@ requireText(
   ".github/workflows/incident.yml",
   "environment: production",
   "incident containment must require the protected production environment"
+);
+requireText(
+  ".github/workflows/zero-day.yml",
+  'cron: "7,22,37,52 * * * *"',
+  "zero-day response must scan organization exposure every 15 minutes"
+);
+requireText(
+  ".github/workflows/zero-day.yml",
+  "HAWK_ZERO_DAY_AUTO_CONTAIN",
+  "scheduled zero-day writes must support an organization analysis-only switch"
+);
+requireText(
+  ".github/workflows/zero-day.yml",
+  "HAWK_CONTROL_TOKEN",
+  "zero-day response must separate target and control repository tokens"
+);
+requireText(
+  ".github/workflows/zero-day.yml",
+  "vars.HAWK_KILL_SWITCH != 'true'",
+  "zero-day response must honor the global kill switch"
+);
+requireText(
+  "scripts/zero-day-response.mjs",
+  "Missing SBOM or version evidence is reported as incomplete visibility",
+  "zero-day response must not report missing evidence as safe"
+);
+requireText(
+  "scripts/zero-day-response.mjs",
+  "Emergency pull requests are review-gated and are never auto-merged",
+  "zero-day response must keep emergency remediation review-gated"
+);
+requireText(
+  "scripts/runtime-policy.mjs",
+  "resolveActiveZeroDayRecords",
+  "runtime policy must enforce active zero-day containment records"
 );
 requireText(
   "scripts/github-events.mjs",

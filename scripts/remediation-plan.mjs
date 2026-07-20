@@ -1,6 +1,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+
+import { migrationEngineContract } from "./migration-engine.mjs";
+import { planTestGeneration } from "./test-generation.mjs";
 import { validatePullOperation } from "./pull-operations.mjs";
 
 const supportedDatasources = new Set([
@@ -44,6 +47,12 @@ function compare(left, right) {
     }
   }
   return 0;
+}
+
+function isUnstableVersion(value = "") {
+  return /[-.](?:alpha|beta|rc|dev|preview|snapshot)(?:[.-]|$)/i.test(
+    String(value)
+  );
 }
 
 function encodeRepository(repository) {
@@ -181,7 +190,7 @@ export function selectFallbackVersion({ current, target, versions = [] }) {
     return null;
   }
   const stable = versions
-    .filter((value) => !/[-+](?:alpha|beta|rc|dev|preview|snapshot)/i.test(value))
+    .filter((value) => !isUnstableVersion(value))
     .map(semver)
     .filter(Boolean)
     .filter(
@@ -386,20 +395,39 @@ export async function planRemediation({
   }
   try {
     const versions = await fetchRegistryVersions(request, fetchImplementation);
+    const targetVersion = semver(request.target);
+    const targetVerified = Boolean(
+      targetVersion &&
+        versions
+          .map(semver)
+          .filter(Boolean)
+          .some((version) => compare(version, targetVersion) === 0)
+    );
     const fallbackVersion = selectFallbackVersion({
       current: request.current,
       target: request.target,
       versions
     });
     return fallbackVersion
-      ? { ...request, available: true, fallbackVersion }
+      ? {
+          ...request,
+          available: true,
+          fallbackVersion,
+          targetVerified
+        }
       : {
           ...request,
           available: false,
-          reason: "No stable lower-risk fallback exists between the current and failed versions."
+          reason: "No stable lower-risk fallback exists between the current and failed versions.",
+          targetVerified
         };
   } catch (error) {
-    return { ...request, available: false, reason: error.message };
+    return {
+      ...request,
+      available: false,
+      reason: error.message,
+      targetVerified: false
+    };
   }
 }
 
@@ -440,16 +468,11 @@ function formatCommand(command) {
 }
 
 export function buildAutonomousRemediationPlan({
+  changedFiles = [],
   failedChecks = [],
   plan,
   repositoryFiles = []
 }) {
-  if (!plan?.available) {
-    return {
-      executable: false,
-      reason: plan?.reason || "No compatible fallback version is available."
-    };
-  }
   if (failedChecks.length === 0) {
     return {
       executable: false,
@@ -469,10 +492,49 @@ export function buildAutonomousRemediationPlan({
         : `${check.name || ""}\n${check.log || check.summary || ""}`
     )
     .join("\n");
+  const failureSignals = [
+    /peer dependency|resolution|eresolve/i.test(logs)
+      ? "dependency-resolution"
+      : null,
+    /(?:migration|schema|database)/i.test(logs)
+      ? "schema-migration"
+      : null,
+    /(?:TS\d+|type(?:script)? error|signature|has no exported member|does not exist.*Did you mean)/i.test(
+      logs
+    )
+      ? "semantic-compatibility"
+      : null,
+    /(?:unknown (?:option|property)|invalid configuration|deprecated (?:option|property)).*?(?:Did you mean|use|replace)/i.test(
+      logs
+    )
+      ? "configuration-compatibility"
+      : null
+  ].filter(Boolean);
+  const targetVersion = semver(plan.target);
+  const currentVersion = semver(plan.current);
+  const sourceRepairEligible =
+    plan.targetVerified &&
+    targetVersion &&
+    currentVersion &&
+    compare(targetVersion, currentVersion) > 0 &&
+    !isUnstableVersion(plan.target) &&
+    !failureSignals.includes("dependency-resolution") &&
+    failureSignals.some((signal) =>
+      ["configuration-compatibility", "semantic-compatibility"].includes(signal)
+    );
+  if (!plan?.available && !sourceRepairEligible) {
+    return {
+      executable: false,
+      reason: plan?.reason || "No compatible fallback version is available."
+    };
+  }
+  const selectedVersion = sourceRepairEligible
+    ? plan.target
+    : plan.fallbackVersion;
   const commands = remediationCommands(
     plan.datasource,
     plan.packageName,
-    plan.fallbackVersion
+    selectedVersion
   );
   if (!commands) {
     return {
@@ -497,36 +559,70 @@ export function buildAutonomousRemediationPlan({
     }
     return true;
   });
+  const testGeneration =
+    plan.datasource === "npm"
+      ? planTestGeneration({ changedFiles, repositoryFiles })
+      : {
+          candidates: [],
+          covered: [],
+          enabled: false,
+          mode: "public-contract",
+          required: false,
+          unsupported: []
+        };
+  const dependencyFiles =
+    plan.datasource === "npm"
+      ? ["package.json", "package-lock.json", "npm-shrinkwrap.json"]
+      : ["composer.json", "composer.lock"];
   return {
     adapter: plan.datasource,
-    allowedFiles:
-      plan.datasource === "npm"
-        ? ["package.json", "package-lock.json", "npm-shrinkwrap.json"]
-        : ["composer.json", "composer.lock"],
+    allowedFiles: [
+      ...dependencyFiles,
+      ...testGeneration.candidates.map((candidate) => candidate.testFile)
+    ],
     branch: `hawk/remediate-${plan.packageName
       .replace(/[^A-Za-z0-9_.-]+/g, "-")
-      .slice(0, 80)}-${plan.fallbackVersion.replace(/[^A-Za-z0-9._-]+/g, "-")}`,
+      .slice(0, 80)}-${selectedVersion.replace(/[^A-Za-z0-9._-]+/g, "-")}`,
+    autoFix: {
+      enabled: true,
+      maxAttempts: 2,
+      maxChangedLines: 120,
+      maxEdits: 32,
+      maxFiles: 8,
+      strategies: [
+        "compiler-suggestion",
+        "config-suggestion",
+        "eslint-local-fix"
+      ]
+    },
     evidence: {
       failedCheckCount: failedChecks.length,
-      failureSignals: [
-        /peer dependency|resolution|eresolve/i.test(logs)
-          ? "dependency-resolution"
-          : null,
-        /(?:migration|schema|database)/i.test(logs)
-          ? "schema-migration"
-          : null,
-        /(?:type error|typescript|signature)/i.test(logs)
-          ? "semantic-compatibility"
-          : null
-      ].filter(Boolean)
+      failureSignals
     },
     executable: true,
     lockfileCommand: formatCommand(commands.lockfile),
     migrations,
+    migrationEngine: {
+      configuration: migrationEngineContract.configurationPath,
+      ecosystems: migrationEngineContract.ecosystems,
+      maximumAttempts: migrationEngineContract.maximumAttempts,
+      operations: migrationEngineContract.operations
+    },
+    mode: sourceRepairEligible ? "source-repair" : "version-fallback",
     packageName: plan.packageName,
     rollback: `Restore ${plan.packageName} to ${plan.current} and regenerate the lockfile.`,
-    targetVersion: plan.fallbackVersion,
-    tests: testCommands
+    targetVersion: selectedVersion,
+    testGeneration,
+    tests: [
+      ...testCommands,
+      ...(testGeneration.enabled
+        ? [
+            `node --test ${testGeneration.candidates
+              .map((candidate) => candidate.testFile)
+              .join(" ")}`
+          ]
+        : [])
+    ]
   };
 }
 
@@ -536,9 +632,11 @@ export function buildRemediationReport(plan, pullNumber) {
     "<!-- hawk-remediation-plan:v1 -->",
     "## Hawk intelligent remediation",
     "",
-    plan.available
-      ? `Hawk selected a lower-risk fallback for PR #${pullNumber}.`
-      : `Hawk could not create a safe fallback for PR #${pullNumber}.`,
+    autonomous?.mode === "source-repair"
+      ? `Hawk selected guarded source repair for PR #${pullNumber}.`
+      : plan.available
+        ? `Hawk selected a lower-risk fallback for PR #${pullNumber}.`
+        : `Hawk could not create a safe remediation for PR #${pullNumber}.`,
     "",
     ...(plan.packageName
       ? [
@@ -548,19 +646,24 @@ export function buildRemediationReport(plan, pullNumber) {
           `- Failed target: \`${plan.target}\``
         ]
       : []),
-    ...(plan.available
+    ...(autonomous?.executable
       ? [
-          `- Selected fallback: **\`${plan.fallbackVersion}\`**`,
-          "- Next step: refresh the lockfile and create a new targeted dependency PR.",
-          ...(autonomous?.executable
-            ? [
-                `- Guarded branch: \`${autonomous.branch}\``,
-                `- Required tests: ${autonomous.tests.map((test) => `\`${test}\``).join(", ") || "repository CI"}`,
-                `- Rollback: ${autonomous.rollback}`
-              ]
-            : [])
+          `- Remediation mode: **${autonomous.mode}**`,
+          `- Selected version: **\`${autonomous.targetVersion}\`**`,
+          `- Guarded branch: \`${autonomous.branch}\``,
+          `- Auto-fix limit: ${autonomous.autoFix.maxAttempts} attempts, ${autonomous.autoFix.maxFiles} files, ${autonomous.autoFix.maxChangedLines} changed lines`,
+          `- Required tests: ${autonomous.tests.map((test) => `\`${test}\``).join(", ") || "repository CI"}`,
+          `- Generated characterization tests: ${autonomous.testGeneration?.candidates?.length || 0}`,
+          `- Unsupported uncovered sources: ${autonomous.testGeneration?.unsupported?.length || 0}`,
+          `- Guarded migration repair: up to ${autonomous.migrationEngine?.maximumAttempts || 0} attempts across ${(autonomous.migrationEngine?.ecosystems || []).join(", ") || "none"}`,
+          `- Rollback: ${autonomous.rollback}`
         ]
-      : [`- Reason: ${plan.reason}`]),
+      : plan.available
+        ? [
+            `- Selected fallback: **\`${plan.fallbackVersion}\`**`,
+            `- Executor status: ${autonomous?.reason || "guarded execution was not requested"}`
+          ]
+        : [`- Reason: ${plan.reason}`]),
     "",
     "The original pull request remains available as the audit source. Hawk will not force-push untrusted fork branches."
   ].join("\n");
@@ -621,6 +724,7 @@ async function main() {
       url: pull.html_url
     },
     autonomous: buildAutonomousRemediationPlan({
+      changedFiles: evidence.changedFiles,
       failedChecks: evidence.failedChecks,
       plan: basePlan,
       repositoryFiles: evidence.repositoryFiles
@@ -643,7 +747,8 @@ async function main() {
     output("branch", plan.autonomous.branch || ""),
     output("datasource", plan.datasource || ""),
     output("fallback_version", plan.fallbackVersion || ""),
-    output("package_name", plan.packageName || "")
+    output("package_name", plan.packageName || ""),
+    output("selected_version", plan.autonomous.targetVersion || "")
   ]);
 }
 

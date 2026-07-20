@@ -5,8 +5,8 @@
 <h1 align="center">Hawk</h1>
 
 <p align="center">
-  Organization-wide dependency maintenance, governance intelligence, security
-  SLA tracking, health reporting, and trusted ChatOps.
+  GitHub-native dependency intelligence, pull-request review, autonomous
+  remediation, zero-day response, and trusted ChatOps.
 </p>
 
 <p align="center">
@@ -18,6 +18,9 @@
   </a>
   <a href="https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/health.yml">
     <img src="https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/health.yml/badge.svg" alt="Organization health status">
+  </a>
+  <a href="https://www.npmjs.com/package/cybrense-hawk">
+    <img src="https://img.shields.io/npm/v/cybrense-hawk?logo=npm&logoColor=white" alt="npm package version">
   </a>
   <img src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white" alt="Node.js 20 or newer">
   <img src="https://img.shields.io/badge/Renovate-powered-1A1F6C?logo=renovatebot&logoColor=white" alt="Powered by Renovate">
@@ -33,7 +36,13 @@
   |
   <a href="docs/MIGRATION.md"><strong>Migration</strong></a>
   |
+  <a href="docs/MIGRATION_ENGINE.md"><strong>Migration engine</strong></a>
+  |
   <a href="docs/DISTRIBUTION.md"><strong>Distribution</strong></a>
+  |
+  <a href="docs/CROSS_REPOSITORY_COORDINATION.md"><strong>Cross-repo safety</strong></a>
+  |
+  <a href="docs/PROJECT_MEMORY.md"><strong>Project memory</strong></a>
   |
   <a href="docs/GITHUB_APP_PERMISSIONS.md"><strong>Permissions</strong></a>
   |
@@ -55,8 +64,8 @@
 Hawk is a self-hosted, organization-owned GitHub App built on
 the proven [Renovate](https://github.com/renovatebot/renovate) engine. It gives
 engineering and security teams one controlled system for dependency updates,
-repository governance, security remediation visibility, onboarding, and
-operational commands.
+repository governance, code-aware pull-request review, bounded autonomous
+remediation, zero-day response, onboarding, and operational commands.
 
 It is designed around four rules:
 
@@ -79,13 +88,17 @@ It is designed around four rules:
 | Automated tests | Run by the pinned `Validate` workflow |
 | Runtime dependency audit | 0 known vulnerabilities |
 | GitHub-native commands | Apply, retry, cancel, status, explain, preview, doctor, snooze, freeze, remediate, and rollback |
-| Pull request intelligence | Dependabot + OSV, EPSS, CISA KEV, reachability, semantic breaking changes, Scorecard, licences, and Safe/Review/Blocked verdict |
+| Repository Doctor | Read-only architecture, performance, tests, CI, documentation, security, and bounded SBOM package analysis |
+| Pull request intelligence | Every PR receives bug, vulnerability, breaking-change, test, permission, secret, and unsafe-code review; dependency PRs also receive Dependabot + OSV, EPSS, CISA KEV, reachability, Scorecard, and licence analysis with an exact Safe/Review required/Blocked verdict |
+| Project Memory | Repository-scoped merged-PR history, accepted reviewers, coding conventions, and test commands, learned live from GitHub |
+| Zero-day response | Organization SBOM scan, exploit-priority triage, repository-scoped containment, and review-gated emergency PRs |
 | Tenant boundary | Explicit organization allowlist, scoped tokens, and tenant-derived encryption |
 | Event reliability | App-authored idempotency markers, bounded retries, rate limiting, circuit breaking, and workflow failure alerts |
-| Autonomous remediation | Failed-check evidence, stable fallback selection, shell-free npm/Composer adapters, isolated branches, repository tests, and review-gated PRs |
+| Autonomous remediation | Failed-check diagnostics, verified target or stable fallback selection, bounded source/config fixes, guarded missing-test generation, deterministic multi-ecosystem migrations, bounded failure repair, shell-free npm/Composer adapters, isolated branches, repository tests, and review-gated PRs |
 | Release evidence | SPDX, OpenVEX, SLSA provenance, and verified Ed25519 DSSE envelope |
 | Installation audit | Permission and repository-scope validation |
 | GitHub event worker | Immediate repository events with a five-minute idempotent recovery poller |
+| Cross-repository safety | Provider-first rollout stages, linked pull requests, dependency-cycle blocking, and post-merge regression guarding |
 | Report exports | HTML, Markdown, JSON, and CSV |
 | Operator interface | GitHub issues, Actions, checks, and pull requests |
 
@@ -118,18 +131,24 @@ The GitHub issue and report artifacts include:
 | Area | What Hawk provides |
 | --- | --- |
 | Dependency maintenance | npm, Composer/PHP, Docker, GitHub Actions, Python, Maven, NuGet, lockfiles, and every ecosystem supported by Renovate |
+| Migration repair | Trusted recipes for React/Next/TypeScript, ESLint, PHP/Composer, Python, Docker, GitHub Actions, and database schemas with exact file and operation allowlists |
 | Repository discovery | Automatic coverage of active, non-fork organization repositories |
 | Update policy | Repository-scoped strict, balanced, or fast profiles with approval-gated majors |
 | Guarded merge queue | Low-risk updates only after canary/CI checks pass and a reviewer approves |
-| Security | OSV/Dependabot correlation, EPSS, CISA KEV, reachability, semantic compatibility, remediation SLAs, and explicit unknown visibility |
+| Security | OSV/Dependabot correlation, EPSS, CISA KEV, reachability, semantic compatibility, dependency abandonment/takeover/typosquatting/install-script evidence, remediation SLAs, automated zero-day containment, and explicit unknown visibility |
 | Governance | Branch protection, CI, CODEOWNERS, security policy, license, contribution guide, and central policy checks |
 | Supply chain | Direct/transitive SPDX graph, SLSA provenance, signed SBOM/VEX coverage, immutable Action digests, multi-ecosystem canaries, and package research |
 | Reporting | Daily health issue, weekly digest, signed compliance bundle, HTML, Markdown, JSON, CSV, and optional Slack alerts |
 | Onboarding | Bot-authored pull requests that connect repositories to policy, a secret-free canary, and commit-pinned real-time events |
-| ChatOps | Permission-checked apply, retry, cancel, status, explain, preview, doctor, snooze, freeze, remediation, and guarded rollback |
-| Pull request checks | Professional App-authored summary with risk, licences, vulnerabilities, tests, rollback plan, and signed audit evidence |
+| ChatOps | Permission-checked apply, retry, cancel, status, explain, preview, full repository doctor, snooze, freeze, remediation, and guarded rollback |
+| Pull request checks | Separate App-authored code-review and dependency-intelligence checks with exact-line annotations, risk, licences, vulnerabilities, tests, rollback guidance, and signed audit evidence |
+| Repository context | Merged-PR patterns, approved reviewers, CODEOWNERS, coding conventions, and manifest-defined test commands scoped to each repository |
+| Decisions | One canonical Safe, Review required, or Blocked verdict with explicit reason codes and a matching GitHub Check conclusion |
+| Auto-fix | High-confidence TypeScript/PHP compiler suggestions, config migrations, and local ESLint fixes, limited to diagnostic files and accepted only after repository tests pass |
 | Authentication | Scoped, short-lived GitHub App installation tokens |
 | Operations | Installation audits, GitHub workflow monitoring, failure alerts, and signed end-to-end verification |
+| Cross-repository coordination | SBOM plus explicit contract graph, ordered rollout campaigns, predecessor gates, and linked GitHub pull requests |
+| Post-merge protection | Same-SHA check, status, and deployment monitoring with idempotent, review-gated rollback pull requests |
 | Releases | Automated version, changelog, tag, and release pull requests |
 | Extensibility | Offline CLI and capability-declared analyzer Plugin SDK for reviewed code |
 
@@ -190,13 +209,16 @@ flowchart LR
 | `health.yml` | Daily 06:17 UTC or manual | Refresh organization health and governance intelligence | Central report issue only |
 | `weekly-digest.yml` | Monday 07:47 UTC or manual | Publish the weekly digest and signed compliance bundle | Weekly report issue only |
 | `impact.yml` | Manual | Rank cross-repository dependency blast radius from SBOMs | Artifact only |
+| `cross-repo.yml` | Merge event, schedule, or manual | Reconcile provider-first update campaigns and dispatch only the first incomplete stage | Linked update PRs; never auto-merges |
 | `incident.yml` | Manual with protected environment | Freeze affected packages and close trusted risky PRs | Explicit production approval |
+| `zero-day.yml` | Every 15 minutes or manual | Detect critical advisories across organization SBOMs, contain confirmed exposure, and dispatch exact-version emergency remediation | Scoped dashboard controls and review-gated PR workflows |
 | `provenance.yml` | Release or manual | Produce SPDX, OpenVEX, SLSA, and DSSE evidence | Artifact only |
 | `merge-queue.yml` | Every 15 minutes or manual | Merge approved, green, low-risk updates | Guarded squash merge only |
-| `remediate.yml` | Trusted ChatOps dispatch | Collect failed-check evidence, select a stable fallback, run a guarded npm/Composer adapter, and open a reviewed PR; other ecosystems use targeted Renovate fallback | Never auto-merges |
+| `remediate.yml` | Trusted ChatOps dispatch | Collect failed-check evidence, select a stable fallback, run guarded npm/Composer changes plus deterministic multi-ecosystem migration repair, rerun repository checks, and open a reviewed PR | Never auto-merges |
 | `rollback.yml` | Trusted ChatOps dispatch | Open a reviewed revert PR for a merged dependency update | Never auto-merges |
+| `post-merge-guardian.yml` | Trusted dependency merge | Monitor the exact merge commit and dispatch one guarded rollback on regression | Rollback PR only; never auto-merges |
 | `chatops.yml` | Trusted issue comment | Dispatch approved operational workflows | Exact commands only |
-| `github-events.yml` | Every 5 minutes or manual | Process trusted dashboard commands and dependency pull requests | App-scoped writes only |
+| `github-events.yml` | Every 5 minutes or manual | Process trusted dashboard commands and review every ready pull request | App-scoped writes only |
 | `secret-scan.yml` | Push, pull request, schedule, or manual | Scan verified committed secrets with an immutable scanner image | None |
 | `installation-audit.yml` | Daily or manual | Audit App installations and permissions | Report and alert |
 | `e2e-apply.yml` | Manual | Verify status, doctor, apply, and retry through real GitHub dashboard comments and workflows | Test target only |
@@ -222,6 +244,16 @@ cd Hawk
 npm ci
 npm run check
 ```
+
+For local CLI access from the published package:
+
+```bash
+npm install --global cybrense-hawk
+hawk --help
+```
+
+The CLI supports local inspection and operator commands. Organization-wide
+automation still requires the GitHub App installation described below.
 
 ### 2. Register the GitHub App
 
@@ -301,9 +333,9 @@ procedure are documented in
 | Members | Read | Trusted organization-member authorization |
 
 The App does not require webhook subscriptions. The central
-**Hawk GitHub events** workflow reads trusted issue comments and dependency
-pull requests through the GitHub API, then powers dashboard commands and the
-App-authored **Hawk PR Check**.
+**Hawk GitHub events** workflow reads trusted issue comments and pull requests
+through the GitHub API, then powers dashboard commands, the App-authored
+**Hawk PR Reviewer**, and the dependency-focused **Hawk PR Check**.
 
 ## ChatOps
 
@@ -319,13 +351,13 @@ maintainer from an issue comment in this repository.
 | `/hawk retry` | Re-runs approved updates after a failed targeted run |
 | `/hawk cancel` | Cancels queued or running targeted maintenance |
 | `/hawk status` on a repository dashboard | Lists that repository's active update state |
-| `/hawk explain <package>` | Explains available PR evidence, breaking-change signals, and risk score |
-| `/hawk preview <package>` | Shows a read-only package, graph, reputation, and existing-PR preview without creating a branch |
-| `/hawk doctor` | Audits installation permissions, workflows, branch protection, security settings, and detected ecosystems |
+| `/hawk explain <package>` | Explains PR evidence, breaking changes, abandonment, maintainer history, typosquatting, install scripts, reputation, replacement, and risk |
+| `/hawk preview <package>` | Shows a read-only package, graph, registry intelligence, and existing-PR preview without creating a branch |
+| `/hawk doctor` | Scores architecture, performance, tests, CI, documentation, security, permissions, and a bounded SBOM dependency sample |
 | `/hawk snooze <package> <days>` | Pauses one package for 1 to 90 days with an auditable expiry |
 | `/hawk unsnooze <package>` | Removes the package pause for the next run |
 | `/hawk freeze` / `/hawk unfreeze` | Stops or resumes new dependency branches for that repository |
-| `/hawk remediate <PR>` on a repository dashboard | Uses failed checks to select and test a lower-risk npm/Composer fallback in an isolated branch, then opens a review-gated PR; unsupported adapters stay on targeted Renovate |
+| `/hawk remediate <PR>` on a repository dashboard | Diagnoses failed checks in an isolated branch, keeps a verified target for bounded source/config repair when evidence supports it or selects a lower-risk npm/Composer fallback, generates guarded public-contract tests, applies deterministic migration repair, reruns repository checks, and opens a review-gated PR only after verification |
 | `/hawk rollback <PR>` on a repository dashboard | Opens a guarded rollback PR for a merged Hawk update |
 | `/hawk rollback-last` | Finds the latest merged trusted dependency PR and opens the guarded rollback flow |
 | `/hawk help` | Lists the accepted commands |
@@ -334,6 +366,10 @@ The parser accepts only the documented command grammar. It verifies the exact
 repository and the comment author's GitHub association before dispatching a
 workflow. Workflow dispatch and App-authored replies use separate scoped
 tokens.
+
+The Repository Doctor contract, evidence sources, false-positive controls, and
+limits are documented in
+[`docs/REPOSITORY_DOCTOR.md`](docs/REPOSITORY_DOCTOR.md).
 
 Repository commands are handled by the scheduled GitHub event workflow. They
 work only on an official open Hawk dependency dashboard, require repository
@@ -366,6 +402,14 @@ See [docs/POLICY.md](docs/POLICY.md) for the schema and profile matrix.
 
 ## Security intelligence
 
+Every ready pull request receives a separate **Hawk PR Reviewer** check. It
+reviews the bounded GitHub diff for likely bugs, vulnerable or unsafe code,
+breaking public-surface changes, missing test changes, excessive workflow
+permissions, and credential-like values. Findings are attached to exact added
+lines when GitHub provides a valid textual patch. Secret values are redacted,
+an incomplete or binary diff can never be reported as `Safe`, and only
+high-confidence critical or high-severity findings block the check.
+
 The Hawk PR Check correlates Dependabot alerts with OSV, EPSS, CISA KEV,
 repository reachability traces, semantic API-surface diffs, SPDX policy, and
 OpenSSF Scorecard. Missing evidence remains `unknown`; a missing feed is never
@@ -379,6 +423,20 @@ The exact schemas, confidence rules, and trust boundaries are documented in
 Use the **Cross-repository impact** workflow before a shared-package migration,
 and the protected **Hawk incident containment** workflow for an active
 dependency incident. Neither path auto-merges changes.
+
+The **Hawk zero-day response** workflow runs every 15 minutes. It queries OSV
+for dependencies present in organization SBOMs, enriches CVEs with EPSS and
+CISA KEV evidence, and separates confirmed exposure from incomplete evidence.
+For a confirmed critical exposure, Hawk closes only trusted obsolete
+dependency PRs, records a signed package-scoped containment decision, blocks
+vulnerable versions, and dispatches an exact fixed-version emergency
+maintenance run when OSV publishes a fix. Emergency PRs still require the
+repository's checks and human review; Hawk never auto-merges them.
+
+Set the organization Actions variable `HAWK_ZERO_DAY_AUTO_CONTAIN=false` to
+keep scheduled runs in analysis-only mode. `HAWK_KILL_SWITCH=true` stops the
+workflow entirely. Manual runs default to `dry-run`, and every run retains its
+JSON and Markdown evidence in GitHub Actions for 90 days.
 
 ## Local CLI and Plugin SDK
 

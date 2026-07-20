@@ -1,0 +1,74 @@
+name: Hawk Post-Merge Guardian
+
+on:
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: Target repository (owner/name)
+        required: true
+        type: string
+      repository_name:
+        description: Target repository name
+        required: true
+        type: string
+      repository_owner:
+        description: Target repository owner
+        required: true
+        type: string
+      pull_number:
+        description: Merged trusted dependency pull request
+        required: true
+        type: string
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: hawk-post-merge-${{ inputs.repository }}-${{ inputs.pull_number }}
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    if: ${{ vars.HAWK_KILL_SWITCH != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Hawk
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "20"
+
+      - name: Create repository-scoped App token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.HAWK_CLIENT_ID }}
+          private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
+          owner: ${{ inputs.repository_owner }}
+          repositories: ${{ inputs.repository_name }}
+          permission-checks: read
+          permission-contents: read
+          permission-deployments: read
+          permission-issues: write
+          permission-metadata: read
+          permission-pull-requests: read
+          permission-statuses: read
+
+      - name: Monitor merge checks and deployments
+        run: node scripts/post-merge-guardian.mjs
+        env:
+          HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          HAWK_CONTROL_REF: ${{ github.event.repository.default_branch }}
+          HAWK_CONTROL_TOKEN: ${{ github.token }}
+          HAWK_GUARDIAN_ATTEMPTS: "30"
+          HAWK_GUARDIAN_STABLE_POLLS: "3"
+          HAWK_GUARDIAN_WAIT_MS: "30000"
+          HAWK_MAINTAINER_REPOSITORY: ${{ github.repository }}
+          HAWK_PULL_NUMBER: ${{ inputs.pull_number }}
+          HAWK_REPOSITORY: ${{ inputs.repository }}

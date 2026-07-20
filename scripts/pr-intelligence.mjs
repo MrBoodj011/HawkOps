@@ -14,6 +14,8 @@ import {
   enrichVulnerabilityFindings,
   normalizeScorecard
 } from "./advanced-intelligence.mjs";
+import { decide, HAWK_VERDICTS } from "./decision-engine.mjs";
+import { summarizeProjectMemory } from "./project-memory.mjs";
 
 export const prCommentMarker = "<!-- hawk-pr-intelligence:v1 -->";
 
@@ -72,6 +74,27 @@ function clamp(value) {
   return Math.max(0, Math.min(100, Math.round(value)));
 }
 
+function mergeMemoryTests(testPlan, projectMemory = {}) {
+  const memoryTests = (projectMemory.testCommands || []).map((test) => ({
+    ecosystem: "repository",
+    test
+  }));
+  const seen = new Set();
+  const tests = [...testPlan.tests, ...memoryTests].filter((entry) => {
+    const key = `${entry.ecosystem}:${entry.test}`;
+    if (seen.has(key)) {
+      return false;
+    }
+    seen.add(key);
+    return true;
+  });
+  return {
+    ...testPlan,
+    supported: testPlan.supported || memoryTests.length > 0,
+    tests
+  };
+}
+
 export function assessPullRequest({
   alerts = [],
   epss = {},
@@ -79,6 +102,7 @@ export function assessPullRequest({
   knownExploited = [],
   licensePolicy = { denied: [], unknown: "warn" },
   pull = {},
+  projectMemory = {},
   reachabilityEvidence = {},
   sbom = {},
   scorecard = null,
@@ -89,7 +113,7 @@ export function assessPullRequest({
   const type = updateType(text);
   const packages = changedPackageNames(pull);
   const graph = summarizeSpdxGraph(sbom);
-  const tests = buildTestPlan(files);
+  const tests = mergeMemoryTests(buildTestPlan(files), projectMemory);
   const license = evaluateLicensePolicy(sbom.packages || [], licensePolicy);
   const vulnerabilities = enrichVulnerabilityFindings({
     alerts: relevantAlerts(alerts, packages),
@@ -196,15 +220,19 @@ export function assessPullRequest({
     riskScore > maximumRiskScore ||
     scorecardBlocked ||
     (reachabilityMissing && riskScore >= 70);
-  const verdict =
-    license.blocked.length || riskScore >= 90 || policyBlocked
-      ? "Blocked"
-      : riskScore >= 55 ||
-          breaking ||
-          license.violations.length ||
-          reachabilityMissing
-        ? "Review"
-        : "Safe";
+  const decision = decide({
+    blockedReasons: [
+      ...(license.blocked.length ? ["licence-policy"] : []),
+      ...(policyBlocked ? ["repository-policy"] : [])
+    ],
+    reviewReasons: [
+      ...(breaking ? ["breaking-change"] : []),
+      ...(license.violations.length ? ["licence-review"] : []),
+      ...(reachabilityMissing ? ["reachability-evidence-missing"] : []),
+      ...(evidenceChanges.length ? ["security-evidence-changed"] : [])
+    ],
+    riskScore
+  });
   const level =
     riskScore >= 90
       ? "critical"
@@ -291,11 +319,13 @@ export function assessPullRequest({
   return {
     annotations,
     breaking,
+    decision,
     ecosystems: tests.ecosystems,
     findings,
     graph,
     license,
     packages,
+    projectMemory,
     policy: {
       blockedPackages,
       maximumRiskScore,
@@ -309,7 +339,7 @@ export function assessPullRequest({
     semantic,
     tests,
     updateType: type,
-    verdict,
+    verdict: decision.verdict,
     vulnerabilities
   };
 }
@@ -319,10 +349,10 @@ function analysisScorecardAvailable(scorecard) {
 }
 
 function verdictIcon(verdict) {
-  return verdict === "Safe"
+  return verdict === HAWK_VERDICTS.SAFE
     ? "[SAFE]"
-    : verdict === "Review"
-      ? "[REVIEW]"
+    : verdict === HAWK_VERDICTS.REVIEW_REQUIRED
+      ? "[REVIEW REQUIRED]"
       : "[BLOCKED]";
 }
 
@@ -334,7 +364,7 @@ export function escapeMarkdownText(value = "") {
   return String(value)
     .replace(/[\r\n]+/g, " ")
     .replace(/\\/g, "\\\\")
-    .replace(/([\[\]_*<>])/g, "\\$1");
+    .replace(/([`|[\]_*<>])/g, "\\$1");
 }
 
 function inlineCode(value = "") {
@@ -371,12 +401,15 @@ export function renderPullRequestComment({
     (finding) =>
       `${inlineCode(finding.category)} ${inlineCode(finding.name)} - ${escapeMarkdownText(finding.change)}`
   );
+  const memory = summarizeProjectMemory(analysis.projectMemory);
   const reviewers =
-    analysis.verdict === "Safe"
-      ? "Repository owners"
-      : analysis.verdict === "Review"
-        ? "Repository owners and dependency maintainers"
-        : "Security reviewer and repository administrator";
+    analysis.verdict === HAWK_VERDICTS.BLOCKED
+      ? "Security reviewer and repository administrator"
+      : memory.reviewers;
+  const decisionReasons = [
+    ...(analysis.decision.blockedReasons || []),
+    ...(analysis.decision.reviewReasons || [])
+  ];
 
   return [
     prCommentMarker,
@@ -395,6 +428,8 @@ export function renderPullRequestComment({
     `| Semantic compatibility | ${analysis.semantic.breaking.length ? `${analysis.semantic.breaking.length} breaking signal(s)` : "No breaking surface change detected"} |`,
     `| OpenSSF Scorecard | ${analysis.scorecard.score === null ? "Evidence unavailable" : `${analysis.scorecard.score}/10 (${analysis.scorecard.status})`} |`,
     `| Policy gate | max risk ${analysis.policy.maximumRiskScore}/100; ${analysis.policy.blockedPackages.length ? `${analysis.policy.blockedPackages.length} blocked package(s)` : "package allowlist passed"} |`,
+    `| Clear decision | **${analysis.verdict}**${decisionReasons.length ? ` - ${decisionReasons.map(inlineCode).join(", ")}` : " - all available gates passed"} |`,
+    `| Project memory | ${memory.history}; **${memory.confidence} confidence** |`,
     "",
     "<details><summary><strong>Required tests</strong></summary>",
     "",
@@ -412,6 +447,18 @@ export function renderPullRequestComment({
     "",
     "</details>",
     "",
+    "<details><summary><strong>Repository-specific memory</strong></summary>",
+    "",
+    `**Accepted conventions:** ${escapeMarkdownText(memory.conventions)}`,
+    "",
+    `**Learned test commands:** ${escapeMarkdownText(memory.tests)}`,
+    "",
+    `**Historical reviewers:** ${escapeMarkdownText(memory.reviewers)}`,
+    "",
+    `**Recent accepted changes:** ${escapeMarkdownText(memory.accepted)}`,
+    "",
+    "</details>",
+    "",
     `**Required reviewers:** ${reviewers}`,
     "",
     "**Rollback plan:** revert this pull request or run `/hawk rollback <PR number>` from the Hawk Dependency Dashboard after merge.",
@@ -425,14 +472,8 @@ export function renderPullRequestComment({
 }
 
 export function buildCheckRun(analysis) {
-  const conclusion =
-    analysis.verdict === "Blocked"
-      ? "failure"
-      : analysis.verdict === "Review"
-        ? "neutral"
-        : "success";
   return {
-    conclusion,
+    conclusion: analysis.decision.conclusion,
     name: "Hawk PR Check",
     output: {
       annotations: analysis.annotations || [],
@@ -444,7 +485,9 @@ export function buildCheckRun(analysis) {
         `Relevant vulnerabilities: ${analysis.vulnerabilities.length}`,
         `Semantic breaking signals: ${analysis.semantic.breaking.length}`,
         `OpenSSF Scorecard: ${analysis.scorecard.score === null ? "unavailable" : `${analysis.scorecard.score}/10`}`,
-        `Dependency graph: ${analysis.graph.direct.length} direct / ${analysis.graph.transitive.length} transitive`
+        `Dependency graph: ${analysis.graph.direct.length} direct / ${analysis.graph.transitive.length} transitive`,
+        `Project memory: ${analysis.projectMemory.mergedPullsAnalyzed || 0} merged PR(s), ${analysis.projectMemory.confidence || "low"} confidence`,
+        `Decision reasons: ${[...(analysis.decision.blockedReasons || []), ...(analysis.decision.reviewReasons || [])].join(", ") || "all available gates passed"}`
       ].join("\n"),
       title: `${analysis.verdict}: dependency risk ${analysis.riskScore}/100`
     },

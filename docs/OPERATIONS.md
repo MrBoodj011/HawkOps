@@ -62,6 +62,12 @@ repository's default branch, GitHub can list Hawk in that
 repository's contributor graph. The workflow never pushes directly to a
 default branch and never replaces existing Renovate configuration.
 
+Hawk rebuilds Project Memory from each target repository when it assesses a
+dependency pull request. No memory refresh job or external datastore is
+required. The PR Check must always display exactly one `Safe`,
+`Review required`, or `Blocked` verdict; investigate any check that does not
+follow this contract.
+
 ## Manual runs
 
 Open the **Hawk** workflow in this repository and select
@@ -103,10 +109,12 @@ Repository dependency dashboards also accept:
 - `/hawk cancel` to cancel queued or running targeted maintenance; and
 - `/hawk status` to list current dependency pull requests for that repository.
 - `/hawk explain <package>` to summarize matching pull requests, risk score,
-  and breaking-change indicators;
+  breaking changes, package ownership, lifecycle scripts, reputation, and
+  replacement evidence;
 - `/hawk preview <package>` to inspect the package and dependency graph without
   creating a branch or pull request;
-- `/hawk doctor` to audit the App installation and repository configuration;
+- `/hawk doctor` to score repository architecture, performance, tests, CI,
+  documentation, security controls, and a bounded dependency sample;
 - `/hawk snooze <package> <days>` to pause one package for 1 to 90 days; and
 - `/hawk unsnooze <package>` to make it eligible on the next run.
 - `/hawk freeze` and `/hawk unfreeze` to stop or resume new dependency branches
@@ -129,6 +137,11 @@ branches and pull requests instead of creating duplicate updates.
 Snooze records are App-authored audit comments. Before every run Hawk converts
 active, unexpired records into repository-scoped Renovate rules. Expired or
 unsnoozed records are ignored automatically.
+
+The doctor is read-only. It scans at most five npm packages identified in the
+repository SPDX SBOM and reports registry evidence with confidence instead of
+changing a dependency. Full evidence rules and limits are in
+[`REPOSITORY_DOCTOR.md`](REPOSITORY_DOCTOR.md).
 
 Repository policy lives in `.github/hawk-policy.json`. See
 [`POLICY.md`](POLICY.md). Invalid policies are reported as high-risk and are
@@ -210,6 +223,20 @@ maintenance, event processing, or report generation.
 - GitHub Actions are pinned to immutable commit digests.
 - Pull request volume is capped per hour and per repository.
 
+## Autonomous source repair
+
+Run `/hawk remediate <PR>` on an open Hawk dependency pull request with failed
+checks. Hawk first validates the pull owner, repository, target version, and
+failure evidence. Semantic or configuration diagnostics use the bounded
+source-repair loop; dependency-resolution failures use the stable fallback
+path.
+
+The source-repair loop never force-pushes the original pull request. It works
+on an isolated `hawk/remediate-*` branch, blocks install lifecycle scripts,
+uses no shell execution, and opens a separate pull request requiring normal
+checks and human review. A failed or oversized repair is reported on the
+source pull request and is not pushed.
+
 ## Private key rotation
 
 1. Generate a new private key in the GitHub App settings.
@@ -288,8 +315,51 @@ high-blast-radius migration. It downloads visible organization SBOMs, ranks
 affected repositories, services, and images, and keeps inaccessible SBOMs in
 an explicit error list.
 
+Merged Hawk or Renovate pull requests automatically start **Hawk
+cross-repository coordinator**. The coordinator builds a provider-to-consumer
+graph from SBOMs and `.github/hawk-impact.json`, opens one GitHub campaign
+issue, and dispatches only the first incomplete rollout stage. A downstream
+stage remains blocked until all predecessor pull requests are merged. Cycles
+block the campaign instead of producing an unsafe guessed order. Configuration
+and recovery procedures are documented in
+[`CROSS_REPOSITORY_COORDINATION.md`](CROSS_REPOSITORY_COORDINATION.md).
+
 The **OpenSSF Scorecard** workflow publishes SARIF findings to GitHub code
 scanning and retains the source result as an artifact.
+
+## Zero-day response
+
+**Hawk zero-day response** runs every 15 minutes and can also be dispatched
+manually with a CVE, GHSA, or OSV identifier. An empty advisory input scans the
+PURLs present in every visible organization SBOM against OSV.
+
+The response sequence is:
+
+1. inventory active, non-fork repositories through the dependency graph SBOM;
+2. enrich matching advisories with EPSS and CISA KEV evidence;
+3. classify each repository as confirmed affected, possible, or not matched;
+4. identify affected services and images from `.github/hawk-impact.json`;
+5. close only trusted obsolete Hawk or Renovate pull requests;
+6. record a signed, repository-scoped zero-day marker on the dependency
+   dashboard;
+7. freeze the package when no fixed version exists, or block vulnerable
+   versions and dispatch exact fixed-version remediation when a fix exists;
+8. retain `response.json` and `response.md` as 90-day GitHub Actions evidence.
+
+Missing SBOMs, missing versions, unsupported version syntax, and inaccessible
+repositories are incomplete visibility. Hawk never reports them as unaffected.
+Dispatch failures produce `containment-partial`; the marker remains retryable
+on the next run. Existing markers and emergency PRs make processing idempotent.
+
+Scheduled runs contain confirmed critical exposure by default. Set the
+organization Actions variable `HAWK_ZERO_DAY_AUTO_CONTAIN=false` to make the
+schedule analysis-only. Manual runs default to `dry-run`. Set
+`HAWK_KILL_SWITCH=true` to stop all zero-day writes during an operator freeze.
+
+Target-repository access and Hawk-control access use separate short-lived App
+tokens. This keeps external organization installations isolated while allowing
+the central Hawk repository to dispatch the reviewed maintenance workflow.
+Emergency remediation never auto-merges.
 
 ## Incident containment
 
@@ -352,14 +422,33 @@ maintain, or admin access.
 Use `/hawk remediate <PR>` when a trusted dependency update has failed checks.
 Hawk collects check-run annotations and commit statuses, chooses a lower-risk
 stable version, and can execute npm or Composer lockfile regeneration with
-install scripts disabled. Only dependency manifests and lockfiles may change.
-The resulting branch must pass guarded local checks before Hawk opens a new
-review-gated pull request. Other ecosystems remain on the targeted Renovate
-fallback until a reviewed executor adapter exists.
+install scripts disabled. Exact generated-test and migration paths may also
+change when they were approved by Hawk's deterministic plan or a reviewed
+`.github/hawk-migrations.json` file on the protected base branch.
+
+If a guarded command fails, Hawk classifies its bounded output and can apply a
+matching React/Next/TypeScript, ESLint, PHP/Composer, Python, Docker, GitHub
+Actions, or database recipe. It then reruns the lockfile refresh and the
+complete repository check suite. The loop stops after three attempts, repeated
+evidence, no safe recipe, no progress, or any unexpected file mutation. Failed
+intermediate states are not pushed. Only a locally green final state opens a
+review-gated pull request, and target repository CI still has to pass.
+
+Recipe configuration and operation limits are documented in
+[`MIGRATION_ENGINE.md`](MIGRATION_ENGINE.md). Ecosystems without a matching
+reviewed recipe remain on the targeted Renovate fallback.
 
 Use `/hawk rollback <PR>` only after a merged dependency update causes a
 regression. Rollback always opens a new pull request and never bypasses
 repository checks or human review.
+
+The **Hawk Post-Merge Guardian** starts automatically for merged trusted
+dependency pull requests. It monitors check runs, commit statuses, and
+deployments tied to the exact merge SHA. Three stable successful polls mark
+the merge healthy. A confirmed failure dispatches one guarded rollback and
+records the evidence on the original pull request. Missing evidence, pending
+signals, and superseded deployments never count as a successful or failed
+deployment.
 
 ## Releases
 

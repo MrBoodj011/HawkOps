@@ -96,7 +96,7 @@ jobs:
           git switch -c "$branch"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
 
-      - name: Execute guarded remediation and repository tests
+      - name: Execute guarded remediation, migration repair loop, and repository tests
         if: ${{ steps.plan.outputs.autonomous_executable == 'true' }}
         id: execute
         continue-on-error: true
@@ -105,7 +105,7 @@ jobs:
           HAWK_PLAN_PATH: ${{ github.workspace }}/.reports/remediation-plan.json
           HAWK_TARGET_WORKSPACE: ${{ github.workspace }}/target
 
-      - name: Commit and push verified dependency files
+      - name: Commit and push the verified dependency, source, migration, and test state
         if: >-
           ${{ steps.plan.outputs.autonomous_executable == 'true' &&
               steps.execute.outcome == 'success' }}
@@ -123,7 +123,7 @@ jobs:
             echo "The guarded remediation produced no dependency change." >&2
             exit 1
           }
-          git commit -m "fix(deps): apply Hawk lower-risk remediation"
+          git commit -m "fix(deps): apply Hawk verified remediation"
           auth="$(printf 'x-access-token:%s' "$HAWK_APP_TOKEN" | base64 -w0)"
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
             push --set-upstream origin HEAD
@@ -141,7 +141,7 @@ jobs:
           HAWK_PACKAGE: ${{ steps.plan.outputs.package_name }}
           HAWK_REPOSITORY: ${{ inputs.repository }}
           HAWK_SOURCE_PULL: ${{ inputs.pull_number }}
-          HAWK_VERSION: ${{ steps.plan.outputs.fallback_version }}
+          HAWK_VERSION: ${{ steps.plan.outputs.selected_version }}
 
       - name: Publish guarded execution failure
         if: >-

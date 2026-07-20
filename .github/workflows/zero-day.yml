@@ -1,0 +1,93 @@
+name: Hawk zero-day response
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      advisory:
+        description: Optional CVE, GHSA, or OSV identifier; empty scans all installed dependencies
+        required: false
+        type: string
+      organization:
+        description: GitHub organization owning the Hawk installation
+        required: true
+        default: Cybrense-IT-Services
+        type: string
+      mode:
+        description: Analyze only or contain confirmed critical exposure
+        required: true
+        default: dry-run
+        type: choice
+        options:
+          - dry-run
+          - contain
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hawk-zero-day-${{ inputs.organization || 'Cybrense-IT-Services' }}
+  cancel-in-progress: false
+
+jobs:
+  respond:
+    if: ${{ vars.HAWK_KILL_SWITCH != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout Hawk
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "20"
+
+      - name: Create short-lived zero-day response token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.HAWK_CLIENT_ID }}
+          private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
+          owner: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          permission-actions: write
+          permission-contents: read
+          permission-issues: write
+          permission-metadata: read
+          permission-pull-requests: write
+          permission-vulnerability-alerts: read
+
+      - name: Create short-lived Hawk control token
+        id: control-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.HAWK_CLIENT_ID }}
+          private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
+          owner: Cybrense-IT-Services
+          repositories: Hawk
+          permission-actions: write
+          permission-metadata: read
+
+      - name: Scan and contain critical advisories
+        env:
+          HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          HAWK_CONTROL_REPOSITORY: Cybrense-IT-Services/Hawk
+          HAWK_CONTROL_TOKEN: ${{ steps.control-token.outputs.token }}
+          HAWK_ORGANIZATION: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          HAWK_PRIVATE_KEY: ${{ secrets.HAWK_PRIVATE_KEY }}
+          HAWK_ZERO_DAY_ADVISORY: ${{ inputs.advisory || '' }}
+          HAWK_ZERO_DAY_MODE: ${{ github.event_name == 'schedule' && (vars.HAWK_ZERO_DAY_AUTO_CONTAIN == 'false' && 'dry-run' || 'contain') || inputs.mode || 'dry-run' }}
+        run: node scripts/zero-day-response.mjs
+
+      - name: Upload zero-day evidence
+        if: ${{ always() && hashFiles('reports/zero-day/response.json') != '' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: hawk-zero-day-${{ github.run_id }}
+          path: reports/zero-day/
+          if-no-files-found: error
+          retention-days: 90

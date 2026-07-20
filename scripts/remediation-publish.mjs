@@ -39,7 +39,7 @@ export function buildRemediationPull({
   return {
     base,
     body: [
-      `Autonomous lower-risk remediation for #${sourcePull}.`,
+      `Autonomous verified remediation for #${sourcePull}.`,
       "",
       body,
       "",
@@ -94,7 +94,7 @@ export async function publishRemediation({
         body: [
           "## Hawk autonomous remediation ready",
           "",
-          `Hawk created [#${pull.number} ${pull.title}](${pull.html_url}) after regenerating the lockfile and passing the guarded local checks.`,
+          `Hawk created [#${pull.number} ${pull.title}](${pull.html_url}) after applying its bounded remediation, regenerating the lockfile, and passing the guarded repository checks.`,
           "",
           "The original failed update remains unchanged as audit evidence."
         ].join("\n")

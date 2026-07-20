@@ -1,7 +1,7 @@
 {
   "name": "cybrense-hawk",
   "version": "1.8.0",
-  "description": "Hawk: security-conscious dependency maintenance and governance automation for Cybrense repositories.",
+  "description": "GitHub-native dependency intelligence, pull-request review, autonomous remediation, and zero-day response.",
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/Cybrense-IT-Services/Hawk#readme",
   "repository": {
@@ -12,18 +12,26 @@
     "url": "https://github.com/Cybrense-IT-Services/Hawk/issues"
   },
   "keywords": [
+    "autofix",
+    "code-review",
     "dependencies",
+    "dependency-management",
+    "devsecops",
     "github-action",
     "github-app",
     "governance",
     "renovate",
+    "sbom",
     "security",
-    "supply-chain"
+    "supply-chain",
+    "zero-day"
   ],
   "files": [
     "action.yml",
+    "assets/readme/",
     "config.js",
     "default.json",
+    "docs/",
     "policy-profiles.json",
     "scripts/",
     "!scripts/*.test.mjs",
@@ -39,6 +47,7 @@
     "alert": "node scripts/alert.mjs",
     "audit-installations": "node scripts/audit-installations.mjs",
     "check": "node scripts/validate.mjs && node --test scripts/*.test.mjs",
+    "coordinate": "node scripts/cross-repo-coordinator.mjs",
     "dry-run": "node scripts/dry-run.mjs",
     "e2e-apply": "node scripts/e2e-apply.mjs",
     "github-events": "node scripts/github-events.mjs",
@@ -52,8 +61,10 @@
     "sign-report": "node scripts/sign-report.mjs",
     "verify-report": "node scripts/verify-report.mjs",
     "verify-audit": "node scripts/verify-audit.mjs",
+    "zero-day": "node scripts/zero-day-response.mjs",
     "repository-settings": "node scripts/repository-settings.mjs",
     "poll-github": "node scripts/poll-github.mjs",
+    "post-merge-guardian": "node scripts/post-merge-guardian.mjs",
     "remediation-executor": "node scripts/remediation-executor.mjs",
     "prepublishOnly": "npm run check"
   },

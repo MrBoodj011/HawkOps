@@ -8,6 +8,7 @@ import {
   encodeFreezeMarker,
   encodeSnoozeMarker,
   fetchNpmPackageReputation,
+  npmPackagesFromSbom,
   parseDashboardCommand,
   resolveActiveSnoozes
 } from "./dependency-intelligence.mjs";
@@ -23,6 +24,13 @@ import {
   prCommentMarker,
   renderPullRequestComment
 } from "./pr-intelligence.mjs";
+import { loadProjectMemory } from "./project-memory.mjs";
+import {
+  buildReviewerCheck,
+  renderReviewerComment,
+  reviewerCommentMarker,
+  reviewPullRequest
+} from "./pr-reviewer.mjs";
 import {
   buildDoctorReport,
   buildPreviewReport
@@ -41,10 +49,12 @@ import {
   TokenBucket,
   withRetry
 } from "./reliability.mjs";
+import { isDependencyPull } from "./pull-operations.mjs";
 
 const apiVersion = "2022-11-28";
 const defaultOrganization = "Cybrense-IT-Services";
 const defaultMaintainerRepository = "Cybrense-IT-Services/Hawk";
+const contractNamePattern = /^[A-Za-z0-9_.:@/-]{1,214}$/;
 const hawkBotLogin = "cybrense-hawk[bot]";
 const trustedAssociations = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 const trustedDashboardProfiles = [
@@ -63,8 +73,37 @@ const pullRequestActions = new Set([
   "ready_for_review",
   "reopened",
   "synchronize",
-  "unlabeled"
+  "unlabeled",
+  "closed"
 ]);
+
+export function changedContractNames(pull = {}) {
+  const names = new Set(changedPackageNames(pull));
+  const body = String(pull.body || "");
+  for (const match of body.matchAll(
+    /^Hawk-Changed-Contracts:\s*(.+)$/gim
+  )) {
+    for (const value of match[1].split(",")) {
+      const normalized = value.trim().toLowerCase();
+      if (contractNamePattern.test(normalized)) {
+        names.add(normalized);
+      }
+    }
+  }
+  for (const label of pull.labels || []) {
+    const name = String(
+      typeof label === "string" ? label : label?.name || ""
+    );
+    if (!name.toLowerCase().startsWith("hawk-contract:")) {
+      continue;
+    }
+    const normalized = name.slice("hawk-contract:".length).trim().toLowerCase();
+    if (contractNamePattern.test(normalized)) {
+      names.add(normalized);
+    }
+  }
+  return [...names].slice(0, 25);
+}
 
 function encodeJson(value) {
   return Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -335,10 +374,69 @@ async function createMaintainerClient({
   const token = await createScopedInstallationToken({
     appClient,
     installationId: installation.id,
-    permissions: { issues: "write", metadata: "read" },
+    permissions: {
+      actions: "write",
+      issues: "write",
+      metadata: "read"
+    },
     repositories: [maintainerRepository.split("/")[1]]
   });
   return new GitHubClient(token.token, fetchImplementation);
+}
+
+async function dispatchPostMergeGuardian(
+  client,
+  maintainerRepository,
+  payload
+) {
+  const repository = payload.repository.full_name;
+  await client.request(
+    `/repos/${encodeRepository(
+      maintainerRepository
+    )}/actions/workflows/post-merge-guardian.yml/dispatches`,
+    {
+      body: JSON.stringify({
+        inputs: {
+          pull_number: String(payload.pull_request.number),
+          repository,
+          repository_name: repository.split("/")[1],
+          repository_owner: payload.repository.owner.login
+        },
+        ref: "main"
+      }),
+      method: "POST"
+    }
+  );
+}
+
+async function dispatchCrossRepositoryCoordinator(
+  client,
+  maintainerRepository,
+  payload,
+  contracts = changedContractNames(payload.pull_request)
+) {
+  if (!contracts.length) {
+    return false;
+  }
+  const repository = payload.repository.full_name;
+  await client.request(
+    `/repos/${encodeRepository(
+      maintainerRepository
+    )}/actions/workflows/cross-repo.yml/dispatches`,
+    {
+      body: JSON.stringify({
+        inputs: {
+          changed_packages: contracts.join(","),
+          organization: payload.repository.owner.login,
+          source_pull_number: String(payload.pull_request.number),
+          source_repository: repository
+        },
+        ref: "main"
+      }),
+      method: "POST"
+    }
+  );
+  return true;
 }
 
 function canManage(permission) {
@@ -508,7 +606,8 @@ async function upsertPullRequestComment(
   client,
   repository,
   pullNumber,
-  body
+  body,
+  marker = prCommentMarker
 ) {
   const comments = await client.paginate(
     `/repos/${encodeRepository(repository)}/issues/${encodeURIComponent(pullNumber)}/comments`
@@ -516,7 +615,7 @@ async function upsertPullRequestComment(
   const existing = comments.find(
     (comment) =>
       comment.user?.login === "cybrense-hawk[bot]" &&
-      String(comment.body || "").includes(prCommentMarker)
+      String(comment.body || "").includes(marker)
   );
   if (existing) {
     return client.request(
@@ -639,7 +738,8 @@ export function isSupportedPullRequestEvent(
     payload.repository?.full_name?.startsWith(`${owner}/`) &&
     Number.isInteger(payload.installation?.id) &&
     Number.isInteger(payload.pull_request?.number) &&
-    Boolean(payload.pull_request?.head?.sha)
+    Boolean(payload.pull_request?.head?.sha) &&
+    payload.pull_request?.draft !== true
   );
 }
 
@@ -648,6 +748,7 @@ export async function processPullRequestEvent({
   appId,
   deliveryId,
   fetchImplementation = fetch,
+  maintainerRepository = defaultMaintainerRepository,
   payload,
   privateKey
 }) {
@@ -660,6 +761,41 @@ export async function processPullRequestEvent({
     createAppJwt(appId, privateKey),
     fetchImplementation
   );
+  if (payload.action === "closed") {
+    if (!pull.merged_at) {
+      return { status: "ignored" };
+    }
+    const dependencyPull = isDependencyPull(pull);
+    const contracts = changedContractNames(pull);
+    if (!dependencyPull && !contracts.length) {
+      return { status: "ignored" };
+    }
+    const maintainerClient = await createMaintainerClient({
+      appClient,
+      fetchImplementation,
+      maintainerRepository
+    });
+    if (dependencyPull) {
+      await dispatchPostMergeGuardian(
+        maintainerClient,
+        maintainerRepository,
+        payload
+      );
+    }
+    const rolloutDispatched = await dispatchCrossRepositoryCoordinator(
+      maintainerClient,
+      maintainerRepository,
+      payload,
+      contracts
+    );
+    return {
+      guardianDispatched: dependencyPull,
+      pullNumber: pull.number,
+      status: "post-merge-automation-dispatched",
+      targetRepository: repository,
+      rolloutDispatched
+    };
+  }
   const client = await createPullRequestClient({
     appClient,
     fetchImplementation,
@@ -679,7 +815,8 @@ export async function processPullRequestEvent({
     scorecard,
     semanticBefore,
     semanticAfter,
-    securityEvidence
+    securityEvidence,
+    projectMemory
   ] = await Promise.all([
     client.paginate(`/repos/${encoded}/pulls/${pull.number}/files`),
     repositorySbom(client, repository),
@@ -715,7 +852,12 @@ export async function processPullRequestEvent({
       repository,
       ".github/hawk-security-evidence.json",
       headRef
-    )
+    ),
+    loadProjectMemory({
+      client,
+      defaultBranch: baseRef,
+      repository
+    })
   ]);
   const changedPackages = new Set(changedPackageNames(pull));
   const changedSbomPackages = (sbom.packages || []).filter((entry) =>
@@ -750,6 +892,7 @@ export async function processPullRequestEvent({
     ],
     licensePolicy: profileLicensePolicy(policy.profile),
     pull,
+    projectMemory,
     reachabilityEvidence,
     sbom,
     scorecard: scorecardEvidence,
@@ -767,21 +910,59 @@ export async function processPullRequestEvent({
     evidence: {
       files: files.map((file) => file.filename),
       pullHead: pull.head.sha,
+      projectMemoryConfidence: projectMemory.confidence,
+      projectMemoryHistory: projectMemory.mergedPullsAnalyzed,
       riskScore: analysis.riskScore
     },
     privateKey,
     target: `${repository}#${pull.number}`
   });
-  const check = buildCheckRun(analysis);
-  await client.request(`/repos/${encoded}/check-runs`, {
-    body: JSON.stringify({
-      ...check,
-      details_url: `${pull.html_url || `https://github.com/${repository}/pull/${pull.number}`}#issuecomment-new`,
-      external_id: `hawk:${deliveryId || pull.head.sha}`,
-      head_sha: pull.head.sha
-    }),
-    method: "POST"
+  const review = reviewPullRequest({ files, pull });
+  const reviewerSignedMarker = auditMarker({
+    action: "pr-review",
+    actor: "cybrense-hawk[bot]",
+    decision: review.verdict,
+    deliveryId,
+    evidence: {
+      files: files.map((file) => file.filename),
+      findings: review.findings.map((finding) => ({
+        line: finding.line,
+        path: finding.path,
+        ruleId: finding.ruleId,
+        severity: finding.severity
+      })),
+      pullHead: pull.head.sha,
+      riskScore: review.riskScore
+    },
+    privateKey,
+    target: `${repository}#${pull.number}`
   });
+  const check = buildCheckRun(analysis);
+  const reviewerCheck = buildReviewerCheck(review, files);
+  const detailsUrl = `${
+    pull.html_url ||
+    `https://github.com/${repository}/pull/${pull.number}`
+  }#issuecomment-new`;
+  await Promise.all([
+    client.request(`/repos/${encoded}/check-runs`, {
+      body: JSON.stringify({
+        ...check,
+        details_url: detailsUrl,
+        external_id: `hawk:${deliveryId || pull.head.sha}`,
+        head_sha: pull.head.sha
+      }),
+      method: "POST"
+    }),
+    client.request(`/repos/${encoded}/check-runs`, {
+      body: JSON.stringify({
+        ...reviewerCheck,
+        details_url: detailsUrl,
+        external_id: `hawk-review:${deliveryId || pull.head.sha}`,
+        head_sha: pull.head.sha
+      }),
+      method: "POST"
+    })
+  ]);
   let commentStatus = "posted";
   try {
     await upsertPullRequestComment(
@@ -800,9 +981,31 @@ export async function processPullRequestEvent({
     }
     commentStatus = "unavailable";
   }
+  let reviewerCommentStatus = "posted";
+  try {
+    await upsertPullRequestComment(
+      client,
+      repository,
+      pull.number,
+      renderReviewerComment({
+        auditMarker: reviewerSignedMarker,
+        pull,
+        review
+      }),
+      reviewerCommentMarker
+    );
+  } catch (error) {
+    if (![403, 404, 422].includes(error.status)) {
+      throw error;
+    }
+    reviewerCommentStatus = "unavailable";
+  }
   return {
     commentStatus,
     pullNumber: pull.number,
+    reviewRiskScore: review.riskScore,
+    reviewerCommentStatus,
+    reviewVerdict: review.verdict,
     riskScore: analysis.riskScore,
     status: "pull-request-assessed",
     targetRepository: repository,
@@ -813,7 +1016,7 @@ export async function processPullRequestEvent({
 async function doctorMessage(client, repository, installationPermissions) {
   const encoded = encodeRepository(repository);
   const metadata = await client.request(`/repos/${encoded}`);
-  const [tree, protection] = await Promise.all([
+  const [tree, protection, sbom, languages] = await Promise.all([
     safeRequest(
       client,
       `/repos/${encoded}/git/trees/${encodeURIComponent(metadata.default_branch)}?recursive=1`,
@@ -823,11 +1026,23 @@ async function doctorMessage(client, repository, installationPermissions) {
       client,
       `/repos/${encoded}/branches/${encodeURIComponent(metadata.default_branch)}/protection`,
       null
-    )
+    ),
+    repositorySbom(client, repository),
+    safeRequest(client, `/repos/${encoded}/languages`, {})
   ]);
   const files = (tree.tree || [])
     .filter((entry) => entry.type === "blob")
     .map((entry) => entry.path);
+  const dependencyAssessments = (
+    await Promise.allSettled(
+      npmPackagesFromSbom(sbom, 5).map(async (packageName) => ({
+        ...(await fetchNpmPackageReputation(packageName, client.fetch)),
+        packageName
+      }))
+    )
+  )
+    .filter((result) => result.status === "fulfilled")
+    .map((result) => result.value);
   const workflows = [];
   if (files.includes(".github/workflows/hawk-canary.yml")) {
     workflows.push({ name: "Hawk dependency canary" });
@@ -839,19 +1054,35 @@ async function doctorMessage(client, repository, installationPermissions) {
   ) {
     workflows.push({ name: "CodeQL" });
   }
+  const dependabotStatus =
+    metadata.security_and_analysis?.dependabot_security_updates?.status;
+  const secretScanningStatus =
+    metadata.security_and_analysis?.secret_scanning?.status;
   return buildDoctorReport({
     branchProtection: protection,
+    dependencyAssessments,
     files,
+    languages,
+    metadata,
     permissions: installationPermissions || client.grantedPermissions || {},
     repository,
     security: {
       dependabot:
-        metadata.security_and_analysis?.dependabot_security_updates?.status !==
-        "disabled",
+        dependabotStatus === "enabled"
+          ? true
+          : dependabotStatus === "disabled"
+            ? false
+            : undefined,
       secretScanning:
-        metadata.security_and_analysis?.secret_scanning?.status !== "disabled"
+        secretScanningStatus === "enabled"
+          ? true
+          : secretScanningStatus === "disabled"
+            ? false
+            : undefined
     },
     automationActive: true,
+    treeTruncated: tree.truncated === true,
+    treeEntries: tree.tree || [],
     workflows
   });
 }
@@ -1250,6 +1481,7 @@ export async function processGitHubActionsEvent({
       appId,
       deliveryId,
       fetchImplementation,
+      maintainerRepository,
       payload: eventPayload,
       privateKey
     });

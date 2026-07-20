@@ -131,6 +131,10 @@ test("planRemediation obtains registry versions and explains the fallback", asyn
 
 test("autonomous remediation turns failure evidence into a guarded plan", () => {
   const value = buildAutonomousRemediationPlan({
+    changedFiles: [
+      { filename: "package.json", status: "modified" },
+      { filename: "src/client.js", status: "modified" }
+    ],
     failedChecks: [
       "ERESOLVE peer dependency conflict",
       "Database migration validation failed"
@@ -142,7 +146,7 @@ test("autonomous remediation turns failure evidence into a guarded plan", () => 
       fallbackVersion: "18.3.2",
       packageName: "react"
     },
-    repositoryFiles: ["package.json", "package-lock.json"]
+    repositoryFiles: ["package.json", "package-lock.json", "src/client.js"]
   });
   assert.equal(value.executable, true);
   assert.match(value.lockfileCommand, /--ignore-scripts/);
@@ -151,6 +155,22 @@ test("autonomous remediation turns failure evidence into a guarded plan", () => 
     "schema-migration"
   ]);
   assert.match(value.rollback, /18\.3\.0/);
+  assert.equal(value.testGeneration.candidates.length, 1);
+  assert.equal(
+    value.allowedFiles.includes(value.testGeneration.candidates[0].testFile),
+    true
+  );
+  assert.equal(value.migrationEngine.maximumAttempts, 3);
+  assert.equal(
+    value.migrationEngine.ecosystems.includes("database-schema"),
+    true
+  );
+  assert.deepEqual(value.migrationEngine.operations.sort(), [
+    "json-delete",
+    "json-set",
+    "replace-exact"
+  ]);
+  assert.match(value.tests.at(-1), /node --test hawk-tests/);
 });
 
 test("autonomous remediation refuses execution without failed-check evidence", () => {
@@ -166,6 +186,71 @@ test("autonomous remediation refuses execution without failed-check evidence", (
   });
   assert.equal(value.executable, false);
   assert.match(value.reason, /No failed check/);
+});
+
+test("autonomous remediation keeps a verified target for source repair", () => {
+  const value = buildAutonomousRemediationPlan({
+    failedChecks: [
+      "src/client.ts(4,12): error TS2551: Property 'sendAsync' does not exist. Did you mean 'send'?"
+    ],
+    plan: {
+      available: false,
+      current: "1.0.0",
+      datasource: "npm",
+      packageName: "client-sdk",
+      reason: "No lower fallback.",
+      target: "2.0.0",
+      targetVerified: true
+    },
+    repositoryFiles: ["package.json", "package-lock.json"]
+  });
+  assert.equal(value.executable, true);
+  assert.equal(value.mode, "source-repair");
+  assert.equal(value.targetVersion, "2.0.0");
+  assert.equal(value.autoFix.maxAttempts, 2);
+  assert.deepEqual(value.evidence.failureSignals, [
+    "semantic-compatibility"
+  ]);
+});
+
+test("dependency resolution failures remain on a lower-risk fallback", () => {
+  const value = buildAutonomousRemediationPlan({
+    failedChecks: [
+      "npm error ERESOLVE unable to resolve peer dependency"
+    ],
+    plan: {
+      available: true,
+      current: "1.0.0",
+      datasource: "npm",
+      fallbackVersion: "1.4.2",
+      packageName: "client-sdk",
+      target: "2.0.0",
+      targetVerified: true
+    },
+    repositoryFiles: ["package.json", "package-lock.json"]
+  });
+  assert.equal(value.mode, "version-fallback");
+  assert.equal(value.targetVersion, "1.4.2");
+});
+
+test("source repair never promotes an unstable target", () => {
+  const value = buildAutonomousRemediationPlan({
+    failedChecks: [
+      "src/client.ts(1,8): error TS2551: Property 'old' does not exist. Did you mean 'next'?"
+    ],
+    plan: {
+      available: true,
+      current: "1.0.0",
+      datasource: "npm",
+      fallbackVersion: "1.4.2",
+      packageName: "client-sdk",
+      target: "2.0.0-beta.1",
+      targetVerified: true
+    },
+    repositoryFiles: ["package.json"]
+  });
+  assert.equal(value.mode, "version-fallback");
+  assert.equal(value.targetVersion, "1.4.2");
 });
 
 test("pull evidence combines failed checks, annotations, statuses, and files", async () => {

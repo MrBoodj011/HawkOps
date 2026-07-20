@@ -33,6 +33,7 @@ Repository permissions:
 | Commit statuses | Read and write |
 | Contents | Read and write |
 | Dependabot alerts | Read |
+| Deployments | Read |
 | Issues | Read and write |
 | Metadata | Read |
 | Pull requests | Read and write |

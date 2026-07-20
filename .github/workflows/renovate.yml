@@ -46,6 +46,10 @@ on:
         description: Optional Renovate datasource for the fallback
         required: false
         type: string
+      emergency_advisory:
+        description: Optional CVE or advisory identifier for an emergency remediation
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -112,6 +116,7 @@ jobs:
           HAWK_REMEDIATION_PACKAGE: ${{ inputs.remediation_package || '' }}
           HAWK_REMEDIATION_REPOSITORY: ${{ inputs.repositories || '' }}
           HAWK_REMEDIATION_VERSION: ${{ inputs.remediation_version || '' }}
+          HAWK_ZERO_DAY_ADVISORY: ${{ inputs.emergency_advisory || '' }}
 
       - name: Run Hawk
         id: renovate

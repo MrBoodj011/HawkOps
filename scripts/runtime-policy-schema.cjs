@@ -114,6 +114,55 @@ function isSafeRuntimeRule(rule) {
     Array.isArray(rule.matchPackageNames) &&
     rule.matchPackageNames.length === 1 &&
     /^[A-Za-z0-9@._:+\/-]+$/.test(rule.matchPackageNames[0]);
+  const zeroDayFreezeValid =
+    hasExactKeys(rule, [
+      "description",
+      "enabled",
+      "matchDatasources",
+      "matchPackageNames",
+      "matchRepositories"
+    ]) &&
+    rule.enabled === false &&
+    /^Hawk zero-day [A-Za-z0-9._:-]+ containment for /.test(
+      rule.description
+    ) &&
+    Array.isArray(rule.matchDatasources) &&
+    rule.matchDatasources.length === 1 &&
+    /^[A-Za-z0-9@._:+\/-]+$/.test(rule.matchDatasources[0]) &&
+    Array.isArray(rule.matchPackageNames) &&
+    rule.matchPackageNames.length === 1 &&
+    /^[A-Za-z0-9@._:+\/-]+$/.test(rule.matchPackageNames[0]);
+  const zeroDayRemediationValid =
+    hasExactKeys(rule, [
+      "addLabels",
+      "allowedVersions",
+      "description",
+      "matchDatasources",
+      "matchPackageNames",
+      "matchRepositories",
+      "prBodyNotes",
+      "semanticCommitType"
+    ]) &&
+    /^Hawk zero-day [A-Za-z0-9._:-]+ containment for /.test(
+      rule.description
+    ) &&
+    /^(?:>=)?\d+(?:\.\d+){1,3}(?:[-+][A-Za-z0-9.-]+)?$/.test(
+      rule.allowedVersions
+    ) &&
+    JSON.stringify(rule.addLabels) ===
+      '["security","hawk-zero-day","emergency","risk:critical","risk-score:95"]' &&
+    Array.isArray(rule.matchDatasources) &&
+    rule.matchDatasources.length === 1 &&
+    /^[A-Za-z0-9@._:+\/-]+$/.test(rule.matchDatasources[0]) &&
+    Array.isArray(rule.matchPackageNames) &&
+    rule.matchPackageNames.length === 1 &&
+    /^[A-Za-z0-9@._:+\/-]+$/.test(rule.matchPackageNames[0]) &&
+    Array.isArray(rule.prBodyNotes) &&
+    rule.prBodyNotes.length === 1 &&
+    /^Emergency remediation for [A-Za-z0-9._:-]+\./.test(
+      rule.prBodyNotes[0]
+    ) &&
+    rule.semanticCommitType === "fix";
   return (
     snoozeValid ||
     policyFreezeValid ||
@@ -122,7 +171,9 @@ function isSafeRuntimeRule(rule) {
     majorGateValid ||
     reviewerRouteValid ||
     securityRouteValid ||
-    remediationValid
+    remediationValid ||
+    zeroDayFreezeValid ||
+    zeroDayRemediationValid
   );
 }
 
