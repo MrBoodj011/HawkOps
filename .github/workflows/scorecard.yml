@@ -30,9 +30,25 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Create read-only repository audit token
+        id: audit-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.HAWK_CLIENT_ID }}
+          private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
+          owner: Cybrense-IT-Services
+          repositories: Hawk
+          permission-administration: read
+          permission-checks: read
+          permission-contents: read
+          permission-issues: read
+          permission-metadata: read
+          permission-pull-requests: read
+
       - name: Analyze repository
         uses: ossf/scorecard-action@4eaacf0543bb3f2c246792bd56e8cdeffafb205a # v2.4.3
         with:
+          repo_token: ${{ steps.audit-token.outputs.token }}
           results_file: results.sarif
           results_format: sarif
           publish_results: true
