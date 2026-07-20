@@ -461,7 +461,7 @@ async function openVerifiedRegularFile(absolute, displayName) {
       descriptorStat.ino !== pathStat.ino
     ) {
       throw new Error(
-        `Hawk refuses to repair a non-regular file: ${displayName}.`
+        `HawkOps refuses to repair a non-regular file: ${displayName}.`
       );
     }
     return {
@@ -472,7 +472,7 @@ async function openVerifiedRegularFile(absolute, displayName) {
     await handle?.close().catch(() => {});
     if (error.code === "ELOOP") {
       throw new Error(
-        `Hawk refuses to repair a symbolic link: ${displayName}.`
+        `HawkOps refuses to repair a symbolic link: ${displayName}.`
       );
     }
     throw error;
@@ -491,7 +491,7 @@ async function writeFileHandle(handle, content) {
       offset
     );
     if (bytesWritten < 1) {
-      throw new Error("Hawk auto-fix could not complete an atomic file write.");
+      throw new Error("HawkOps auto-fix could not complete an atomic file write.");
     }
     offset += bytesWritten;
   }
@@ -557,20 +557,20 @@ export async function applyDeterministicRepairs({
     );
     if (changes.length > maxEdits) {
       throw new Error(
-        `Hawk auto-fix exceeded the ${maxEdits}-edit safety limit.`
+        `HawkOps auto-fix exceeded the ${maxEdits}-edit safety limit.`
       );
     }
     const cumulativeFiles = new Set([...existingFiles, ...changedFiles]);
     if (cumulativeFiles.size > maxFiles) {
       throw new Error(
-        `Hawk auto-fix exceeded the ${maxFiles}-file safety limit.`
+        `HawkOps auto-fix exceeded the ${maxFiles}-file safety limit.`
       );
     }
     for (const [filename, document] of changedDocuments) {
       const newline = document.content.includes("\r\n") ? "\r\n" : "\n";
       await writeFileHandle(document.handle, document.lines.join(newline));
       if (!changedFiles.has(filename)) {
-        throw new Error("Hawk auto-fix internal file accounting failed.");
+        throw new Error("HawkOps auto-fix internal file accounting failed.");
       }
     }
     return changes;

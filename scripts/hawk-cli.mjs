@@ -103,7 +103,7 @@ export async function runCli(
     };
     print(result, output);
     if (!result.valid) {
-      throw new Error("The Hawk DSSE envelope is invalid.");
+      throw new Error("The HawkOps DSSE envelope is invalid.");
     }
     return result;
   }

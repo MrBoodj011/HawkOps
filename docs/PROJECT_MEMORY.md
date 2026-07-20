@@ -1,12 +1,12 @@
 # Project Memory and Clear Decisions
 
-Hawk builds repository-specific context directly from GitHub. It does not use
+HawkOps builds repository-specific context directly from GitHub. It does not use
 an external dashboard, shared cross-tenant cache, or unreviewed pull request as
 trusted memory.
 
 ## Evidence sources
 
-For each dependency pull request, Hawk reads:
+For each dependency pull request, HawkOps reads:
 
 - up to 20 recently merged pull requests;
 - the latest approved reviews on up to 10 of those pull requests;
@@ -19,7 +19,7 @@ Open, rejected, and unmerged pull requests are excluded from accepted-change
 history. Bot approvals and an author's self-approval are excluded from learned
 reviewer history.
 
-## What Hawk learns
+## What HawkOps learns
 
 The resulting memory is scoped to one `owner/repository` and includes:
 
@@ -30,7 +30,7 @@ The resulting memory is scoped to one `owner/repository` and includes:
 - detectable coding and CI conventions;
 - a low, medium, or high confidence level based on available evidence.
 
-Hawk adds learned commands to the required test plan and uses historical
+HawkOps adds learned commands to the required test plan and uses historical
 reviewers or CODEOWNERS for review guidance. The PR Check shows the memory
 confidence and evidence it used.
 
@@ -51,7 +51,7 @@ or organisations.
 
 ## Clear Decision
 
-Every Hawk PR Check returns exactly one canonical verdict:
+Every HawkOps PR Check returns exactly one canonical verdict:
 
 | Verdict | Check conclusion | Meaning |
 | --- | --- | --- |

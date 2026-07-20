@@ -1,17 +1,17 @@
-name: Hawk failure alerts
+name: HawkOps failure alerts
 
 on:
   workflow_run:
     workflows:
       - CodeQL
-      - Hawk
-      - Hawk ChatOps
-      - Hawk apply E2E
-      - Hawk dependency remediation
-      - Hawk guarded rollback
-      - Hawk GitHub events
-      - Hawk installation audit
-      - Migrate Hawk dashboards
+      - HawkOps
+      - HawkOps ChatOps
+      - HawkOps apply E2E
+      - HawkOps dependency remediation
+      - HawkOps guarded rollback
+      - HawkOps GitHub events
+      - HawkOps installation audit
+      - Migrate HawkOps dashboards
       - Onboard repositories
       - Organization health
       - Release
@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - name: Checkout Hawk
+      - name: Checkout HawkOps
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
       - name: Create short-lived GitHub App token
@@ -43,8 +43,8 @@ jobs:
         with:
           client-id: ${{ vars.HAWK_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
-          owner: Cybrense-IT-Services
-          repositories: Hawk
+          owner: MrBoodj011
+          repositories: HawkOps
           permission-issues: write
           permission-metadata: read
 

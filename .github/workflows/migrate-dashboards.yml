@@ -1,4 +1,4 @@
-name: Migrate Hawk dashboards
+name: Migrate HawkOps dashboards
 
 on:
   workflow_dispatch:
@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - name: Checkout Hawk
+      - name: Checkout HawkOps
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
       - name: Create short-lived GitHub App token
@@ -48,7 +48,7 @@ jobs:
         run: |
           node scripts/migrate-dashboards.mjs | tee "$RUNNER_TEMP/migration.log"
           {
-            echo "## Hawk dashboard migration"
+            echo "## HawkOps dashboard migration"
             echo
             echo '```text'
             cat "$RUNNER_TEMP/migration.log"

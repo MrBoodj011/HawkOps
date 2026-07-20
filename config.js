@@ -15,7 +15,7 @@ const sourceRoot = sourceCandidates.find(
     )
 );
 if (!sourceRoot) {
-  throw new Error("Unable to locate the Hawk configuration source.");
+  throw new Error("Unable to locate the HawkOps configuration source.");
 }
 
 const { isSafeRuntimeRule } = require(
@@ -32,7 +32,7 @@ let runtimeRules = [];
 if (fs.existsSync(runtimePolicyPath)) {
   const policy = JSON.parse(fs.readFileSync(runtimePolicyPath, "utf8"));
   if (![1, 2].includes(policy.version) || !Array.isArray(policy.packageRules)) {
-    throw new Error("Invalid Hawk runtime policy.");
+    throw new Error("Invalid HawkOps runtime policy.");
   }
   if (policy.version === 1) {
     runtimeRules = policy.packageRules.filter(
@@ -44,12 +44,12 @@ if (fs.existsSync(runtimePolicyPath)) {
         rule.matchPackageNames.length === 1
     );
     if (runtimeRules.length !== policy.packageRules.length) {
-      throw new Error("Unsafe legacy Hawk runtime policy rule.");
+      throw new Error("Unsafe legacy HawkOps runtime policy rule.");
     }
   } else {
     runtimeRules = policy.packageRules.filter(isSafeRuntimeRule);
     if (runtimeRules.length !== policy.packageRules.length) {
-      throw new Error("Unsafe Hawk runtime policy rule.");
+      throw new Error("Unsafe HawkOps runtime policy rule.");
     }
   }
 }
@@ -79,7 +79,7 @@ module.exports = {
         autodiscoverFilter: [
           `${organization}/*`,
           `!${organization}/.github`,
-          `!${organization}/Hawk`,
+          "!MrBoodj011/HawkOps",
           `!${organization}/cybrense-maintainer`
         ]
       }),

@@ -22,7 +22,7 @@ test("checkedTaskMarkers reads approved dashboard tasks", () => {
   ]);
 });
 
-test("mergeCheckedTasks preserves approvals in the Hawk dashboard", () => {
+test("mergeCheckedTasks preserves approvals in the HawkOps dashboard", () => {
   const legacy = [
     " - [x] <!-- approve-branch=renovate/eslint-10 -->update eslint",
     " - [x] <!-- approve-branch=renovate/typescript-7 -->update typescript"
@@ -48,14 +48,14 @@ test("rebrandLegacyBody updates the legacy identity", () => {
     rebrandLegacyBody(
       "Managed by Cybrense Maintainer at https://github.com/apps/cybrense-maintainer"
     ),
-    "Managed by Hawk at https://github.com/apps/cybrense-hawk"
+    "Managed by HawkOps at https://github.com/apps/cybrense-hawk"
   );
 });
 
 test("parseTargetRepositories accepts only organization repositories", () => {
   assert.deepEqual(
     parseTargetRepositories(
-      "CBS_WorkSpace, Cybrense-IT-Services/CBS_Mail, Other/example, Hawk"
+      "CBS_WorkSpace, Cybrense-IT-Services/CBS_Mail, Other/example, HawkOps"
     ),
     [
       "Cybrense-IT-Services/CBS_WorkSpace",
@@ -80,7 +80,7 @@ test("migrateRepository merges approvals and closes the legacy duplicate", async
         },
         {
           number: 3,
-          title: "Hawk Dependency Dashboard",
+          title: "HawkOps Dependency Dashboard",
           body: " - [ ] <!-- approve-branch=renovate/eslint-10 -->update eslint",
           labels: [{ name: "dependencies" }, { name: "hawk" }]
         }

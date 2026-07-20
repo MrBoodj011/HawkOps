@@ -413,11 +413,11 @@ export function buildDependencyExplanation({
   if (!matches.length) {
     const pending = dashboardBody.toLowerCase().includes(packageName.toLowerCase());
     return [
-      `## Hawk explanation: \`${packageName}\``,
+      `## HawkOps explanation: \`${packageName}\``,
       "",
       pending
-        ? "This package is listed on the Dependency Dashboard, but Hawk has not opened a pull request yet."
-        : "Hawk did not find an open update pull request or pending Dashboard entry for this package.",
+        ? "This package is listed on the Dependency Dashboard, but HawkOps has not opened a pull request yet."
+        : "HawkOps did not find an open update pull request or pending Dashboard entry for this package.",
       ...(reputation?.available ? ["", ...reputationLines(reputation)] : []),
       "",
       "No breaking-change claim is made until an update pull request and its release notes are available."
@@ -436,7 +436,7 @@ export function buildDependencyExplanation({
   );
 
   return [
-    `## Hawk explanation: \`${packageName}\``,
+    `## HawkOps explanation: \`${packageName}\``,
     "",
     `- Risk: **${highest.risk.level} (${highest.risk.score}/100)**`,
     `- Matching update pull requests: **${matches.length}**`,
@@ -448,7 +448,7 @@ export function buildDependencyExplanation({
         `- [#${pull.number} ${escapeLinkText(pull.title)}](${pull.html_url}) - ${risk.level} risk (${risk.score}/100)`
     ),
     "",
-    "Review the linked pull request checks and release notes before merging. Hawk reports only evidence available in GitHub and does not treat missing metadata as proof of safety."
+    "Review the linked pull request checks and release notes before merging. HawkOps reports only evidence available in GitHub and does not treat missing metadata as proof of safety."
   ].join("\n");
 }
 
@@ -607,7 +607,7 @@ export function createSnoozeRecord({
     Number.isNaN(created.getTime()) ||
     (active && (!Number.isInteger(days) || days < 1 || days > 90))
   ) {
-    throw new Error("Invalid Hawk snooze record.");
+    throw new Error("Invalid HawkOps snooze record.");
   }
   return {
     active,
@@ -674,11 +674,11 @@ export function createFreezeRecord({
   active = true,
   actor,
   createdAt = new Date().toISOString(),
-  reason = "Repository maintenance frozen by an authorized Hawk operator"
+  reason = "Repository maintenance frozen by an authorized HawkOps operator"
 }) {
   const created = new Date(createdAt);
   if (!actor || Number.isNaN(created.getTime())) {
-    throw new Error("Invalid Hawk freeze record.");
+    throw new Error("Invalid HawkOps freeze record.");
   }
   return {
     active: Boolean(active),
@@ -752,7 +752,7 @@ export function createZeroDayRecord({
       !dependencyVersionPattern.test(String(fixedVersion))) ||
     Number.isNaN(created.getTime())
   ) {
-    throw new Error("Invalid Hawk zero-day record.");
+    throw new Error("Invalid HawkOps zero-day record.");
   }
   return {
     active: Boolean(active),

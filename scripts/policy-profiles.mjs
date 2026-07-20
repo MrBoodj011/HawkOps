@@ -11,7 +11,7 @@ export function loadPolicyProfiles(filePath = profilePath) {
     typeof document.defaultProfile !== "string" ||
     !document.profiles?.[document.defaultProfile]
   ) {
-    throw new Error("Invalid Hawk policy profile catalog.");
+    throw new Error("Invalid HawkOps policy profile catalog.");
   }
   for (const [name, profile] of Object.entries(document.profiles)) {
     if (
@@ -28,7 +28,7 @@ export function loadPolicyProfiles(filePath = profilePath) {
       !["allow", "warn", "block"].includes(profile.licensePolicy?.unknown) ||
       !Array.isArray(profile.licensePolicy?.denied)
     ) {
-      throw new Error(`Invalid Hawk policy profile: ${name}.`);
+      throw new Error(`Invalid HawkOps policy profile: ${name}.`);
     }
   }
   return document;
@@ -36,14 +36,14 @@ export function loadPolicyProfiles(filePath = profilePath) {
 
 function normalizeReviewers(values = []) {
   if (!Array.isArray(values)) {
-    throw new Error("Hawk policy reviewers must be an array.");
+    throw new Error("HawkOps policy reviewers must be an array.");
   }
   const reviewers = [...new Set(values.map(String).map((value) => value.trim()))];
   if (
     reviewers.length > 10 ||
     reviewers.some((reviewer) => !reviewerPattern.test(reviewer))
   ) {
-    throw new Error("Hawk policy contains an invalid reviewer.");
+    throw new Error("HawkOps policy contains an invalid reviewer.");
   }
   return reviewers;
 }
@@ -60,14 +60,14 @@ function normalizeStringList(
     return [];
   }
   if (!Array.isArray(values)) {
-    throw new Error(`Hawk policy ${field} must be an array.`);
+    throw new Error(`HawkOps policy ${field} must be an array.`);
   }
   const normalized = [...new Set(values.map(String).map((value) => value.trim()))];
   if (
     normalized.length > maximum ||
     normalized.some((value) => !pattern.test(value))
   ) {
-    throw new Error(`Hawk policy contains an invalid ${field} entry.`);
+    throw new Error(`HawkOps policy contains an invalid ${field} entry.`);
   }
   return normalized;
 }
@@ -75,7 +75,7 @@ function normalizeStringList(
 function boundedNumber(value, fallback, field, maximum) {
   const normalized = value === undefined ? fallback : Number(value);
   if (!Number.isFinite(normalized) || normalized < 0 || normalized > maximum) {
-    throw new Error(`Hawk policy ${field} must be between 0 and ${maximum}.`);
+    throw new Error(`HawkOps policy ${field} must be between 0 and ${maximum}.`);
   }
   return normalized;
 }
@@ -85,7 +85,7 @@ export function normalizeRepositoryPolicy(
   catalog = loadPolicyProfiles()
 ) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error("Hawk repository policy must be a JSON object.");
+    throw new Error("HawkOps repository policy must be a JSON object.");
   }
   const allowedKeys = new Set([
     "dashboardRequired",
@@ -102,11 +102,11 @@ export function normalizeRepositoryPolicy(
   ]);
   const unknownKeys = Object.keys(value).filter((key) => !allowedKeys.has(key));
   if (unknownKeys.length) {
-    throw new Error(`Unknown Hawk policy field: ${unknownKeys[0]}.`);
+    throw new Error(`Unknown HawkOps policy field: ${unknownKeys[0]}.`);
   }
   const profile = value.profile || catalog.defaultProfile;
   if (!catalog.profiles[profile]) {
-    throw new Error(`Unknown Hawk policy profile: ${profile}.`);
+    throw new Error(`Unknown HawkOps policy profile: ${profile}.`);
   }
   const profileDefaults = catalog.profiles[profile];
   return {
@@ -154,12 +154,12 @@ export function buildRepositoryPolicyRules(
   const profile = catalog.profiles[normalized.profile];
   const rules = [
     {
-      description: `Hawk ${normalized.profile} stability policy for ${repository}`,
+      description: `HawkOps ${normalized.profile} stability policy for ${repository}`,
       matchRepositories: [repository],
       minimumReleaseAge: profile.minimumReleaseAge
     },
     {
-      description: `Hawk ${normalized.profile} major-update gate for ${repository}`,
+      description: `HawkOps ${normalized.profile} major-update gate for ${repository}`,
       dependencyDashboardApproval: profile.majorApproval,
       matchRepositories: [repository],
       matchUpdateTypes: ["major"]
@@ -168,7 +168,7 @@ export function buildRepositoryPolicyRules(
   if (normalized.reviewers.length) {
     rules.push({
       additionalReviewers: normalized.reviewers,
-      description: `Hawk reviewer routing for ${repository}`,
+      description: `HawkOps reviewer routing for ${repository}`,
       matchRepositories: [repository]
     });
   }
@@ -176,14 +176,14 @@ export function buildRepositoryPolicyRules(
     rules.push({
       additionalReviewers: normalized.securityReviewers,
       addLabels: ["security-review-required"],
-      description: `Hawk security reviewer routing for ${repository}`,
+      description: `HawkOps security reviewer routing for ${repository}`,
       matchRepositories: [repository],
       matchUpdateTypes: ["major"]
     });
   }
   if (normalized.deniedPackages.length) {
     rules.push({
-      description: `Hawk blocked-package policy for ${repository}`,
+      description: `HawkOps blocked-package policy for ${repository}`,
       enabled: false,
       matchPackageNames: normalized.deniedPackages,
       matchRepositories: [repository]
@@ -191,14 +191,14 @@ export function buildRepositoryPolicyRules(
   }
   if (normalized.approvedRegistries.length) {
     rules.push({
-      description: `Hawk approved registries for ${repository}`,
+      description: `HawkOps approved registries for ${repository}`,
       matchRepositories: [repository],
       registryUrls: normalized.approvedRegistries
     });
   }
   if (normalized.maintenanceWindows.length) {
     rules.push({
-      description: `Hawk maintenance windows for ${repository}`,
+      description: `HawkOps maintenance windows for ${repository}`,
       matchRepositories: [repository],
       schedule: normalized.maintenanceWindows
     });

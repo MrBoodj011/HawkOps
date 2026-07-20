@@ -75,7 +75,7 @@ export function createSlsaProvenance({
         builder: {
           id:
             build.builderId ||
-            "https://github.com/Cybrense-IT-Services/Hawk/.github/workflows/provenance.yml"
+            "https://github.com/MrBoodj011/HawkOps/.github/workflows/provenance.yml"
         },
         byproducts: build.byproducts || [],
         metadata: {
@@ -115,7 +115,7 @@ export function createOpenVex({
   }
   return {
     "@context": "https://openvex.dev/ns/v0.2.0",
-    "@id": `https://github.com/Cybrense-IT-Services/Hawk/vex/${digest(
+    "@id": `https://github.com/MrBoodj011/HawkOps/vex/${digest(
       `${product}:${generatedAt}`
     )}`,
     author,
@@ -173,7 +173,7 @@ export function createDsseEnvelope({
       ? privateKey
       : crypto.createPrivateKey(privateKey);
   if (privateObject.asymmetricKeyType !== "ed25519") {
-    throw new Error("Hawk DSSE attestations require an Ed25519 private key.");
+    throw new Error("HawkOps DSSE attestations require an Ed25519 private key.");
   }
   const publicObject = crypto.createPublicKey(privateObject);
   const body = Buffer.from(canonicalJson(payload));
@@ -325,8 +325,8 @@ async function main() {
   });
   console.log(
     privateKey
-      ? "Hawk SLSA provenance, legacy DSSE, SBOM, and OpenVEX generated."
-      : "Hawk SLSA predicate, SBOM, and OpenVEX generated for keyless GitHub OIDC attestation."
+      ? "HawkOps SLSA provenance, legacy DSSE, SBOM, and OpenVEX generated."
+      : "HawkOps SLSA predicate, SBOM, and OpenVEX generated for keyless GitHub OIDC attestation."
   );
 }
 

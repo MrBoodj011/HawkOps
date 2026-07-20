@@ -70,7 +70,7 @@ export async function publishRemediation({
     !Number.isInteger(Number(sourcePull)) ||
     Number(sourcePull) < 1
   ) {
-    throw new Error("Unsafe Hawk remediation pull request metadata.");
+    throw new Error("Unsafe HawkOps remediation pull request metadata.");
   }
   const encoded = encodeRepository(repository);
   const pull = await githubRequest(token, `/repos/${encoded}/pulls`, {
@@ -92,9 +92,9 @@ export async function publishRemediation({
     {
       body: JSON.stringify({
         body: [
-          "## Hawk autonomous remediation ready",
+          "## HawkOps autonomous remediation ready",
           "",
-          `Hawk created [#${pull.number} ${pull.title}](${pull.html_url}) after applying its bounded remediation, regenerating the lockfile, and passing the guarded repository checks.`,
+          `HawkOps created [#${pull.number} ${pull.title}](${pull.html_url}) after applying its bounded remediation, regenerating the lockfile, and passing the guarded repository checks.`,
           "",
           "The original failed update remains unchanged as audit evidence."
         ].join("\n")
@@ -135,7 +135,7 @@ async function main() {
     token: process.env.HAWK_APP_TOKEN,
     version: process.env.HAWK_VERSION
   });
-  console.log(`Hawk remediation PR created: ${pull.html_url}`);
+  console.log(`HawkOps remediation PR created: ${pull.html_url}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

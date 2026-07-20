@@ -6,7 +6,7 @@ import { runProductionFailureSimulation } from "./fault-injection.mjs";
 
 export function buildPilotMarkdown(report) {
   return [
-    "# Hawk P0 production pilot",
+    "# HawkOps P0 production pilot",
     "",
     `Result: **${report.passed ? "passed" : "failed"}**`,
     "",

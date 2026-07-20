@@ -4,7 +4,7 @@ export function readActionInput(name, { env = process.env, required = false } = 
   const value = String(env[exactKey] ?? env[normalizedKey] ?? "").trim();
 
   if (required && !value) {
-    throw new Error(`Hawk Action input "${name}" is required.`);
+    throw new Error(`HawkOps Action input "${name}" is required.`);
   }
 
   return value;
@@ -17,7 +17,7 @@ export function readAppIdentifier({ env = process.env } = {}) {
 
   if (!value) {
     throw new Error(
-      'Hawk Action input "client-id" is required (legacy "app-id" is also accepted).'
+      'HawkOps Action input "client-id" is required (legacy "app-id" is also accepted).'
     );
   }
 

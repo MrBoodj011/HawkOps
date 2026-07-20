@@ -122,14 +122,14 @@ export async function runFailureRepairLoop({
   verify
 }) {
   if (!Number.isInteger(maximumAttempts) || maximumAttempts < 1 || maximumAttempts > 5) {
-    throw new Error("Hawk repair attempts must be an integer between 1 and 5.");
+    throw new Error("HawkOps repair attempts must be an integer between 1 and 5.");
   }
   if (
     typeof applyRepair !== "function" ||
     typeof planRepair !== "function" ||
     typeof verify !== "function"
   ) {
-    throw new Error("Hawk repair loop requires plan, apply, and verify functions.");
+    throw new Error("HawkOps repair loop requires plan, apply, and verify functions.");
   }
 
   const attempts = [];

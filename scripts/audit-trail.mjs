@@ -36,7 +36,7 @@ export function createSignedAuditRecord({
   timestamp = new Date().toISOString()
 }) {
   if (!privateKey || !action || !actor || !decision || !target) {
-    throw new Error("A complete Hawk audit record and private key are required.");
+    throw new Error("A complete HawkOps audit record and private key are required.");
   }
   const privateObject =
     privateKey?.type === "private"

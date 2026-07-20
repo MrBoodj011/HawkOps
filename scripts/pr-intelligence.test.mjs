@@ -78,7 +78,7 @@ test("PR intelligence blocks denied licenses and renders a professional report",
       title: "Update package"
     }
   });
-  assert.match(comment, /Hawk PR Check: Blocked/);
+  assert.match(comment, /HawkOps PR Check: Blocked/);
   assert.match(comment, /Rollback plan/);
   assert.match(comment, /AGPL-3\.0-only/i);
 });

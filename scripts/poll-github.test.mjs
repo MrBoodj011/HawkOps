@@ -32,7 +32,7 @@ test("GitHub poller enforces the configured organization allowlist", () => {
   );
 });
 
-test("GitHub poller recognizes exact Hawk commands", () => {
+test("GitHub poller recognizes exact HawkOps commands", () => {
   assert.equal(
     isHawkCommandComment({ body: "/hawk apply", id: 42 }),
     true

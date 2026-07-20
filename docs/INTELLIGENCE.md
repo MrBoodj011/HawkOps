@@ -1,6 +1,6 @@
 # Security intelligence contracts
 
-Hawk combines repository-native evidence with Dependabot, OSV, EPSS, CISA
+HawkOps combines repository-native evidence with Dependabot, OSV, EPSS, CISA
 Known Exploited Vulnerabilities, SPDX, OpenSSF Scorecard, and pull request
 metadata. Missing evidence stays `unknown`; it is never converted into a clean
 result.
@@ -13,7 +13,7 @@ health. The report includes a health score, but the score is only a
 prioritization heuristic. Each actionable item carries concrete evidence and a
 recommended fix.
 
-For npm packages, Hawk correlates registry deprecation, release age, downloads,
+For npm packages, HawkOps correlates registry deprecation, release age, downloads,
 maintainer-set changes, provenance, archived source repositories, lifecycle
 scripts, close high-popularity package names, and named replacements. Signals
 are confidence-scored and bounded before they enter a GitHub comment.
@@ -62,9 +62,9 @@ transitive dependency alone is a heuristic, not proof of reachability.
 The protected base branch may provide every status. Pull request evidence can
 raise a finding to `possible`, `likely`, or `reachable`, but it cannot downgrade
 protected evidence to `unknown` or `unreachable`. Any pull request that changes
-a Hawk security-evidence contract is forced to `Review required`.
+a HawkOps security-evidence contract is forced to `Review required`.
 
-Hawk enriches matching findings with:
+HawkOps enriches matching findings with:
 
 - Dependabot advisory data;
 - OSV package and version matches;
@@ -72,7 +72,7 @@ Hawk enriches matching findings with:
 - CISA Known Exploited Vulnerabilities membership; and
 - repository call, import, and explicit package evidence.
 
-For changed source patches, Hawk also builds a bounded call graph for
+For changed source patches, HawkOps also builds a bounded call graph for
 JavaScript, TypeScript, Python, PHP, Java, C#, Go, Rust, Ruby, and Kotlin. It
 follows recognized entrypoints and function calls to vulnerable symbols from
 reviewed evidence. Imports without a symbol trace remain `likely`; missing or
@@ -82,11 +82,11 @@ whole-program analyzer on a protected ref.
 
 ## Guarded missing-test generation
 
-When an npm dependency pull request also changes JavaScript source, Hawk
+When an npm dependency pull request also changes JavaScript source, HawkOps
 compares those files with the trusted base tree. A source is considered covered
-when Hawk finds a colocated `.test.*` or `.spec.*` file, a matching test under
+when HawkOps finds a colocated `.test.*` or `.spec.*` file, a matching test under
 `test/`, `tests/`, or `__tests__/`, or a previously generated deterministic
-Hawk test.
+HawkOps test.
 
 For uncovered `.js`, `.mjs`, and `.cjs` files, the remediation plan allocates an
 exact path under `hawk-tests/`. The executor then:
@@ -110,7 +110,7 @@ instructions for human review.
 
 ## Guarded migration repair
 
-When a dependency fallback still breaks repository checks, Hawk classifies the
+When a dependency fallback still breaks repository checks, HawkOps classifies the
 failure and can apply one deterministic migration recipe. The built-in
 TypeScript adapter removes compiler options that TypeScript explicitly reports
 as retired. Repository-specific React/Next, ESLint, PHP/Composer, Python,
@@ -130,7 +130,7 @@ The repair loop:
    unexpected file, or the absence of a safe recipe; and
 6. pushes only a final state whose guarded local checks are green.
 
-Hawk never executes a command supplied by a recipe or by a failure log. It does
+HawkOps never executes a command supplied by a recipe or by a failure log. It does
 not claim to rewrite arbitrary application logic. See
 [`MIGRATION_ENGINE.md`](MIGRATION_ENGINE.md) for the recipe contract and
 examples.
@@ -160,7 +160,7 @@ revisions:
 }
 ```
 
-Hawk flags removed entries and changed signatures. The producer remains
+HawkOps flags removed entries and changed signatures. The producer remains
 language-specific: for example, API Extractor for TypeScript, reflection or
 PHPStan for PHP, schema diff tools for databases, and image inspection for
 Docker. This keeps the policy engine deterministic without pretending that one
@@ -180,13 +180,13 @@ not yet present in public feeds:
 ```
 
 `.github/hawk-scorecard.json` can carry a verified OpenSSF Scorecard result
-from a repository workflow. Hawk reads it from the protected base branch, not
-from the pull request head. If it is absent, Hawk requests the public Scorecard
+from a repository workflow. HawkOps reads it from the protected base branch, not
+from the pull request head. If it is absent, HawkOps requests the public Scorecard
 API and reports unavailable evidence explicitly.
 
 ## Pull request output
 
-Every ready pull request first receives the App-authored **Hawk PR Reviewer**.
+Every ready pull request first receives the App-authored **HawkOps PR Reviewer**.
 Its bounded deterministic diff review covers:
 
 - likely async and error-handling bugs;
@@ -205,7 +205,7 @@ high-severity rule produces `Blocked`; lower-confidence or medium findings
 produce `Review`; no deterministic finding with complete evidence produces
 `Safe`.
 
-Dependency pull requests also receive the **Hawk PR Check**, which includes:
+Dependency pull requests also receive the **HawkOps PR Check**, which includes:
 
 - exactly one `Safe`, `Review required`, or `Blocked` verdict;
 - exploit and reachability risk;
@@ -221,7 +221,7 @@ deny packages, enforce a minimum Scorecard, and activate incident freeze mode.
 ## Diagnostic-directed auto-fix
 
 When a verified dependency target fails with source or configuration
-compatibility evidence, Hawk can keep that target instead of immediately
+compatibility evidence, HawkOps can keep that target instead of immediately
 downgrading it. The guarded executor then:
 
 1. parses exact JavaScript, TypeScript, PHP, Java, C#, Go, Rust, Ruby, Kotlin,
@@ -301,7 +301,7 @@ Unsupported or missing version syntax remains `unknown` and is listed as
 possible exposure; it cannot trigger an automatic write and is never described
 as safe.
 
-For confirmed repositories, Hawk stores a signed `hawk-zero-day` marker on the
+For confirmed repositories, HawkOps stores a signed `hawk-zero-day` marker on the
 dependency dashboard. Runtime policy converts the latest active marker into a
 repository- and package-scoped Renovate rule:
 

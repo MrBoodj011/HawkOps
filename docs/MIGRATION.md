@@ -1,41 +1,41 @@
-# Migrating to Hawk
+# Migrating to HawkOps
 
-Hawk is the new name of Cybrense Maintainer. The rename keeps the existing
+HawkOps is the new name of Cybrense Maintainer. The rename keeps the existing
 GitHub App installation, permissions, repository access, and automation history
 intact.
 
 ## What changes
 
-| Previous | Hawk |
+| Previous | HawkOps |
 | --- | --- |
-| Repository | `Cybrense-IT-Services/cybrense-maintainer` | `Cybrense-IT-Services/Hawk` |
-| GitHub App | Cybrense Maintainer | Cybrense Hawk |
+| Repository | `Cybrense-IT-Services/cybrense-maintainer` | `MrBoodj011/HawkOps` |
+| GitHub App | Cybrense Maintainer | HawkOps |
 | App slug | `cybrense-maintainer` | `cybrense-hawk` |
 | ChatOps | `/cybrense` | `/hawk` |
 | Actions variables | `CYBRENSE_MAINTAINER_*` | `HAWK_*` |
-| Central preset | `github>Cybrense-IT-Services/cybrense-maintainer` | `github>Cybrense-IT-Services/Hawk` |
+| Central preset | `github>Cybrense-IT-Services/cybrense-maintainer` | `github>MrBoodj011/HawkOps` |
 | Report label | `cybrense-maintainer` | `hawk` |
 
 ## Compatibility window
 
-Hawk continues to recognize the previous ChatOps prefix, central preset,
+HawkOps continues to recognize the previous ChatOps prefix, central preset,
 repository name, issue title, and report label so existing dashboards and pull
 requests can be migrated safely. Actions workflows now require the canonical
 `HAWK_*` variables and secrets.
 
-Before every apply run, Hawk migrates open legacy dependency dashboards. When
-both an old and a new dashboard exist, checked approvals are copied to the Hawk
+Before every apply run, HawkOps migrates open legacy dependency dashboards. When
+both an old and a new dashboard exist, checked approvals are copied to the HawkOps
 dashboard and the obsolete issue is closed with a redirect. The migration is
 idempotent, so approved major updates are not lost during the product rename.
 
 ## Recommended migration
 
-1. Update repository presets to `github>Cybrense-IT-Services/Hawk`.
+1. Update repository presets to `github>MrBoodj011/HawkOps`.
 2. Replace `/cybrense` commands with `/hawk`.
 3. Create the matching `HAWK_*` Actions variables and secrets.
-4. Confirm the `Hawk`, `Hawk Health Audit`, and `Hawk ChatOps` workflows pass.
-5. Remove legacy variables after `Validate` and `Hawk installation audit`
-   succeed with the Hawk names.
+4. Confirm the `HawkOps`, `HawkOps Health Audit`, and `HawkOps ChatOps` workflows pass.
+5. Remove legacy variables after `Validate` and `HawkOps installation audit`
+   succeed with the HawkOps names.
 
 ## Actions configuration
 
@@ -61,9 +61,9 @@ manually, confirm the installation audit succeeds, then remove
 Run these workflows from the Actions page:
 
 1. `Validate`
-2. `Hawk Health Audit`
-3. `Hawk GitHub events`
-4. `Hawk` in dry-run mode
+2. `HawkOps Health Audit`
+3. `HawkOps GitHub events`
+4. `HawkOps` in dry-run mode
 
-Then comment `/hawk status` on an issue in the Hawk repository. The response
-must be authored by the Cybrense Hawk GitHub App.
+Then comment `/hawk status` on an issue in the HawkOps repository. The response
+must be authored by the HawkOps GitHub App.

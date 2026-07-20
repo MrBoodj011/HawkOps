@@ -135,7 +135,7 @@ export function renderBenchmark(results, {
 } = {}) {
   const independent = qualification === "independent-public";
   return [
-    "# Hawk dependency automation benchmark",
+    "# HawkOps dependency automation benchmark",
     "",
     description ? `> ${description}` : "",
     "",

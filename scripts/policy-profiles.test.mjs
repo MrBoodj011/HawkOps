@@ -29,7 +29,7 @@ test("repository policy is normalized and rejects unknown fields", () => {
   });
   assert.throws(
     () => normalizeRepositoryPolicy({ profile: "balanced", surprise: true }),
-    /Unknown Hawk policy field/
+    /Unknown HawkOps policy field/
   );
 });
 

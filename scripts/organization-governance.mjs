@@ -71,7 +71,7 @@ export class OrganizationGovernanceRegistry {
       !configuration.organizations ||
       typeof configuration.organizations !== "object"
     ) {
-      throw new Error("Invalid Hawk organization governance configuration.");
+      throw new Error("Invalid HawkOps organization governance configuration.");
     }
     this.defaults = normalizePolicy(configuration.defaults, {
       policyProfile: "balanced",
@@ -98,7 +98,7 @@ export class OrganizationGovernanceRegistry {
   resolve(organization, repository = "*") {
     const policy = this.organizations.get(String(organization).toLowerCase());
     if (!policy) {
-      throw new Error(`Organization ${organization} is not governed by Hawk.`);
+      throw new Error(`Organization ${organization} is not governed by HawkOps.`);
     }
     if (
       !policy.repositoryPatterns.some((pattern) =>
@@ -115,7 +115,7 @@ export class OrganizationGovernanceRegistry {
   canAdminister(organization, actor, association = "") {
     const policy = this.organizations.get(String(organization).toLowerCase());
     if (!policy) {
-      throw new Error(`Organization ${organization} is not governed by Hawk.`);
+      throw new Error(`Organization ${organization} is not governed by HawkOps.`);
     }
     return (
       association === "OWNER" ||

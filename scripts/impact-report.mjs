@@ -165,7 +165,7 @@ export async function collectOrganizationImpact({
 
 export function renderImpactReport(report) {
   return [
-    "# Hawk cross-repository impact",
+    "# HawkOps cross-repository impact",
     "",
     `- Organization: \`${report.organization}\``,
     `- Repositories scanned: **${report.repositoriesScanned}**`,

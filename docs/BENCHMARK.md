@@ -1,6 +1,6 @@
 # Public benchmark
 
-Hawk ships a versioned, tool-neutral corpus and a deterministic scorer for
+HawkOps ships a versioned, tool-neutral corpus and a deterministic scorer for
 precision, false-positive rate, recall, F1, remediation success, and median
 time-to-green.
 
@@ -12,7 +12,7 @@ committed before a tool execution is scored. Every run must:
 - identify the exact tool version and configuration;
 - cover every corpus case exactly once;
 - preserve missed findings and failed remediation attempts;
-- use the same expected outcomes for Hawk, Dependabot, and Renovate; and
+- use the same expected outcomes for HawkOps, Dependabot, and Renovate; and
 - publish a SHA-256 digest of the corpus with the report.
 
 Run the checked-in engineering baseline:
@@ -32,7 +32,7 @@ as a production superiority claim.
 
 A run may use `independent-public` only when its raw observations, public
 repository fixtures, tool versions, configuration, runner logs, failures, and
-time window are reproducible by another party. Hawk never silently promotes an
+time window are reproducible by another party. HawkOps never silently promotes an
 engineering baseline into an independent benchmark.
 
 ## Adding a corpus version

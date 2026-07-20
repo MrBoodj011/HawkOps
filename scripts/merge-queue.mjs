@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
-const excludedRepositories = new Set([".github", "Hawk", "cybrense-maintainer"]);
+const excludedRepositories = new Set([".github", "HawkOps", "cybrense-maintainer"]);
 const allowedCheckConclusions = new Set(["neutral", "skipped", "success"]);
 
 function encodeRepository(repository) {
@@ -31,7 +31,7 @@ export function evaluateMergeCandidate({
     pull.user?.login !== botLogin &&
     !String(pull.head?.ref || "").startsWith("renovate/")
   ) {
-    reasons.push("author is not Hawk or Renovate");
+    reasons.push("author is not HawkOps or Renovate");
   }
   if (!labels.has("hawk-merge-queue") || !labels.has("risk:low")) {
     reasons.push("missing guarded low-risk labels");
@@ -177,7 +177,7 @@ async function inspectCandidate(client, repository, pullNumber, options) {
 
 function summaryMarkdown(results, mode) {
   return [
-    "# Hawk guarded merge queue",
+    "# HawkOps guarded merge queue",
     "",
     `Mode: **${mode}**`,
     "",

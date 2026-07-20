@@ -1,4 +1,4 @@
-name: Hawk ChatOps
+name: HawkOps ChatOps
 
 on:
   issue_comment:
@@ -14,7 +14,7 @@ concurrency:
 jobs:
   command:
     if: >-
-      github.event.repository.full_name == 'Cybrense-IT-Services/Hawk' &&
+      github.event.repository.full_name == 'MrBoodj011/HawkOps' &&
       (startsWith(github.event.comment.body, '/hawk') ||
        startsWith(github.event.comment.body, '/cybrense'))
     runs-on: ubuntu-latest
@@ -32,8 +32,8 @@ jobs:
         with:
           client-id: ${{ vars.HAWK_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
-          owner: Cybrense-IT-Services
-          repositories: Hawk
+          owner: MrBoodj011
+          repositories: HawkOps
           permission-actions: write
           permission-issues: write
           permission-metadata: read

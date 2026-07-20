@@ -25,7 +25,7 @@ function jsonClone(value, label = "Plugin value") {
 
 function validateCapabilities(capabilities) {
   if (!Array.isArray(capabilities) || !capabilities.length) {
-    throw new Error("Invalid Hawk plugin capabilities.");
+    throw new Error("Invalid HawkOps plugin capabilities.");
   }
   const unknown = capabilities.find(
     (capability) =>
@@ -52,7 +52,7 @@ export function defineHawkPlugin(plugin) {
     (type === "analyzer" && typeof plugin.analyze !== "function") ||
     (type === "policy" && typeof plugin.evaluatePolicy !== "function")
   ) {
-    throw new Error("Invalid Hawk plugin manifest.");
+    throw new Error("Invalid HawkOps plugin manifest.");
   }
   validateCapabilities(capabilities);
   if (type === "analyzer" && !capabilities.includes("analyze")) {

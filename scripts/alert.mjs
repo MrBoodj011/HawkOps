@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 const apiVersion = "2022-11-28";
 const alertLabel = {
   color: "d1242f",
-  description: "Hawk automation requires operator attention",
+  description: "HawkOps automation requires operator attention",
   name: "hawk-alert"
 };
 
@@ -13,7 +13,9 @@ function encodeRepository(repository) {
 }
 
 function markerForSource(source) {
-  return `hawk-alert:${source.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-")}`;
+  const normalized = source.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-");
+  // Keep pre-HawkOps alert markers stable so existing issues are updated.
+  return `hawk-alert:${normalized.replace(/^hawkops(?=-|$)/, "hawk")}`;
 }
 
 export function buildAlertBody({
@@ -23,7 +25,7 @@ export function buildAlertBody({
   sourceUrl
 }) {
   return [
-    "## Hawk automation alert",
+    "## HawkOps automation alert",
     "",
     `**Source:** ${source}`,
     `**Detected:** ${detectedAt}`,
@@ -107,7 +109,7 @@ export async function publishAlert({
   const existing = issues.find(
     (issue) => !issue.pull_request && issue.body?.includes(marker)
   );
-  const title = `Hawk alert: ${source}`;
+  const title = `HawkOps alert: ${source}`;
 
   if (existing) {
     const issue = await client.request(
@@ -157,7 +159,7 @@ export async function resolveAlert({
   }
 
   const resolution = [
-    "Hawk detected a successful workflow run and resolved this alert automatically.",
+    "HawkOps detected a successful workflow run and resolved this alert automatically.",
     sourceUrl ? `Successful run: ${sourceUrl}` : null
   ]
     .filter(Boolean)
@@ -192,7 +194,7 @@ async function notifySlack(webhookUrl, source, sourceUrl) {
   }
   const response = await fetch(webhookUrl, {
     body: JSON.stringify({
-      text: `Hawk alert: ${source}. ${sourceUrl || ""}`.trim()
+      text: `HawkOps alert: ${source}. ${sourceUrl || ""}`.trim()
     }),
     headers: { "Content-Type": "application/json" },
     method: "POST"
@@ -207,7 +209,7 @@ export async function main() {
   const repository =
     process.env.HAWK_ALERT_REPOSITORY ||
     process.env.GITHUB_REPOSITORY ||
-    "Cybrense-IT-Services/Hawk";
+    "MrBoodj011/HawkOps";
   const source = process.env.HAWK_ALERT_SOURCE;
   if (!token || !source) {
     throw new Error("HAWK_APP_TOKEN/GITHUB_TOKEN and HAWK_ALERT_SOURCE are required.");
@@ -245,7 +247,7 @@ export async function main() {
   }
   const resultUrls = result.urls || (result.url ? [result.url] : []);
   console.log(
-    `Hawk alert ${result.action}${resultUrls.length ? `: ${resultUrls.join(", ")}` : ""}`
+    `HawkOps alert ${result.action}${resultUrls.length ? `: ${resultUrls.join(", ")}` : ""}`
   );
 }
 

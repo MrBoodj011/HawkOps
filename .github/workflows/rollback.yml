@@ -1,4 +1,4 @@
-name: Hawk guarded rollback
+name: HawkOps guarded rollback
 
 on:
   workflow_dispatch:
@@ -34,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout Hawk
+      - name: Checkout HawkOps
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           path: hawk
@@ -78,7 +78,7 @@ jobs:
         run: |
           set -euo pipefail
           branch="hawk/rollback-pr-${{ inputs.pull_number }}-${{ github.run_id }}"
-          git config user.name "Hawk"
+          git config user.name "HawkOps"
           git config user.email "${{ vars.HAWK_BOT_USER_ID }}+cybrense-hawk[bot]@users.noreply.github.com"
           git switch -c "$branch"
           parents="$(git rev-list --parents -n 1 "${{ steps.plan.outputs.merge_commit_sha }}" | wc -w)"
@@ -101,4 +101,4 @@ jobs:
             -f title="revert: dependency update #${{ inputs.pull_number }}" \
             -f head="${{ steps.rollback.outputs.branch }}" \
             -f base="${{ steps.plan.outputs.base_branch }}" \
-            -f body="Guarded rollback created by Hawk for dependency PR #${{ inputs.pull_number }}. This pull request is never auto-merged; repository checks and human review are required."
+            -f body="Guarded rollback created by HawkOps for dependency PR #${{ inputs.pull_number }}. This pull request is never auto-merged; repository checks and human review are required."

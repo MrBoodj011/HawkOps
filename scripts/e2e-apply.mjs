@@ -7,10 +7,10 @@ export function buildApplyComment() {
 }
 
 const responseMarkers = {
-  apply: "## Hawk apply requested",
-  doctor: "## Hawk doctor:",
-  retry: "## Hawk retry requested",
-  status: "## Hawk repository status"
+  apply: "## HawkOps apply requested",
+  doctor: "## HawkOps doctor:",
+  retry: "## HawkOps retry requested",
+  status: "## HawkOps repository status"
 };
 
 export function parseScenarios(value = "status,doctor,apply,retry") {
@@ -33,7 +33,7 @@ export function parseScenarios(value = "status,doctor,apply,retry") {
 
 export function buildScenarioComment(scenario) {
   if (!Object.hasOwn(responseMarkers, scenario)) {
-    throw new Error(`Unsupported Hawk E2E scenario: ${scenario}.`);
+    throw new Error(`Unsupported HawkOps E2E scenario: ${scenario}.`);
   }
   return { body: `/hawk ${scenario}` };
 }
@@ -181,9 +181,9 @@ export async function main() {
   );
   if (
     issue.state !== "open" ||
-    issue.title !== "Hawk Dependency Dashboard"
+    issue.title !== "HawkOps Dependency Dashboard"
   ) {
-    throw new Error("The E2E target is not an open Hawk Dependency Dashboard.");
+    throw new Error("The E2E target is not an open HawkOps Dependency Dashboard.");
   }
   for (const scenario of scenarios) {
     const startedAt = new Date().toISOString();
@@ -200,7 +200,7 @@ export async function main() {
     }
     await githubRequest(
       workflowToken,
-      "/repos/Cybrense-IT-Services/Hawk/actions/workflows/github-events.yml/dispatches",
+      "/repos/MrBoodj011/HawkOps/actions/workflows/github-events.yml/dispatches",
       {
         body: JSON.stringify(buildPollDispatch(repository)),
         method: "POST"
@@ -224,24 +224,24 @@ export async function main() {
     const run = await waitFor(async () => {
       const result = await githubRequest(
         workflowToken,
-        "/repos/Cybrense-IT-Services/Hawk/actions/workflows/renovate.yml/runs?event=workflow_dispatch&per_page=30"
+        "/repos/MrBoodj011/HawkOps/actions/workflows/renovate.yml/runs?event=workflow_dispatch&per_page=30"
       );
       return result.workflow_runs.find(
         (workflowRun) =>
           workflowRun.created_at >= startedAt &&
           workflowRun.display_title?.includes(repository)
       );
-    }, `the targeted Hawk ${scenario} workflow`);
+    }, `the targeted HawkOps ${scenario} workflow`);
     const completed = await waitFor(async () => {
       const result = await githubRequest(
         workflowToken,
-        `/repos/Cybrense-IT-Services/Hawk/actions/runs/${run.id}`
+        `/repos/MrBoodj011/HawkOps/actions/runs/${run.id}`
       );
       return result.status === "completed" ? result : null;
-    }, `the targeted Hawk ${scenario} workflow to finish`, 1_800_000);
+    }, `the targeted HawkOps ${scenario} workflow to finish`, 1_800_000);
     if (completed.conclusion !== "success") {
       throw new Error(
-        `Targeted Hawk ${scenario} concluded with ${completed.conclusion}: ${completed.html_url}`
+        `Targeted HawkOps ${scenario} concluded with ${completed.conclusion}: ${completed.html_url}`
       );
     }
     console.log(

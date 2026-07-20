@@ -2,14 +2,14 @@
 
 ## Normal operation
 
-Hawk runs every Monday at 04:17 UTC. Renovate applies the
+HawkOps runs every Monday at 04:17 UTC. Renovate applies the
 organization policy in `default.json` to every active, non-fork repository it
 can access in `Cybrense-IT-Services`.
 
-Each managed repository has a **Hawk Dependency Dashboard** issue. Use the
+Each managed repository has a **HawkOps Dependency Dashboard** issue. Use the
 dashboard to review pending updates and approve major versions. Updates receive
 an explicit risk label and score. Global auto-merge is disabled. The guarded
-Hawk queue accepts only low-risk updates after branch checks pass, the pull
+HawkOps queue accepts only low-risk updates after branch checks pass, the pull
 request is cleanly mergeable, and a reviewer approves it.
 
 Every apply run also creates or updates **Cybrense Organization Dependency
@@ -21,7 +21,7 @@ Health** in the bot repository. This central report contains:
 - central Renovate policy drift detection;
 - a priority queue ordered by repository risk;
 - every managed repository and its dashboard link;
-- open pull requests created by Hawk;
+- open pull requests created by HawkOps;
 - failed, pending, and stale update pull requests;
 - visible Dependabot alerts split by severity;
 - security alert SLA breaches;
@@ -32,7 +32,7 @@ Health** in the bot repository. This central report contains:
 - the source workflow run and generation time.
 
 Each run stores Markdown, JSON, CSV, responsive HTML, and machine-readable
-compliance data in a 30-day Actions artifact. Hawk signs every file hash with
+compliance data in a 30-day Actions artifact. HawkOps signs every file hash with
 Ed25519 and verifies the bundle before upload.
 
 The separate **Organization health** workflow refreshes this report every day at
@@ -41,7 +41,7 @@ stale after 14 days by default.
 
 New organization repositories are discovered automatically because the GitHub
 App installation has access to all current and future repositories. The
-`.github`, `Hawk`, and the legacy `cybrense-maintainer` repository name are
+`.github`, `HawkOps`, and the legacy `cybrense-maintainer` repository name are
 excluded.
 
 ## Contributor attribution
@@ -58,11 +58,11 @@ persisted checkout credentials on every `renovate/**` branch.
 
 Run onboarding in `dry-run` mode first, then in `apply` mode. Review and merge
 the resulting pull requests. After the bot-authored commit reaches each
-repository's default branch, GitHub can list Hawk in that
+repository's default branch, GitHub can list HawkOps in that
 repository's contributor graph. The workflow never pushes directly to a
 default branch and never replaces existing Renovate configuration.
 
-Hawk rebuilds Project Memory from each target repository when it assesses a
+HawkOps rebuilds Project Memory from each target repository when it assesses a
 dependency pull request. No memory refresh job or external datastore is
 required. The PR Check must always display exactly one `Safe`,
 `Review required`, or `Blocked` verdict; investigate any check that does not
@@ -70,7 +70,7 @@ follow this contract.
 
 ## Manual runs
 
-Open the **Hawk** workflow in this repository and select
+Open the **HawkOps** workflow in this repository and select
 **Run workflow**.
 
 - Use `dry-run` after changing policy, permissions, authentication, or repository
@@ -118,7 +118,7 @@ repository with:
 
 The command workflow uses an exact command grammar, verifies the comment
 association and repository, dispatches workflows with the repository token,
-and publishes replies through the short-lived Hawk App token. The legacy
+and publishes replies through the short-lived HawkOps App token. The legacy
 `/cybrense` prefix remains available during migration.
 
 Repository dependency dashboards also accept:
@@ -141,20 +141,20 @@ Repository dependency dashboards also accept:
   for one repository;
 - `/hawk remediate <PR>` to refresh a trusted open dependency PR and rerun
   targeted maintenance; and
-- `/hawk rollback <PR>` to open a reviewed revert PR for a merged Hawk update.
+- `/hawk rollback <PR>` to open a reviewed revert PR for a merged HawkOps update.
 - `/hawk rollback-last` to select the latest merged trusted dependency update
   automatically.
 
-The **Hawk GitHub events** workflow accepts that command only on an open
-`Hawk Dependency Dashboard` carrying both `hawk` and `dependencies` labels.
+The **HawkOps GitHub events** workflow accepts that command only on an open
+`HawkOps Dependency Dashboard` carrying both `hawk` and `dependencies` labels.
 During migration it also accepts the exact legacy `Cybrense Maintainer
 Dashboard` with its `cybrense-maintainer` and `dependencies` labels; the
-targeted run upgrades that dashboard to Hawk before processing dependencies.
+targeted run upgrades that dashboard to HawkOps before processing dependencies.
 The commenter must have write, maintain, or admin access to the repository.
-Hawk dispatches an apply run scoped to that repository and replies with the
+HawkOps dispatches an apply run scoped to that repository and replies with the
 workflow link. Repeating the command is safe: Renovate reconciles existing
 branches and pull requests instead of creating duplicate updates.
-Snooze records are App-authored audit comments. Before every run Hawk converts
+Snooze records are App-authored audit comments. Before every run HawkOps converts
 active, unexpired records into repository-scoped Renovate rules. Expired or
 unsnoozed records are ignored automatically.
 
@@ -169,9 +169,9 @@ never silently accepted.
 
 ### Dashboard migration
 
-Run the **Migrate Hawk dashboards** workflow to update legacy dashboards
+Run the **Migrate HawkOps dashboards** workflow to update legacy dashboards
 without launching Renovate or creating dependency pull requests. With an empty
-repository input, Hawk scans every active non-fork repository in the
+repository input, HawkOps scans every active non-fork repository in the
 organization. A comma-separated repository list limits the migration to those
 targets.
 
@@ -179,14 +179,14 @@ The migration:
 
 - renames the exact legacy dashboard and replaces its legacy label;
 - preserves checked dependency approvals;
-- merges approvals into an existing Hawk dashboard when both versions exist;
+- merges approvals into an existing HawkOps dashboard when both versions exist;
 - closes only the redundant legacy dashboard; and
 - publishes a migration audit in the Actions job summary.
 
 ### GitHub event operations
 
-- Control plane: `https://github.com/Cybrense-IT-Services/Hawk`
-- Workflow: **Hawk GitHub events**
+- Control plane: `https://github.com/MrBoodj011/HawkOps`
+- Workflow: **HawkOps GitHub events**
 - Schedule: every five minutes
 - Manual mode: `all`, `commands`, or `pull-requests`
 - Optional scope: a comma-separated repository list
@@ -200,7 +200,7 @@ head SHA as their stable idempotency key.
 
 Use **Run workflow** when a command must be handled immediately. Scheduled
 polling remains the fallback. Workflow failures are reported by
-**Hawk workflow failure alerts** and remain visible in GitHub Actions.
+**HawkOps workflow failure alerts** and remain visible in GitHub Actions.
 
 There is no public listener, server process, health route, database, or
 delivery journal to operate. GitHub Actions logs, job summaries, checks,
@@ -245,8 +245,8 @@ maintenance, event processing, or report generation.
 
 ## Autonomous source repair
 
-Run `/hawk remediate <PR>` on an open Hawk dependency pull request with failed
-checks. Hawk first validates the pull owner, repository, target version, and
+Run `/hawk remediate <PR>` on an open HawkOps dependency pull request with failed
+checks. HawkOps first validates the pull owner, repository, target version, and
 failure evidence. Semantic or configuration diagnostics use the bounded
 source-repair loop; dependency-resolution failures use the stable fallback
 path.
@@ -272,7 +272,7 @@ Use one of these controls:
 1. Use `/hawk freeze` on one repository dashboard.
 2. Set the `HAWK_KILL_SWITCH` Actions variable to `true` to block maintenance,
    remediation, guarded rollback, and merge-queue jobs globally.
-3. Disable the **Hawk GitHub events** workflow to stop command processing.
+3. Disable the **HawkOps GitHub events** workflow to stop command processing.
 4. Suspend the GitHub App installation to revoke repository access immediately.
 
 Do not delete the app unless credentials are compromised and recovery is not
@@ -291,7 +291,7 @@ does not mean the repository has zero security alerts.
 
 ## Weekly digest and compliance verification
 
-**Hawk weekly digest** runs Monday at 07:47 UTC. It opens or updates one weekly
+**HawkOps weekly digest** runs Monday at 07:47 UTC. It opens or updates one weekly
 GitHub issue and uses the selected organization's reviewed artifact-retention
 policy. The issue includes success rate, median repair-time evidence, blocked
 PRs, rollback rate, and security SLA compliance.
@@ -322,8 +322,8 @@ long-lived release-signing secret. It verifies both attestations before upload:
 
 ```bash
 gh attestation verify hawk-release-evidence.tar.gz \
-  --repo Cybrense-IT-Services/Hawk \
-  --signer-workflow Cybrense-IT-Services/Hawk/.github/workflows/provenance.yml
+  --repo MrBoodj011/HawkOps \
+  --signer-workflow MrBoodj011/HawkOps/.github/workflows/provenance.yml
 ```
 
 The Ed25519 report key remains limited to weekly compliance bundles and legacy
@@ -331,7 +331,7 @@ offline DSSE compatibility; release provenance no longer depends on it.
 
 ## Security intelligence and impact
 
-The Hawk PR Check combines Dependabot, OSV, EPSS, CISA KEV, repository
+The HawkOps PR Check combines Dependabot, OSV, EPSS, CISA KEV, repository
 reachability traces, semantic API-surface diffs, SPDX licences, and OpenSSF
 Scorecard. Evidence schemas and trust boundaries are documented in
 [`INTELLIGENCE.md`](INTELLIGENCE.md).
@@ -341,7 +341,7 @@ high-blast-radius migration. It downloads visible organization SBOMs, ranks
 affected repositories, services, and images, and keeps inaccessible SBOMs in
 an explicit error list.
 
-Merged Hawk or Renovate pull requests automatically start **Hawk
+Merged HawkOps or Renovate pull requests automatically start **HawkOps
 cross-repository coordinator**. The coordinator builds a provider-to-consumer
 graph from SBOMs and `.github/hawk-impact.json`, opens one GitHub campaign
 issue, and dispatches only the first incomplete rollout stage. A downstream
@@ -355,7 +355,7 @@ scanning and retains the source result as an artifact.
 
 ## Zero-day response
 
-**Hawk zero-day response** runs every 15 minutes and can also be dispatched
+**HawkOps zero-day response** runs every 15 minutes and can also be dispatched
 manually with a CVE, GHSA, or OSV identifier. An empty advisory input scans the
 PURLs present in every visible organization SBOM against OSV.
 
@@ -365,7 +365,7 @@ The response sequence is:
 2. enrich matching advisories with EPSS and CISA KEV evidence;
 3. classify each repository as confirmed affected, possible, or not matched;
 4. identify affected services and images from `.github/hawk-impact.json`;
-5. close only trusted obsolete Hawk or Renovate pull requests;
+5. close only trusted obsolete HawkOps or Renovate pull requests;
 6. record a signed, repository-scoped zero-day marker on the dependency
    dashboard;
 7. freeze the package when no fixed version exists, or block vulnerable
@@ -373,7 +373,7 @@ The response sequence is:
 8. retain `response.json` and `response.md` as 90-day GitHub Actions evidence.
 
 Missing SBOMs, missing versions, unsupported version syntax, and inaccessible
-repositories are incomplete visibility. Hawk never reports them as unaffected.
+repositories are incomplete visibility. HawkOps never reports them as unaffected.
 Dispatch failures produce `containment-partial`; the marker remains retryable
 on the next run. Existing markers and emergency PRs make processing idempotent.
 
@@ -382,16 +382,16 @@ organization Actions variable `HAWK_ZERO_DAY_AUTO_CONTAIN=false` to make the
 schedule analysis-only. Manual runs default to `dry-run`. Set
 `HAWK_KILL_SWITCH=true` to stop all zero-day writes during an operator freeze.
 
-Target-repository access and Hawk-control access use separate short-lived App
+Target-repository access and HawkOps-control access use separate short-lived App
 tokens. This keeps external organization installations isolated while allowing
-the central Hawk repository to dispatch the reviewed maintenance workflow.
+the central HawkOps repository to dispatch the reviewed maintenance workflow.
 Emergency remediation never auto-merges.
 
 ## Incident containment
 
-Run **Hawk incident containment** only through the protected `production`
+Run **HawkOps incident containment** only through the protected `production`
 environment. It accepts a vulnerability, packages, repositories, and optional
-owners. It freezes matching updates, closes only trusted open Hawk/Renovate
+owners. It freezes matching updates, closes only trusted open HawkOps/Renovate
 pull requests for those packages, notifies the repository dashboard, and
 uploads a 90-day audit. It never merges, rewrites history, or unfreezes a
 repository automatically.
@@ -414,10 +414,10 @@ Online `hawk scan` queries OSV. Plugin development is documented in
 
 ## Guarded merge queue
 
-**Hawk guarded merge queue** runs every 15 minutes. A pull request is skipped
+**HawkOps guarded merge queue** runs every 15 minutes. A pull request is skipped
 unless all of these are true:
 
-- it is authored by Hawk or uses a `renovate/**` branch;
+- it is authored by HawkOps or uses a `renovate/**` branch;
 - it has `hawk-merge-queue` and `risk:low`;
 - it has no security, moderate, high, or critical risk label;
 - at least one CI signal exists and every signal is green;
@@ -430,13 +430,13 @@ Skipped reasons are written to the Actions job summary. Manual runs default to
 
 ## Monitoring and recovery
 
-- **Hawk GitHub events** runs every five minutes, processes trusted commands and
+- **HawkOps GitHub events** runs every five minutes, processes trusted commands and
   dependency pull requests, and records its result in the GitHub job summary.
-- **Hawk workflow failure alerts** creates or updates one actionable issue per
+- **HawkOps workflow failure alerts** creates or updates one actionable issue per
   failing critical workflow and can relay it to Slack.
-- **Hawk installation audit** checks every App installation, permission, and
+- **HawkOps installation audit** checks every App installation, permission, and
   repository selection.
-- **Hawk command E2E** posts real `/hawk status`, `/hawk doctor`,
+- **HawkOps command E2E** posts real `/hawk status`, `/hawk doctor`,
   `/hawk apply`, and `/hawk retry` comments, dispatches the GitHub event
   workflow, verifies App-authored replies, and waits for targeted maintenance.
 
@@ -446,13 +446,13 @@ idempotent and remain restricted to trusted dashboards and users with write,
 maintain, or admin access.
 
 Use `/hawk remediate <PR>` when a trusted dependency update has failed checks.
-Hawk collects check-run annotations and commit statuses, chooses a lower-risk
+HawkOps collects check-run annotations and commit statuses, chooses a lower-risk
 stable version, and can execute npm or Composer lockfile regeneration with
 install scripts disabled. Exact generated-test and migration paths may also
-change when they were approved by Hawk's deterministic plan or a reviewed
+change when they were approved by HawkOps's deterministic plan or a reviewed
 `.github/hawk-migrations.json` file on the protected base branch.
 
-If a guarded command fails, Hawk classifies its bounded output and can apply a
+If a guarded command fails, HawkOps classifies its bounded output and can apply a
 matching React/Next/TypeScript, ESLint, PHP/Composer, Python, Docker, GitHub
 Actions, or database recipe. It then reruns the lockfile refresh and the
 complete repository check suite. The loop stops after three attempts, repeated
@@ -468,7 +468,7 @@ Use `/hawk rollback <PR>` only after a merged dependency update causes a
 regression. Rollback always opens a new pull request and never bypasses
 repository checks or human review.
 
-The **Hawk Post-Merge Guardian** starts automatically for merged trusted
+The **HawkOps Post-Merge Guardian** starts automatically for merged trusted
 dependency pull requests. It monitors check runs, commit statuses, and
 deployments tied to the exact merge SHA. Three stable successful polls mark
 the merge healthy. A confirmed failure dispatches one guarded rollback and

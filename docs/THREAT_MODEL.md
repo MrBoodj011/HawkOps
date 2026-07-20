@@ -1,6 +1,6 @@
-# Hawk threat model
+# HawkOps threat model
 
-This threat model covers the GitHub-native Hawk control plane, short-lived
+This threat model covers the GitHub-native HawkOps control plane, short-lived
 GitHub App tokens, repository write operations, dependency evidence, and
 cross-organization isolation.
 
@@ -43,13 +43,13 @@ cross-organization isolation.
 - `node scripts/production-pilot.mjs` exercises outage, expired-token,
   duplicate-delivery, rate-limit, partial-rollout, and rollback-failure
   invariants.
-- **Hawk P0 production pilot** validates live installation isolation in an
+- **HawkOps P0 production pilot** validates live installation isolation in an
   explicitly authorized non-production repository.
 
 ## Independent review gate
 
 The automated controls do not constitute an independent penetration test.
-Before treating Hawk as an unattended production control, commission a review
+Before treating HawkOps as an unattended production control, commission a review
 covering GitHub App permissions, workflow injection, token scope, tenant
 isolation, package-manager adapters, rollback behavior, and incident response.
 Track findings through private GitHub Security Advisories and record the

@@ -390,7 +390,7 @@ export async function planRemediation({
   if (!request) {
     return {
       available: false,
-      reason: "Hawk could not safely identify the package and version range."
+      reason: "HawkOps could not safely identify the package and version range."
     };
   }
   try {
@@ -630,13 +630,13 @@ export function buildRemediationReport(plan, pullNumber) {
   const autonomous = plan.autonomous;
   return [
     "<!-- hawk-remediation-plan:v1 -->",
-    "## Hawk intelligent remediation",
+    "## HawkOps intelligent remediation",
     "",
     autonomous?.mode === "source-repair"
-      ? `Hawk selected guarded source repair for PR #${pullNumber}.`
+      ? `HawkOps selected guarded source repair for PR #${pullNumber}.`
       : plan.available
-        ? `Hawk selected a lower-risk fallback for PR #${pullNumber}.`
-        : `Hawk could not create a safe remediation for PR #${pullNumber}.`,
+        ? `HawkOps selected a lower-risk fallback for PR #${pullNumber}.`
+        : `HawkOps could not create a safe remediation for PR #${pullNumber}.`,
     "",
     ...(plan.packageName
       ? [
@@ -665,7 +665,7 @@ export function buildRemediationReport(plan, pullNumber) {
           ]
         : [`- Reason: ${plan.reason}`]),
     "",
-    "The original pull request remains available as the audit source. Hawk will not force-push untrusted fork branches."
+    "The original pull request remains available as the audit source. HawkOps will not force-push untrusted fork branches."
   ].join("\n");
 }
 

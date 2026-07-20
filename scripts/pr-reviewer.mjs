@@ -157,7 +157,7 @@ function addedLineFindings(entry, filePath) {
       blocked: true,
       category: "secrets",
       message:
-        "A credential-like value was added. Remove it from the commit and rotate it if it was real; Hawk intentionally redacted the value.",
+        "A credential-like value was added. Remove it from the commit and rotate it if it was real; HawkOps intentionally redacted the value.",
       ruleId: "secret-in-diff",
       severity: "critical",
       title: "Potential secret committed"
@@ -674,7 +674,7 @@ export function buildReviewerCheck(review, files = []) {
         : review.verdict === "Review"
           ? "neutral"
           : "success",
-    name: "Hawk PR Reviewer",
+    name: "HawkOps PR Reviewer",
     output: {
       annotations,
       summary: [
@@ -707,9 +707,9 @@ export function renderReviewerComment({
   );
   return [
     reviewerCommentMarker,
-    `## Hawk PR Reviewer: ${review.verdict}`,
+    `## HawkOps PR Reviewer: ${review.verdict}`,
     "",
-    `Hawk reviewed PR #${Number(pull.number) || 0} using its bounded GitHub diff. Secret values are never reproduced in this report.`,
+    `HawkOps reviewed PR #${Number(pull.number) || 0} using its bounded GitHub diff. Secret values are never reproduced in this report.`,
     "",
     "| Signal | Count |",
     "| --- | ---: |",
@@ -732,7 +732,7 @@ export function renderReviewerComment({
       : ["No actionable deterministic finding was detected."]),
     "",
     review.incomplete
-      ? "**Evidence warning:** part of the diff was omitted, binary, or above Hawk's review budget."
+      ? "**Evidence warning:** part of the diff was omitted, binary, or above HawkOps's review budget."
       : `Reviewed ${review.filesReviewed} changed file(s) with complete bounded patch evidence.`,
     "",
     "_Hawk reports high-confidence static evidence. Repository tests, CodeQL, secret scanning, and human review remain authoritative._",

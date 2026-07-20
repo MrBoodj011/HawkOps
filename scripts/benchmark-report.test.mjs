@@ -21,7 +21,7 @@ const execution = {
   qualification: "engineering-baseline",
   runs: [
     {
-      tool: "Hawk",
+      tool: "HawkOps",
       version: "1.0.0",
       observations: [
         {
@@ -51,7 +51,7 @@ test("versioned benchmark scores case-level observations", () => {
       precision: 1,
       recall: 1,
       remediationSuccess: 1,
-      tool: "Hawk",
+      tool: "HawkOps",
       version: "1.0.0"
     }
   ]);
@@ -67,7 +67,7 @@ test("benchmark report labels non-independent evidence", () => {
         precision: 0.9,
         recall: 0.9,
         remediationSuccess: 0.85,
-        tool: "Hawk",
+        tool: "HawkOps",
         version: "1.0.0"
       }
     ],
@@ -77,7 +77,7 @@ test("benchmark report labels non-independent evidence", () => {
       qualification: "engineering-baseline"
     }
   );
-  assert.match(report, /Hawk dependency automation benchmark/);
+  assert.match(report, /HawkOps dependency automation benchmark/);
   assert.match(report, /90\.0%/);
   assert.match(report, /not independently verified/);
 });

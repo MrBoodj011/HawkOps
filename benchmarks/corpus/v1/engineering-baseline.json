@@ -5,7 +5,7 @@
   "description": "Deterministic adapter baseline used to validate the public scoring harness. It is not an independent production comparison.",
   "runs": [
     {
-      "tool": "Hawk",
+      "tool": "HawkOps",
       "version": "1.10.0",
       "configuration": "balanced",
       "runner": "fixture-adapter-v1",

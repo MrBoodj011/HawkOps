@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const fc = require("fast-check");
 
-test("Scorecard-visible property fuzzing enforces the Hawk command boundary", async () => {
+test("Scorecard-visible property fuzzing enforces the HawkOps command boundary", async () => {
   const { parseDashboardCommand } = await import("./dependency-intelligence.mjs");
   const allowed = new Set([
     "apply",

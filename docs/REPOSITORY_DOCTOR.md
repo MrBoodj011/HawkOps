@@ -12,7 +12,7 @@ specific recommendation for every finding.
 | Category | Evidence inspected |
 | --- | --- |
 | Security | App permissions, default-branch protection, secret scanning, Dependabot alerts, lockfiles, CODEOWNERS, and CodeQL |
-| CI | Workflow coverage, Hawk canary visibility, validation workflow naming, and event automation |
+| CI | Workflow coverage, HawkOps canary visibility, validation workflow naming, and event automation |
 | Tests | Code/test layout and visible coverage configuration |
 | Dependencies | Bounded npm registry and supply-chain evidence from the repository SBOM |
 | Architecture | Package boundaries, workspace signals, archived state, and root-level code concentration |
@@ -25,7 +25,7 @@ safe result.
 
 ## Dependency evidence
 
-For up to five npm packages identified by the repository SPDX SBOM, Hawk
+For up to five npm packages identified by the repository SPDX SBOM, HawkOps
 collects bounded public evidence:
 
 - npm deprecation and replacement notices;
@@ -36,7 +36,7 @@ collects bounded public evidence:
 - `preinstall`, `install`, and `postinstall` script behavior; and
 - high-popularity npm search results close to the requested package name.
 
-Hawk can report:
+HawkOps can report:
 
 - `abandoned` for explicit deprecation, an archived source repository, or an
   old low-adoption package;
@@ -51,14 +51,14 @@ Hawk can report:
   package.
 
 Every signal includes severity, confidence, bounded evidence, and a
-recommendation. Hawk blocks only high-confidence combinations or dangerous
+recommendation. HawkOps blocks only high-confidence combinations or dangerous
 script evidence. Registry outages remain `unavailable`; they do not produce a
 clean verdict.
 
 ## Limits
 
 - Repository architecture is inferred from the Git tree and language summary;
-  Hawk does not claim to understand business architecture from filenames.
+  HawkOps does not claim to understand business architecture from filenames.
 - Popular and stable packages can release infrequently. Age alone does not
   mark a package abandoned; the stale heuristic also requires low adoption.
 - Maintainer changes and install scripts require human review. They are risk

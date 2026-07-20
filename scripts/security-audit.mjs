@@ -206,7 +206,7 @@ export function securityAuditMarkdown(report) {
       )
     : ["| - | - | - | No findings |"];
   return [
-    "# Hawk automated security audit",
+    "# HawkOps automated security audit",
     "",
     `Result: **${report.passed ? "passed" : "failed"}**`,
     `Files scanned: **${report.filesScanned}**`,

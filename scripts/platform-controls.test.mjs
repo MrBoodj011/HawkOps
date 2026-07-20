@@ -58,7 +58,7 @@ test("public benchmark computes comparable quality metrics", () => {
       remediationAttempts: 10,
       remediationSuccesses: 9,
       timeToMergeHours: 3,
-      tool: "Hawk",
+      tool: "HawkOps",
       truePositives: 9
     },
     {
@@ -71,7 +71,7 @@ test("public benchmark computes comparable quality metrics", () => {
       truePositives: 7
     }
   ]);
-  assert.equal(value[0].tool, "Hawk");
+  assert.equal(value[0].tool, "HawkOps");
   assert.equal(value[0].remediationSuccess, 0.9);
 });
 

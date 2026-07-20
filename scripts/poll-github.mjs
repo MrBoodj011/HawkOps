@@ -205,7 +205,7 @@ async function processPull({
 }) {
   const encoded = encodeRepository(repository.full_name);
   const checks = await client.request(
-    `/repos/${encoded}/commits/${encodeURIComponent(pull.head.sha)}/check-runs?check_name=${encodeURIComponent("Hawk PR Reviewer")}&status=completed&per_page=100`
+    `/repos/${encoded}/commits/${encodeURIComponent(pull.head.sha)}/check-runs?check_name=${encodeURIComponent("HawkOps PR Reviewer")}&status=completed&per_page=100`
   );
   if (
     (checks.check_runs || []).some(
@@ -242,7 +242,7 @@ function selectedRepositories(repositories, requested = "") {
       !repository.archived &&
       !repository.fork &&
       repository.owner?.login &&
-      repository.full_name !== `${repository.owner.login}/Hawk` &&
+      repository.full_name !== `${repository.owner.login}/HawkOps` &&
       (selected.size === 0 || selected.has(repository.full_name))
   );
 }
@@ -312,7 +312,7 @@ export async function pollGitHub({
   }
 
   if (failures.length) {
-    throw new Error(`Hawk GitHub polling failed:\n${failures.join("\n")}`);
+    throw new Error(`HawkOps GitHub polling failed:\n${failures.join("\n")}`);
   }
   return {
     processed: results.filter(
@@ -350,7 +350,7 @@ export async function main() {
     repositories: process.env.HAWK_REPOSITORIES || ""
   });
   console.log(
-    `Hawk GitHub polling completed: ${result.processed} event(s) across ${result.repositories} repository/repositories.`
+    `HawkOps GitHub polling completed: ${result.processed} event(s) across ${result.repositories} repository/repositories.`
   );
 }
 

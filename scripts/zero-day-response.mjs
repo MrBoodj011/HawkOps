@@ -21,7 +21,7 @@ import {
 const apiVersion = "2022-11-28";
 const botLogin = "cybrense-hawk[bot]";
 const dashboardTitles = new Set([
-  "Hawk Dependency Dashboard",
+  "HawkOps Dependency Dashboard",
   "Cybrense Maintainer Dashboard"
 ]);
 const advisoryIdPattern =
@@ -244,7 +244,7 @@ export function normalizeAdvisory(value = {}, requestedId = "") {
     cveIds[0] || requestedId || value.id || ""
   ).toUpperCase();
   if (!advisoryIdPattern.test(advisoryId)) {
-    throw new Error("Hawk received an invalid vulnerability identifier.");
+    throw new Error("HawkOps received an invalid vulnerability identifier.");
   }
   const affected = (value.affected || [])
     .map((entry) => ({
@@ -602,7 +602,7 @@ async function ensureDashboard(client, repository) {
         description: "Dependency maintenance",
         name: "dependencies"
       },
-      { color: "0877ff", description: "Managed by Hawk", name: "hawk" }
+      { color: "0877ff", description: "Managed by HawkOps", name: "hawk" }
     ]) {
       try {
         await client.request(`/repos/${encoded}/labels`, {
@@ -618,9 +618,9 @@ async function ensureDashboard(client, repository) {
     dashboard = await client.request(`/repos/${encoded}/issues`, {
       body: JSON.stringify({
         body:
-          "Managed by Hawk. Emergency dependency controls and auditable decisions are recorded below.",
+          "Managed by HawkOps. Emergency dependency controls and auditable decisions are recorded below.",
         labels: ["dependencies", "hawk"],
-        title: "Hawk Dependency Dashboard"
+        title: "HawkOps Dependency Dashboard"
       }),
       method: "POST"
     });
@@ -641,7 +641,7 @@ function renderContainmentComment({
   urgency
 }) {
   return [
-    `## Hawk zero-day containment: ${advisory.advisoryId}`,
+    `## HawkOps zero-day containment: ${advisory.advisoryId}`,
     "",
     `**${markdownInline(advisory.summary, 1_000)}**`,
     "",
@@ -664,7 +664,7 @@ function renderContainmentComment({
       return `| \`${exposure.packageName}\` | \`${exposure.affectedVersion}\` | ${fixed} | ${control} |`;
     }),
     "",
-    "Emergency pull requests require repository checks and human review. Hawk never auto-merges zero-day remediation.",
+    "Emergency pull requests require repository checks and human review. HawkOps never auto-merges zero-day remediation.",
     "",
     ...records.map(encodeZeroDayMarker),
     auditMarker
@@ -893,7 +893,7 @@ async function containRepository({
 
 function renderReport(report) {
   const lines = [
-    "# Hawk zero-day response",
+    "# HawkOps zero-day response",
     "",
     `- Organization: \`${markdownInline(report.organization, 39)}\``,
     `- Mode: **${report.mode}**`,
@@ -927,7 +927,7 @@ export async function runZeroDayResponse({
   advisoryId = "",
   client,
   controlClient = client,
-  controlRepository = "Cybrense-IT-Services/Hawk",
+  controlRepository = "MrBoodj011/HawkOps",
   fetchImplementation = fetch,
   mode = "dry-run",
   organization,
@@ -1036,7 +1036,7 @@ async function main() {
     controlClient,
     controlRepository:
       process.env.HAWK_CONTROL_REPOSITORY ||
-      "Cybrense-IT-Services/Hawk",
+      "MrBoodj011/HawkOps",
     mode,
     organization,
     privateKey: process.env.HAWK_PRIVATE_KEY?.replaceAll("\\n", "\n"),

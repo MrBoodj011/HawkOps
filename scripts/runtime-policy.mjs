@@ -13,24 +13,24 @@ import {
 } from "./policy-profiles.mjs";
 
 const dashboardTitles = new Set([
-  "Hawk Dependency Dashboard",
+  "HawkOps Dependency Dashboard",
   "Cybrense Maintainer Dashboard"
 ]);
-const excludedRepositories = new Set([".github", "Hawk", "cybrense-maintainer"]);
+const excludedRepositories = new Set([".github", "HawkOps", "cybrense-maintainer"]);
 const remediationValuePattern = /^[A-Za-z0-9@._:+\/-]+$/;
 const managedLabels = [
-  ["hawk", "0877ff", "Managed by Hawk"],
+  ["hawk", "0877ff", "Managed by HawkOps"],
   ["dependencies", "0366d6", "Dependency maintenance"],
-  ["hawk-merge-queue", "0e8a16", "Eligible for Hawk guarded merge queue"],
+  ["hawk-merge-queue", "0e8a16", "Eligible for HawkOps guarded merge queue"],
   ["risk:low", "2da44e", "Low-risk dependency update"],
   ["risk:moderate", "bf8700", "Moderate-risk dependency update"],
   ["risk:high", "cf222e", "High-risk dependency update"],
   ["risk:critical", "82071e", "Critical-risk dependency update"],
-  ["risk-score:20", "a7f3d0", "Hawk risk score 20/100"],
-  ["risk-score:50", "ffd8b5", "Hawk risk score 50/100"],
-  ["risk-score:80", "ff8182", "Hawk risk score 80/100"],
-  ["risk-score:95", "82071e", "Hawk risk score 95/100"],
-  ["hawk-zero-day", "b60205", "Emergency zero-day response managed by Hawk"],
+  ["risk-score:20", "a7f3d0", "HawkOps risk score 20/100"],
+  ["risk-score:50", "ffd8b5", "HawkOps risk score 50/100"],
+  ["risk-score:80", "ff8182", "HawkOps risk score 80/100"],
+  ["risk-score:95", "82071e", "HawkOps risk score 95/100"],
+  ["hawk-zero-day", "b60205", "Emergency zero-day response managed by HawkOps"],
   ["emergency", "d1242f", "Emergency security remediation"],
   [
     "security-review-required",
@@ -55,11 +55,11 @@ export function createRemediationRule({
     !remediationValuePattern.test(packageName || "") ||
     !/^\d+(?:\.\d+){1,3}(?:[-+][A-Za-z0-9.-]+)?$/.test(version || "")
   ) {
-    throw new Error("Invalid Hawk remediation rule.");
+    throw new Error("Invalid HawkOps remediation rule.");
   }
   return {
     allowedVersions: version,
-    description: `Hawk remediation fallback for ${packageName} in ${repository}`,
+    description: `HawkOps remediation fallback for ${packageName} in ${repository}`,
     matchDatasources: [datasource],
     matchPackageNames: [packageName],
     matchRepositories: [repository]
@@ -84,10 +84,10 @@ export function createZeroDayRule({
         fixedVersion || ""
       ))
   ) {
-    throw new Error("Invalid Hawk zero-day rule.");
+    throw new Error("Invalid HawkOps zero-day rule.");
   }
   const shared = {
-    description: `Hawk zero-day ${advisoryId} containment for ${packageName} in ${repository}`,
+    description: `HawkOps zero-day ${advisoryId} containment for ${packageName} in ${repository}`,
     matchDatasources: [datasource],
     matchPackageNames: [packageName],
     matchRepositories: [repository]
@@ -109,7 +109,7 @@ export function createZeroDayRule({
     allowedVersions: minimumSafe ? `>=${fixedVersion}` : fixedVersion,
     ...shared,
     prBodyNotes: [
-      `Emergency remediation for ${advisoryId}. Hawk will never auto-merge this pull request.`
+      `Emergency remediation for ${advisoryId}. HawkOps will never auto-merge this pull request.`
     ],
     semanticCommitType: "fix"
   };
@@ -139,7 +139,7 @@ export function buildRuntimePolicy(repositoryComments, now = Date.now()) {
     if (entry.policyError) {
       policyFreezeRules.push({
         description:
-          "Hawk repository policy validation failed; dependency updates are frozen",
+          "HawkOps repository policy validation failed; dependency updates are frozen",
         enabled: false,
         matchRepositories: [entry.repository]
       });
@@ -147,7 +147,7 @@ export function buildRuntimePolicy(repositoryComments, now = Date.now()) {
     const freeze = resolveRepositoryFreeze(entry.comments);
     if (freeze?.active) {
       operatorFreezeRules.push({
-        description: `Hawk operator freeze for ${entry.repository}`,
+        description: `HawkOps operator freeze for ${entry.repository}`,
         enabled: false,
         matchRepositories: [entry.repository]
       });
@@ -188,7 +188,7 @@ export function buildRuntimePolicy(repositoryComments, now = Date.now()) {
         })
       ),
       ...snoozes.map((snooze) => ({
-        description: `Hawk snooze for ${snooze.packageName} in ${snooze.repository} until ${snooze.until}`,
+        description: `HawkOps snooze for ${snooze.packageName} in ${snooze.repository} until ${snooze.until}`,
         enabled: false,
         matchPackageNames: [snooze.packageName],
         matchRepositories: [snooze.repository]
@@ -347,7 +347,7 @@ export async function run({
     } catch (error) {
       policyError = error.message;
       console.error(
-        `Hawk policy validation failed for ${repository.full_name}; updates are frozen for this repository: ${error.message}`
+        `HawkOps policy validation failed for ${repository.full_name}; updates are frozen for this repository: ${error.message}`
       );
     }
     repositoryComments.push({
@@ -391,7 +391,7 @@ export async function run({
   await fs.mkdir(path.dirname(outputPath), { recursive: true });
   await fs.writeFile(outputPath, `${JSON.stringify(policy, null, 2)}\n`);
   console.log(
-    `Hawk runtime policy: ${policy.snoozes.length} active snooze(s) and ${policy.zeroDayRecords.length} zero-day control(s) across ${selected.length} repository/repositories.`
+    `HawkOps runtime policy: ${policy.snoozes.length} active snooze(s) and ${policy.zeroDayRecords.length} zero-day control(s) across ${selected.length} repository/repositories.`
   );
   return policy;
 }
