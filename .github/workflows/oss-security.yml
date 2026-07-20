@@ -91,7 +91,9 @@ jobs:
               /workspace
           )"
           trap 'docker rm --force "${container}" >/dev/null 2>&1 || true' EXIT
-          tar -C "${GITHUB_WORKSPACE}" -cf - . | docker cp - "${container}:/workspace"
+          tar -C "${GITHUB_WORKSPACE}" \
+            --transform='s#^\./#workspace/#' \
+            -cf - . | docker cp - "${container}:/"
           docker start --attach "${container}"
 
       - name: Gitleaks current-tree scan
