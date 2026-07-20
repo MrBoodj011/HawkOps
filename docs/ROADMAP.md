@@ -76,7 +76,11 @@ workflow verification.
 - Protected second-organization P0 pilot workflow with a denied-repository
   isolation assertion.
 - Repository-native threat model, immutable-workflow audit, App-permission
-  drift detection, and deterministic parser fuzzing.
+  drift detection, and pinned `fast-check` property fuzzing.
+- Least-privilege separation between target-repository App tokens and the
+  Hawk-only control token used for workflow dispatch.
+- Private vulnerability reporting and a protected external-pilot approval
+  environment.
 
 ## Next improvements
 

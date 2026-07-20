@@ -17,6 +17,11 @@ simulation with a live, non-destructive installation-isolation test.
   environment secret.
 - Require a human environment approval from the pilot owner.
 
+The Hawk repository currently uses `MrBoodj011` as the sole protected
+`hawk-pilot` environment reviewer. The public `ViperQB/hawk-e2e` repository is
+the designated non-production fixture, `ViperQB/ViperQB-Middleware` is the
+denied-access control, and issue `ViperQB/hawk-e2e#2` is the command target.
+
 Do not use a repository that deploys to production, stores customer data, or
 contains credentials intended for destructive integration tests.
 

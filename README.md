@@ -29,6 +29,9 @@
   <a href="https://www.npmjs.com/package/cybrense-hawk">
     <img src="https://img.shields.io/npm/v/cybrense-hawk?logo=npm&logoColor=white" alt="npm package version">
   </a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/Cybrense-IT-Services/Hawk">
+    <img src="https://api.scorecard.dev/projects/github.com/Cybrense-IT-Services/Hawk/badge" alt="OpenSSF Scorecard">
+  </a>
   <img src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white" alt="Node.js 20 or newer">
   <img src="https://img.shields.io/badge/Renovate-powered-1A1F6C?logo=renovatebot&logoColor=white" alt="Powered by Renovate">
   <a href="LICENSE">
@@ -58,6 +61,8 @@
   <a href="docs/PRODUCTION_PILOT.md"><strong>P0 pilot</strong></a>
   |
   <a href="docs/THREAT_MODEL.md"><strong>Threat model</strong></a>
+  |
+  <a href="docs/SECURITY_REVIEW.md"><strong>Security review</strong></a>
   |
   <a href="docs/OPERATIONS.md"><strong>Operations</strong></a>
   |
@@ -106,8 +111,8 @@ It is designed around four rules:
 | Tenant boundary | Explicit organization allowlist, scoped tokens, and tenant-derived encryption |
 | Event reliability | App-authored idempotency markers, bounded retries, rate limiting, circuit breaking, and workflow failure alerts |
 | Autonomous remediation | Failed-check diagnostics, verified target or stable fallback selection, bounded JavaScript, TypeScript, PHP, Java, C#, Go, Rust, Ruby, and Kotlin source/config fixes, guarded missing-test generation, deterministic multi-ecosystem migrations, bounded failure repair, shell-free npm/Composer adapters, isolated branches, repository tests, and review-gated PRs |
-| Production hardening | Deterministic outage, expired-token, replay, rate-limit, partial-rollout, and rollback-failure simulations plus a protected second-organization pilot |
-| Security verification | Threat model, immutable-workflow audit, deterministic parser fuzzing, and an explicit independent penetration-test gate |
+| Production hardening | Deterministic outage, expired-token, replay, rate-limit, partial-rollout, and rollback-failure simulations plus a protected second-organization pilot workflow |
+| Security verification | Threat model, immutable-workflow audit, `fast-check` property fuzzing, private vulnerability reporting, and an explicit independent penetration-test gate |
 | Release evidence | SPDX, OpenVEX, SLSA provenance, and keyless GitHub OIDC/Sigstore attestations verified with `gh attestation verify` |
 | Installation audit | Permission and repository-scope validation |
 | GitHub event worker | Immediate repository events with a five-minute idempotent recovery poller |
@@ -116,8 +121,18 @@ It is designed around four rules:
 | Operator interface | GitHub issues, Actions, checks, and pull requests |
 
 [View the current release](https://github.com/Cybrense-IT-Services/Hawk/releases/latest)
-or open the private
+or open the public
 [organization health issue](https://github.com/Cybrense-IT-Services/Hawk/issues/1).
+
+### Verification boundaries
+
+- The external `ViperQB/hawk-e2e` fixture, denied-access control repository,
+  and protected `hawk-pilot` environment are ready. A successful live Actions
+  run and retained evidence artifact are still required.
+- The checked-in benchmark is an engineering baseline, not an independently
+  verified comparison.
+- No independent penetration test is claimed. The required evidence and retest
+  gate are documented in [Independent security review](docs/SECURITY_REVIEW.md).
 
 ## GitHub health reporting
 

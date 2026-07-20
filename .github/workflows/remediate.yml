@@ -28,7 +28,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
-      actions: write
       contents: read
     steps:
       - name: Checkout Hawk
@@ -51,6 +50,17 @@ jobs:
           permission-metadata: read
           permission-pull-requests: write
           permission-statuses: read
+
+      - name: Create Hawk control token
+        id: control-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.HAWK_CLIENT_ID }}
+          private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
+          owner: Cybrense-IT-Services
+          repositories: Hawk
+          permission-actions: write
+          permission-metadata: read
 
       - name: Plan a stable lower-risk fallback
         id: plan
@@ -177,7 +187,7 @@ jobs:
       - name: Rerun targeted Hawk maintenance through the reviewed adapter
         if: ${{ steps.plan.outputs.autonomous_executable != 'true' }}
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.control-token.outputs.token }}
         run: >-
           gh workflow run renovate.yml
           --repo Cybrense-IT-Services/Hawk

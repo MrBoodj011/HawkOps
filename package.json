@@ -79,5 +79,8 @@
   "publishConfig": {
     "access": "public",
     "provenance": true
+  },
+  "devDependencies": {
+    "fast-check": "4.9.0"
   }
 }

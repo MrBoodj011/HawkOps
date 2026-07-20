@@ -12,7 +12,7 @@ export class IdempotencyJournal {
   }
 
   begin(deliveryId) {
-    const normalized = String(deliveryId || "").trim();
+    const normalized = String(deliveryId || "");
     if (!/^[A-Za-z0-9._:-]{1,160}$/.test(normalized)) {
       throw new Error("A bounded delivery identifier is required.");
     }

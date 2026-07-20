@@ -37,8 +37,9 @@ cross-organization isolation.
 - `node scripts/security-audit.mjs` checks workflow pins, dangerous triggers,
   broad permissions, credential-shaped files, App permission drift, and Action
   policy.
-- `node --test scripts/security-fuzz.test.mjs` sends deterministic untrusted
-  values through command, repair-path, and delivery-id parsers.
+- `node --test scripts/security-fuzz.test.mjs` uses the pinned `fast-check`
+  property engine and reproducible seeds to send untrusted values through
+  command, repair-path, and delivery-id parsers.
 - `node scripts/production-pilot.mjs` exercises outage, expired-token,
   duplicate-delivery, rate-limit, partial-rollout, and rollback-failure
   invariants.
@@ -52,4 +53,5 @@ Before treating Hawk as an unattended production control, commission a review
 covering GitHub App permissions, workflow injection, token scope, tenant
 isolation, package-manager adapters, rollback behavior, and incident response.
 Track findings through private GitHub Security Advisories and record the
-reviewed commit SHA and remediation release.
+reviewed commit SHA and remediation release. The complete evidence checklist is
+in [`SECURITY_REVIEW.md`](SECURITY_REVIEW.md).

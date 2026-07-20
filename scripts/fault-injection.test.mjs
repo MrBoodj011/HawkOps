@@ -30,6 +30,7 @@ test("duplicate delivery IDs are rejected before side effects", () => {
   assert.equal(journal.begin("github-delivery:123"), true);
   assert.equal(journal.begin("github-delivery:123"), false);
   assert.throws(() => journal.begin("../unsafe"), /bounded delivery/);
+  assert.throws(() => journal.begin("github-delivery:123 "), /bounded delivery/);
 });
 
 test("token refresh happens once and does not hide permanent authorization errors", async () => {

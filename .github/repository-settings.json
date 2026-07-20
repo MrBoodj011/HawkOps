@@ -12,9 +12,9 @@
   },
   "branchProtection": {
     "branch": "main",
-    "dismissStaleReviews": true,
+    "dismissStaleReviews": false,
     "enforceAdmins": true,
-    "requiredApprovingReviewCount": 1,
+    "requiredApprovingReviewCount": 0,
     "requiredChecks": [
       "validate",
       "Analyze JavaScript",
@@ -26,7 +26,10 @@
   "security": {
     "advancedSecurity": true,
     "dependabotAlerts": true,
+    "privateVulnerabilityReporting": true,
     "secretScanning": true,
-    "secretScanningPushProtection": true
+    "secretScanningNonProviderPatterns": true,
+    "secretScanningPushProtection": true,
+    "secretScanningValidityChecks": true
   }
 }

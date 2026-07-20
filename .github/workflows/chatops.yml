@@ -20,7 +20,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      actions: write
       contents: read
 
     steps:
@@ -34,6 +33,8 @@ jobs:
           client-id: ${{ vars.HAWK_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
           owner: Cybrense-IT-Services
+          repositories: Hawk
+          permission-actions: write
           permission-issues: write
           permission-metadata: read
           permission-pull-requests: read
@@ -42,4 +43,4 @@ jobs:
         run: node scripts/chatops.mjs
         env:
           HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
