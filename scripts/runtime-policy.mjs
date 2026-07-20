@@ -313,7 +313,7 @@ export async function run({
 } = {}) {
   const token = process.env.GITHUB_TOKEN;
   const organization = process.env.HAWK_ORG || "Cybrense-IT-Services";
-  const botLogin = process.env.HAWK_BOT_LOGIN || "cybrense-hawk[bot]";
+  const botLogin = process.env.HAWK_BOT_LOGIN || "hawkops-maintainer[bot]";
   if (!token) {
     throw new Error("GITHUB_TOKEN is required.");
   }

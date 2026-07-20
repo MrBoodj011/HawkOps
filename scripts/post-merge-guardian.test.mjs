@@ -18,7 +18,7 @@ const mergedPull = {
   number: 7,
   state: "closed",
   title: "chore(deps): update react",
-  user: { login: "cybrense-hawk[bot]" }
+  user: { login: "hawkops-maintainer[bot]" }
 };
 
 test("post-merge signal evaluation ties failures to the merge commit", () => {

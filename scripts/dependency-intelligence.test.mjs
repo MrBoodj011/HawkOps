@@ -75,7 +75,7 @@ test("repository freeze markers resolve to the latest operator decision", () => 
 
 test("zero-day markers retain only the latest active package decision", () => {
   const active = createZeroDayRecord({
-    actor: "cybrense-hawk[bot]",
+    actor: "hawkops-maintainer[bot]",
     advisoryId: "CVE-2026-12345",
     affectedVersion: "1.4.0",
     createdAt: "2026-07-19T10:00:00.000Z",

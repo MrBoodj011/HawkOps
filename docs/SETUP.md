@@ -137,4 +137,4 @@ runtime control path.
 
 Upload `assets/hawk.png` as the GitHub App logo and use the dark navy badge
 background. App-authored comments, checks, commits, and pull requests then use
-the `cybrense-hawk[bot]` identity.
+the `hawkops-maintainer[bot]` identity.

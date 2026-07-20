@@ -3,7 +3,7 @@ import { pathToFileURL } from "node:url";
 
 const apiVersion = "2022-11-28";
 const botLogins = new Set([
-  "cybrense-hawk[bot]",
+  "hawkops-maintainer[bot]",
   "renovate[bot]",
   "renovate-bot"
 ]);

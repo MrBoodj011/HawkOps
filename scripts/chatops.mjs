@@ -5,7 +5,7 @@ const apiVersion = "2022-11-28";
 const allowedAssociations = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 const maintainerRepository = "MrBoodj011/HawkOps";
 const commandPrefixes = new Set(["/hawk", "/cybrense"]);
-const hawkBotLogin = "cybrense-hawk[bot]";
+const hawkBotLogin = "hawkops-maintainer[bot]";
 const relayedCommands = new Set([
   "apply",
   "cancel",

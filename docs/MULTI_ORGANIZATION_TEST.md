@@ -26,14 +26,14 @@ These tests run in `npm run check` and on every pull request.
 Use a dedicated, non-production repository in an organization other than the
 HawkOps owner:
 
-1. install the public `cybrense-hawk` GitHub App for only the test repository;
+1. install the public `hawkops-maintainer` GitHub App for only the test repository;
 2. add the organization to `HAWK_ALLOWED_ORGANIZATIONS`;
 3. onboard that repository in dry-run mode, then apply;
 4. run **HawkOps command E2E** with the external organization, repository, and
    dashboard issue;
 5. exercise `status,doctor,apply,retry`;
 6. confirm all bot comments and pull requests are attributed to
-   `cybrense-hawk[bot]`;
+   `hawkops-maintainer[bot]`;
 7. run **HawkOps installation audit** and retain its Actions artifact;
 8. uninstall the test installation or keep it restricted to that repository.
 

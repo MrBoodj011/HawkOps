@@ -5,7 +5,7 @@ a short-lived installation token with only the repositories and permissions
 needed by that operation. No user token is used for normal maintenance.
 
 This document is the reviewed permission contract for the public
-`cybrense-hawk` App. Any permission increase requires a pull request, a security
+`hawkops-maintainer` App. Any permission increase requires a pull request, a security
 review, updated tests, and an installation audit.
 
 ## Repository permissions

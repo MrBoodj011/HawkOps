@@ -4,6 +4,17 @@ All notable HawkOps changes are documented here.
 
 ## Unreleased
 
+## [1.11.3](https://github.com/MrBoodj011/HawkOps/compare/v1.11.2...v1.11.3) (2026-07-20)
+
+### Branding
+
+- Transfer the GitHub App to `MrBoodj011` and publish it as **HawkOps
+  Maintainer** with the `hawkops-maintainer` slug.
+- Replace the legacy App URL, bot login, commit identity, workflow defaults,
+  migration targets, and tests with the canonical HawkOps App identity.
+- Refresh the repository README and visual identity with the final HawkOps
+  logo and badge colors.
+
 ### Features
 
 - Add bounded language-aware reachability traces for JavaScript, TypeScript,

@@ -19,7 +19,7 @@ const dependencyPull = {
   number: 12,
   state: "open",
   title: "chore(deps): update eslint",
-  user: { login: "cybrense-hawk[bot]" }
+  user: { login: "hawkops-maintainer[bot]" }
 };
 
 test("dependency pull detection accepts HawkOps and Renovate evidence", () => {

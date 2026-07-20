@@ -127,7 +127,7 @@ jobs:
         run: |
           set -euo pipefail
           git config user.name "HawkOps"
-          git config user.email "${HAWK_BOT_USER_ID}+cybrense-hawk[bot]@users.noreply.github.com"
+          git config user.email "${HAWK_BOT_USER_ID}+hawkops-maintainer[bot]@users.noreply.github.com"
           git add --all
           git diff --cached --quiet && {
             echo "The guarded remediation produced no dependency change." >&2

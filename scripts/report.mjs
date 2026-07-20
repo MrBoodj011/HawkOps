@@ -1569,7 +1569,7 @@ async function main() {
   const botLogin =
     process.env.HAWK_BOT_LOGIN ||
     process.env.CYBRENSE_BOT_LOGIN ||
-    "cybrense-hawk[bot]";
+    "hawkops-maintainer[bot]";
   const reportRepository =
     process.env.GITHUB_REPOSITORY || `${organization}/HawkOps`;
   const mode = process.env.RUN_MODE || "manual";

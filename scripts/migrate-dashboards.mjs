@@ -56,7 +56,7 @@ export function mergeCheckedTasks(legacyBody = "", hawkBody = "") {
 export function rebrandLegacyBody(body = "") {
   return String(body)
     .replaceAll("Cybrense Maintainer", "HawkOps")
-    .replaceAll("cybrense-maintainer", "cybrense-hawk");
+    .replaceAll("cybrense-maintainer", "hawkops-maintainer");
 }
 
 export function parseTargetRepositories(value = "", organization = DEFAULT_ORGANIZATION) {

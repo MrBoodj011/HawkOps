@@ -15,7 +15,7 @@ test("signed audit records are verifiable and tamper evident", () => {
   });
   const envelope = createSignedAuditRecord({
     action: "pr-check",
-    actor: "cybrense-hawk[bot]",
+    actor: "hawkops-maintainer[bot]",
     decision: "Safe",
     deliveryId: "delivery-1",
     evidence: { riskScore: 20 },

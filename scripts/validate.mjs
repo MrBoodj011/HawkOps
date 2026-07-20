@@ -1251,7 +1251,7 @@ requireText(
 );
 requireText(
   ".github/workflows/renovate.yml",
-  "cybrense-hawk[bot]@users.noreply.github.com",
+  "hawkops-maintainer[bot]@users.noreply.github.com",
   "bot commits must use the GitHub App identity"
 );
 requireText(

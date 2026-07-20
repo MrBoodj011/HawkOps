@@ -10,7 +10,7 @@ const campaignLabel = {
   name: "hawk-rollout"
 };
 const dependencyBots = new Set([
-  "cybrense-hawk[bot]",
+  "hawkops-maintainer[bot]",
   "dependabot[bot]",
   "renovate[bot]",
   "renovate-bot"

@@ -16,7 +16,7 @@
   "dependencyDashboard": true,
   "dependencyDashboardAutoclose": true,
   "dependencyDashboardTitle": "HawkOps Dependency Dashboard",
-  "dependencyDashboardHeader": "Managed by [HawkOps](https://github.com/apps/cybrense-hawk). Review pending updates below. Commands: `/hawk apply`, `/hawk status`, `/hawk explain <package>`, `/hawk snooze <package> <days>`, `/hawk unsnooze <package>`, `/hawk remediate <PR>`, and `/hawk rollback <PR>`.",
+  "dependencyDashboardHeader": "Managed by [HawkOps](https://github.com/apps/hawkops-maintainer). Review pending updates below. Commands: `/hawk apply`, `/hawk status`, `/hawk explain <package>`, `/hawk snooze <package> <days>`, `/hawk unsnooze <package>`, `/hawk remediate <PR>`, and `/hawk rollback <PR>`.",
   "dependencyDashboardLabels": [
     "dependencies",
     "hawk"
@@ -39,7 +39,7 @@
   "reviewersFromCodeOwners": true,
   "reviewersSampleSize": 2,
   "prBodyNotes": [
-    "Managed by [HawkOps](https://github.com/apps/cybrense-hawk). Guarded merging is limited to approved low-risk updates after all repository checks pass."
+    "Managed by [HawkOps](https://github.com/apps/hawkops-maintainer). Guarded merging is limited to approved low-risk updates after all repository checks pass."
   ],
   "major": {
     "dependencyDashboardApproval": true

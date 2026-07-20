@@ -48,7 +48,7 @@ test("rebrandLegacyBody updates the legacy identity", () => {
     rebrandLegacyBody(
       "Managed by Cybrense Maintainer at https://github.com/apps/cybrense-maintainer"
     ),
-    "Managed by HawkOps at https://github.com/apps/cybrense-hawk"
+    "Managed by HawkOps at https://github.com/apps/hawkops-maintainer"
   );
 });
 

@@ -388,7 +388,7 @@ test("GitHub Actions mode trusts only the HawkOps App bot or repository maintain
         comment: {
           author_association: "NONE",
           body: "/hawk apply",
-          user: { login: "cybrense-hawk[bot]" }
+          user: { login: "hawkops-maintainer[bot]" }
         }
       })
     ),
@@ -743,7 +743,7 @@ test("merged dependency pull requests dispatch guardian and ordered rollout", as
       number: 17,
       state: "closed",
       title: "chore(deps): update dependency shared-auth to v2",
-      user: { login: "cybrense-hawk[bot]" }
+      user: { login: "hawkops-maintainer[bot]" }
     },
     repository: {
       default_branch: "main",
