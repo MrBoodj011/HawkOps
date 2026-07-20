@@ -349,6 +349,12 @@ reachability traces, semantic API-surface diffs, SPDX licences, and OpenSSF
 Scorecard. Evidence schemas and trust boundaries are documented in
 [`INTELLIGENCE.md`](INTELLIGENCE.md).
 
+The **OpenSSF Scorecard** workflow downloads a checksum-pinned official CLI and
+scans the checked-out repository in local mode. This keeps private-repository
+analysis free and repository-local without GitHub Advanced Security or a
+long-lived personal access token. Its JSON evidence is retained as a workflow
+artifact and the score is rendered in the GitHub Actions job summary.
+
 Run **Cross-repository impact** with a comma-separated package list before a
 high-blast-radius migration. It downloads visible organization SBOMs, ranks
 affected repositories, services, and images, and keeps inaccessible SBOMs in

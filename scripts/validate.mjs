@@ -1012,11 +1012,6 @@ requireText(
 );
 requireText(
   ".github/repository-settings.json",
-  '"ossf/scorecard-action@*"',
-  "repository policy must allow the reviewed OpenSSF Scorecard publisher"
-);
-requireText(
-  ".github/repository-settings.json",
   '"sigstore/cosign-installer@*"',
   "repository policy must allow the reviewed Sigstore Cosign installer"
 );
@@ -1142,8 +1137,8 @@ requireText(
 );
 requireText(
   ".github/workflows/scorecard.yml",
-  "repo_token: ${{ github.token }}",
-  "Scorecard must use the current repository read token for private-repository evidence"
+  "--local=.",
+  "private Scorecard analysis must use the checked-out repository without a long-lived PAT"
 );
 requireText(
   ".github/workflows/oss-security.yml",
@@ -1267,18 +1262,18 @@ forbidText(
 );
 requireText(
   ".github/workflows/scorecard.yml",
-  "ossf/scorecard-action@",
-  "OpenSSF Scorecard analysis must be enabled"
+  "scorecard_5.5.0_linux_amd64.tar.gz",
+  "OpenSSF Scorecard CLI analysis must be enabled"
 );
 requireText(
   ".github/workflows/scorecard.yml",
-  "publish_results: ${{ !github.event.repository.private }}",
-  "private Scorecard results must remain repository-local"
+  "83b90a05c1540ef1390db1cd5711e5fd04be9c1d8537fb84d39d02092d6a8dff",
+  "OpenSSF Scorecard CLI must be checksum pinned"
 );
 requireText(
   ".github/workflows/scorecard.yml",
-  "if: ${{ !github.event.repository.private }}",
-  "private repositories must preserve Scorecard SARIF without attempting unavailable code-scanning uploads"
+  "path: results.json",
+  "private repositories must preserve repository-local Scorecard evidence"
 );
 requireText(
   ".github/workflows/impact.yml",
