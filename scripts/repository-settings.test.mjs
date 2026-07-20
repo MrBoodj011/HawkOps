@@ -96,7 +96,7 @@ test("unsupported paid controls are reported as plan-blocked", async () => {
   const results = await applyRepositorySettings({
     fetchImplementation,
     policy,
-    repository: "Example/Hawk",
+    repository: "Example/HawkOps",
     token: "test-token"
   });
 

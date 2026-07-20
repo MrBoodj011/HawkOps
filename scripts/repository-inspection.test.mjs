@@ -139,7 +139,7 @@ test("doctor keeps a complete repository healthy", () => {
     ],
     workflows: [
       { name: "CodeQL" },
-      { name: "Hawk dependency canary" }
+      { name: "HawkOps dependency canary" }
     ]
   });
   assert.equal(result.status, "healthy");

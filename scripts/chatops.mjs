@@ -3,7 +3,7 @@ import { pathToFileURL } from "node:url";
 
 const apiVersion = "2022-11-28";
 const allowedAssociations = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
-const maintainerRepository = "Cybrense-IT-Services/Hawk";
+const maintainerRepository = "MrBoodj011/HawkOps";
 const commandPrefixes = new Set(["/hawk", "/cybrense"]);
 const hawkBotLogin = "cybrense-hawk[bot]";
 const relayedCommands = new Set([
@@ -85,23 +85,23 @@ export function isAuthorizedEvent(event, command = parseCommand(event.comment?.b
 
 function helpMessage() {
   return [
-    "## Hawk commands",
+    "## HawkOps commands",
     "",
     "- `/hawk status` - open the central GitHub health issue and workflows.",
     "- `/hawk health` - refresh organization health now.",
     "- `/hawk onboard dry-run` - inspect repositories missing onboarding without writing changes.",
-    "- `/hawk apply` - run checked updates when posted on a repository Hawk Dependency Dashboard.",
+    "- `/hawk apply` - run checked updates when posted on a repository HawkOps Dependency Dashboard.",
     "- `/hawk retry` - rerun checked updates after a failed targeted run.",
     "- `/hawk cancel` - cancel queued or running targeted maintenance.",
     "- `/hawk status` - show the current repository maintenance state.",
     "- `/hawk explain <package>` - explain update risk from a repository Dependency Dashboard.",
     "- `/hawk preview <package>` - preview package evidence without creating a branch.",
-    "- `/hawk doctor` - score architecture, performance, tests, CI, documentation, security, dependencies, and Hawk configuration.",
+    "- `/hawk doctor` - score architecture, performance, tests, CI, documentation, security, dependencies, and HawkOps configuration.",
     "- `/hawk snooze <package> <days>` - pause one package for 1 to 90 days from a repository Dashboard.",
     "- `/hawk unsnooze <package>` - resume a snoozed package from a repository Dashboard.",
     "- `/hawk freeze` / `/hawk unfreeze` - stop or resume dependency branches for one repository.",
     "- `/hawk remediate <owner/repo#PR>` - safely refresh a failed dependency PR and rerun targeted maintenance.",
-    "- `/hawk rollback <owner/repo#PR>` - open a reviewed rollback PR for a merged Hawk dependency update.",
+    "- `/hawk rollback <owner/repo#PR>` - open a reviewed rollback PR for a merged HawkOps dependency update.",
     "- `/hawk rollback-last` - roll back the latest merged trusted dependency update from a repository Dashboard.",
     "- `/hawk help` - show this command list.",
     "",
@@ -183,12 +183,12 @@ async function repositoryStatus(client, repository) {
       pull.head?.ref?.startsWith("renovate/")
   );
   return [
-    `## Hawk status for \`${repository}\``,
+    `## HawkOps status for \`${repository}\``,
     "",
     `- Default branch: \`${metadata.default_branch}\``,
-    `- Open Hawk update PRs: **${updatePulls.length}**`,
+    `- Open HawkOps update PRs: **${updatePulls.length}**`,
     `- Repository: ${metadata.html_url}`,
-    `- Hawk workflows: https://github.com/${maintainerRepository}/actions`
+    `- HawkOps workflows: https://github.com/${maintainerRepository}/actions`
   ].join("\n");
 }
 
@@ -246,11 +246,11 @@ export async function runChatOps({
       commentClient,
       issueNumber,
       [
-        "## Hawk status",
+        "## HawkOps status",
         "",
-        "- [Organization health issue](https://github.com/Cybrense-IT-Services/Hawk/issues/1)",
-        "- [Health workflow](https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/health.yml)",
-        "- [Dependency maintenance workflow](https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/renovate.yml)"
+        "- [Organization health issue](https://github.com/MrBoodj011/HawkOps/issues/1)",
+        "- [Health workflow](https://github.com/MrBoodj011/HawkOps/actions/workflows/health.yml)",
+        "- [Dependency maintenance workflow](https://github.com/MrBoodj011/HawkOps/actions/workflows/renovate.yml)"
       ].join("\n")
     );
     return { status: "status" };
@@ -304,8 +304,8 @@ export async function runChatOps({
       commentClient,
       issueNumber,
       runs.length
-        ? `Cancelled ${runs.length} active Hawk run(s) for \`${command.repository}\`.`
-        : `No queued or running Hawk maintenance was found for \`${command.repository}\`.`
+        ? `Cancelled ${runs.length} active HawkOps run(s) for \`${command.repository}\`.`
+        : `No queued or running HawkOps maintenance was found for \`${command.repository}\`.`
     );
     return {
       cancelled: runs.length,
@@ -330,8 +330,8 @@ export async function runChatOps({
       commentClient,
       issueNumber,
       command.name === "rollback"
-        ? `Guarded rollback requested for \`${command.repository}#${command.pullNumber}\`. Hawk will open a new pull request; it will not auto-merge it.`
-        : `Safe remediation requested for \`${command.repository}#${command.pullNumber}\`. Hawk will validate ownership, update the branch, and rerun targeted maintenance.`
+        ? `Guarded rollback requested for \`${command.repository}#${command.pullNumber}\`. HawkOps will open a new pull request; it will not auto-merge it.`
+        : `Safe remediation requested for \`${command.repository}#${command.pullNumber}\`. HawkOps will validate ownership, update the branch, and rerun targeted maintenance.`
     );
     return {
       pullNumber: command.pullNumber,

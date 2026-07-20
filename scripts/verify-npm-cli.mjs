@@ -47,7 +47,7 @@ export function main() {
   }).trim();
   if (!supportsTrustedPublishing(version)) {
     throw new Error(
-      `npm ${version} cannot use trusted publishing. Hawk requires npm >= ${minimumVersion.join(".")}.`
+      `npm ${version} cannot use trusted publishing. HawkOps requires npm >= ${minimumVersion.join(".")}.`
     );
   }
   console.log(`npm ${version} supports OIDC trusted publishing.`);

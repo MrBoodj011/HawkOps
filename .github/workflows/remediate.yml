@@ -1,4 +1,4 @@
-name: Hawk dependency remediation
+name: HawkOps dependency remediation
 
 on:
   workflow_dispatch:
@@ -30,7 +30,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout Hawk
+      - name: Checkout HawkOps
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
@@ -51,14 +51,14 @@ jobs:
           permission-pull-requests: write
           permission-statuses: read
 
-      - name: Create Hawk control token
+      - name: Create HawkOps control token
         id: control-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
           client-id: ${{ vars.HAWK_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
-          owner: Cybrense-IT-Services
-          repositories: Hawk
+          owner: MrBoodj011
+          repositories: HawkOps
           permission-actions: write
           permission-metadata: read
 
@@ -126,14 +126,14 @@ jobs:
           HAWK_BOT_USER_ID: ${{ vars.HAWK_BOT_USER_ID }}
         run: |
           set -euo pipefail
-          git config user.name "Hawk"
+          git config user.name "HawkOps"
           git config user.email "${HAWK_BOT_USER_ID}+cybrense-hawk[bot]@users.noreply.github.com"
           git add --all
           git diff --cached --quiet && {
             echo "The guarded remediation produced no dependency change." >&2
             exit 1
           }
-          git commit -m "fix(deps): apply Hawk verified remediation"
+          git commit -m "fix(deps): apply HawkOps verified remediation"
           auth="$(printf 'x-access-token:%s' "$HAWK_APP_TOKEN" | base64 -w0)"
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
             push --set-upstream origin HEAD
@@ -166,7 +166,7 @@ jobs:
           if [[ -f "$report" ]]; then
             body="$(cat "$report")"
           else
-            body="## Hawk autonomous remediation failed
+            body="## HawkOps autonomous remediation failed
 
           Execution stopped before a complete evidence report could be produced. Review the attached workflow logs and remediation plan."
           fi
@@ -184,13 +184,13 @@ jobs:
           HAWK_PULL_NUMBER: ${{ inputs.pull_number }}
           HAWK_REPOSITORY: ${{ inputs.repository }}
 
-      - name: Rerun targeted Hawk maintenance through the reviewed adapter
+      - name: Rerun targeted HawkOps maintenance through the reviewed adapter
         if: ${{ steps.plan.outputs.autonomous_executable != 'true' }}
         env:
           GH_TOKEN: ${{ steps.control-token.outputs.token }}
         run: >-
           gh workflow run renovate.yml
-          --repo Cybrense-IT-Services/Hawk
+          --repo MrBoodj011/HawkOps
           --ref "${{ github.event.repository.default_branch }}"
           -f organization=Cybrense-IT-Services
           -f mode=apply

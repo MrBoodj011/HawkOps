@@ -7,10 +7,10 @@ test("alert body contains a stable source marker", () => {
   const body = buildAlertBody({
     details: "The workflow exited with status 1.",
     detectedAt: "2026-07-17T12:00:00.000Z",
-    source: "Hawk GitHub events",
+    source: "HawkOps GitHub events",
     sourceUrl: "https://github.com/example/run"
   });
-  assert.match(body, /Hawk GitHub events/);
+  assert.match(body, /HawkOps GitHub events/);
   assert.match(body, /hawk-alert:hawk-github-events/);
   assert.match(body, /Operator checklist/);
 });
@@ -38,7 +38,7 @@ test("publishAlert updates an existing source alert", async () => {
 
   const result = await publishAlert({
     fetchImplementation,
-    repository: "Cybrense-IT-Services/Hawk",
+    repository: "MrBoodj011/HawkOps",
     source: "Organization health",
     token: "token"
   });
@@ -78,7 +78,7 @@ test("resolveAlert closes every duplicate alert for a recovered source", async (
 
   const result = await resolveAlert({
     fetchImplementation,
-    repository: "Cybrense-IT-Services/Hawk",
+    repository: "MrBoodj011/HawkOps",
     source: "Validate",
     sourceUrl: "https://github.com/example/actions/runs/10",
     token: "token"

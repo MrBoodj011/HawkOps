@@ -1,6 +1,6 @@
-name: Hawk
+name: HawkOps
 run-name: >-
-  Hawk - ${{ inputs.organization || 'Cybrense-IT-Services' }} -
+  HawkOps - ${{ inputs.organization || 'Cybrense-IT-Services' }} -
   ${{ inputs.repositories || 'all repositories' }} -
   ${{ inputs.mode || 'apply' }}
 
@@ -35,7 +35,7 @@ on:
           - info
           - debug
       remediation_package:
-        description: Optional package selected by Hawk intelligent remediation
+        description: Optional package selected by HawkOps intelligent remediation
         required: false
         type: string
       remediation_version:
@@ -92,8 +92,8 @@ jobs:
         with:
           client-id: ${{ vars.HAWK_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
-          owner: Cybrense-IT-Services
-          repositories: Hawk
+          owner: MrBoodj011
+          repositories: HawkOps
           permission-issues: write
           permission-metadata: read
 
@@ -118,7 +118,7 @@ jobs:
           HAWK_REMEDIATION_VERSION: ${{ inputs.remediation_version || '' }}
           HAWK_ZERO_DAY_ADVISORY: ${{ inputs.emergency_advisory || '' }}
 
-      - name: Run Hawk
+      - name: Run HawkOps
         id: renovate
         uses: renovatebot/github-action@3064367f740a1a91cca218698a63902689cce200 # v46.1.20
         with:
@@ -131,7 +131,7 @@ jobs:
         env:
           LOG_LEVEL: ${{ inputs.log_level || 'info' }}
           HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
-          RENOVATE_GIT_AUTHOR: Hawk <${{ vars.HAWK_BOT_USER_ID }}+cybrense-hawk[bot]@users.noreply.github.com>
+          RENOVATE_GIT_AUTHOR: HawkOps <${{ vars.HAWK_BOT_USER_ID }}+cybrense-hawk[bot]@users.noreply.github.com>
           RENOVATE_DRY_RUN: ${{ inputs.mode == 'dry-run' && 'full' || '' }}
           RENOVATE_REPOSITORIES: ${{ inputs.repositories || '' }}
 

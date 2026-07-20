@@ -13,8 +13,8 @@ import {
 test("createConfig uses the Cybrense preset for the primary organization", () => {
   assert.deepEqual(JSON.parse(createConfig("Cybrense-IT-Services")), {
     $schema: "https://docs.renovatebot.com/renovate-schema.json",
-    description: ["Managed by Hawk dependency automation"],
-    extends: ["github>Cybrense-IT-Services/Hawk"]
+    description: ["Managed by HawkOps dependency automation"],
+    extends: ["github>MrBoodj011/HawkOps"]
   });
 });
 
@@ -56,7 +56,7 @@ test("createRealtimeWorkflow is instant, secret-scoped, and commit-pinned", () =
     /uses: actions\/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1/
   );
   assert.match(workflow, /uses: actions\/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0/);
-  assert.match(workflow, /repository: Cybrense-IT-Services\/Hawk/);
+  assert.match(workflow, /repository: MrBoodj011\/HawkOps/);
   assert.match(workflow, /ref: 3ee473f6f396cdd651868f9523a377904167a182/);
   assert.match(workflow, /token: \$\{\{ steps\.hawk-source-token\.outputs\.token \}\}/);
   assert.match(workflow, /uses: \.\/\.hawk-action/);
@@ -64,11 +64,11 @@ test("createRealtimeWorkflow is instant, secret-scoped, and commit-pinned", () =
   assert.match(workflow, /client-id: \$\{\{ vars\.HAWK_CLIENT_ID \}\}/);
   assert.match(workflow, /private-key: \$\{\{ secrets\.HAWK_PRIVATE_KEY \}\}/);
   assert.match(workflow, /permissions:\n  contents: read/);
-  assert.match(workflow, /never PR code/);
+  assert.match(workflow, /never pull-request code/);
   assert.match(workflow, /persist-credentials: false/);
   assert.doesNotMatch(workflow, /app-id:/);
   assert.doesNotMatch(workflow, /HAWK_APP_ID/);
-  assert.doesNotMatch(workflow, /uses: Cybrense-IT-Services\/Hawk@/);
+  assert.doesNotMatch(workflow, /uses: MrBoodj011\/HawkOps@/);
 });
 
 test("createRealtimeWorkflow rejects mutable action references", () => {
@@ -81,7 +81,7 @@ test("createRealtimeWorkflow rejects mutable action references", () => {
 test("createConfig is self-contained for external organizations", () => {
   assert.deepEqual(JSON.parse(createConfig("Example")), {
     $schema: "https://docs.renovatebot.com/renovate-schema.json",
-    description: ["Managed by Hawk dependency automation"],
+    description: ["Managed by HawkOps dependency automation"],
     extends: ["config:recommended"]
   });
 });
@@ -89,7 +89,7 @@ test("createConfig is self-contained for external organizations", () => {
 test("createConfig supports a custom organization preset", () => {
   assert.deepEqual(JSON.parse(createConfig("Example", "Example/policy")), {
     $schema: "https://docs.renovatebot.com/renovate-schema.json",
-    description: ["Managed by Hawk dependency automation"],
+    description: ["Managed by HawkOps dependency automation"],
     extends: ["github>Example/policy"]
   });
 });
@@ -100,8 +100,8 @@ test("selectRepositories excludes forks, archives, profile, and bot repositories
     { name: "app", full_name: "Example/app", owner, archived: false, fork: false },
     { name: ".github", full_name: "Example/.github", owner, archived: false, fork: false },
     {
-      name: "Hawk",
-      full_name: "Example/Hawk",
+      name: "HawkOps",
+      full_name: "Example/HawkOps",
       owner,
       archived: false,
       fork: false

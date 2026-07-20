@@ -10,7 +10,7 @@ import {
   parseScenarios
 } from "./e2e-apply.mjs";
 
-test("E2E creates the exact GitHub-native Hawk apply comment", () => {
+test("E2E creates the exact GitHub-native HawkOps apply comment", () => {
   assert.deepEqual(buildApplyComment(), { body: "/hawk apply" });
 });
 

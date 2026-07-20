@@ -48,18 +48,18 @@ function isSafeRuntimeRule(rule) {
     hasExactKeys(rule, ["description", "enabled", "matchRepositories"]) &&
     rule.enabled === false &&
     rule.description ===
-      "Hawk repository policy validation failed; dependency updates are frozen";
+      "HawkOps repository policy validation failed; dependency updates are frozen";
   const operatorFreezeValid =
     hasExactKeys(rule, ["description", "enabled", "matchRepositories"]) &&
     rule.enabled === false &&
-    /^Hawk operator freeze for /.test(rule.description);
+    /^HawkOps operator freeze for /.test(rule.description);
   const stabilityValid =
     hasExactKeys(rule, [
       "description",
       "matchRepositories",
       "minimumReleaseAge"
     ]) &&
-    /^Hawk (strict|balanced|fast) stability policy for /.test(
+    /^HawkOps (strict|balanced|fast) stability policy for /.test(
       rule.description
     ) &&
     /^\d+ days?$/.test(rule.minimumReleaseAge);
@@ -70,7 +70,7 @@ function isSafeRuntimeRule(rule) {
       "matchRepositories",
       "matchUpdateTypes"
     ]) &&
-    /^Hawk (strict|balanced|fast) major-update gate for /.test(
+    /^HawkOps (strict|balanced|fast) major-update gate for /.test(
       rule.description
     ) &&
     typeof rule.dependencyDashboardApproval === "boolean" &&
@@ -81,7 +81,7 @@ function isSafeRuntimeRule(rule) {
       "description",
       "matchRepositories"
     ]) &&
-    /^Hawk reviewer routing for /.test(rule.description) &&
+    /^HawkOps reviewer routing for /.test(rule.description) &&
     hasValidReviewers(rule);
   const securityRouteValid =
     hasExactKeys(rule, [
@@ -91,7 +91,7 @@ function isSafeRuntimeRule(rule) {
       "matchRepositories",
       "matchUpdateTypes"
     ]) &&
-    /^Hawk security reviewer routing for /.test(rule.description) &&
+    /^HawkOps security reviewer routing for /.test(rule.description) &&
     hasValidReviewers(rule) &&
     JSON.stringify(rule.addLabels) === '["security-review-required"]' &&
     JSON.stringify(rule.matchUpdateTypes) === '["major"]';
@@ -103,7 +103,7 @@ function isSafeRuntimeRule(rule) {
       "matchPackageNames",
       "matchRepositories"
     ]) &&
-    /^Hawk remediation fallback for /.test(rule.description) &&
+    /^HawkOps remediation fallback for /.test(rule.description) &&
     typeof rule.allowedVersions === "string" &&
     /^\d+(?:\.\d+){1,3}(?:[-+][A-Za-z0-9.-]+)?$/.test(
       rule.allowedVersions
@@ -123,7 +123,7 @@ function isSafeRuntimeRule(rule) {
       "matchRepositories"
     ]) &&
     rule.enabled === false &&
-    /^Hawk zero-day [A-Za-z0-9._:-]+ containment for /.test(
+    /^HawkOps zero-day [A-Za-z0-9._:-]+ containment for /.test(
       rule.description
     ) &&
     Array.isArray(rule.matchDatasources) &&
@@ -143,7 +143,7 @@ function isSafeRuntimeRule(rule) {
       "prBodyNotes",
       "semanticCommitType"
     ]) &&
-    /^Hawk zero-day [A-Za-z0-9._:-]+ containment for /.test(
+    /^HawkOps zero-day [A-Za-z0-9._:-]+ containment for /.test(
       rule.description
     ) &&
     /^(?:>=)?\d+(?:\.\d+){1,3}(?:[-+][A-Za-z0-9.-]+)?$/.test(

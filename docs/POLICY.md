@@ -1,8 +1,8 @@
-# Hawk repository policy
+# HawkOps repository policy
 
 Each managed repository can commit `.github/hawk-policy.json`. Policy changes
 use the repository's normal pull request, review, and branch-protection flow.
-Hawk rejects unknown fields instead of silently ignoring them.
+HawkOps rejects unknown fields instead of silently ignoring them.
 
 ## Example
 
@@ -32,7 +32,7 @@ Hawk rejects unknown fields instead of silently ignoring them.
 ```
 
 User reviewers use their GitHub login. Team reviewers use `team:<slug>`.
-Hawk limits each reviewer list to ten entries.
+HawkOps limits each reviewer list to ten entries.
 
 ## Profiles
 
@@ -53,7 +53,7 @@ Hawk limits each reviewer list to ten entries.
 | `approvedRegistries` | Restricts Renovate registry URLs to reviewed HTTPS endpoints |
 | `deniedPackages` | Prevents matching packages from receiving update branches |
 | `maintenanceWindows` | Applies reviewed Renovate schedules to this repository |
-| `maximumRiskScore` | Blocks a Hawk PR verdict above this 0-100 score |
+| `maximumRiskScore` | Blocks a HawkOps PR verdict above this 0-100 score |
 | `reachabilityRequired` | Requires useful reachability evidence for elevated vulnerability risk |
 | `scorecardMinimum` | Blocks an available OpenSSF Scorecard below this 0-10 score |
 | `incidentMode` | Freezes policy approval while incident containment is active |
@@ -67,12 +67,12 @@ remains disabled. The guarded merge queue still requires a low-risk label,
 green checks, a current approval, and a clean merge state.
 
 `dashboardRequired` can be set to `false` for a repository that intentionally
-operates without a Renovate Dependency Dashboard. Hawk then stops reporting
+operates without a Renovate Dependency Dashboard. HawkOps then stops reporting
 the missing dashboard as a governance problem.
 
 ## Runtime behavior
 
-Before every maintenance run, Hawk:
+Before every maintenance run, HawkOps:
 
 1. reads the policy from the repository default branch;
 2. validates it against the central profile catalog;
@@ -80,7 +80,7 @@ Before every maintenance run, Hawk:
 4. combines those rules with active package snoozes; and
 5. writes an auditable runtime policy artifact.
 
-If a repository policy is malformed or contains an unsupported field, Hawk
+If a repository policy is malformed or contains an unsupported field, HawkOps
 freezes dependency updates for that repository only. Other repositories
 continue normally, and the compliance report records the validation error.
 

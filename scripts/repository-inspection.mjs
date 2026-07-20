@@ -98,7 +98,7 @@ export function inspectRepository({
       add(
         "security",
         `Permission \`${name}\`: expected ${level}, received ${permissions[name] || "none"}`,
-        `Grant only the documented \`${name}: ${level}\` permission to Hawk`,
+        `Grant only the documented \`${name}: ${level}\` permission to HawkOps`,
         "high",
         `permission-${name}`
       );
@@ -194,13 +194,13 @@ export function inspectRepository({
     );
   }
   if (
-    !workflowNames.has("Hawk dependency canary") &&
+    !workflowNames.has("HawkOps dependency canary") &&
     !hasFile(workflowFiles, /hawk-canary\.ya?ml$/i)
   ) {
     add(
       "ci",
-      "Hawk dependency canary workflow is not visible",
-      "Add the isolated Hawk canary before accepting dependency updates",
+      "HawkOps dependency canary workflow is not visible",
+      "Add the isolated HawkOps canary before accepting dependency updates",
       "moderate",
       "hawk-canary"
     );
@@ -209,7 +209,7 @@ export function inspectRepository({
     add(
       "ci",
       "The GitHub event workflow is not active",
-      "Enable the commit-pinned Hawk event workflow",
+      "Enable the commit-pinned HawkOps event workflow",
       "high",
       "hawk-events"
     );
@@ -476,7 +476,7 @@ export function buildDoctorReport({
     ])
   );
   return [
-    `## Hawk doctor: \`${repository}\``,
+    `## HawkOps doctor: \`${repository}\``,
     "",
     `**Status:** ${result.status === "healthy" ? "[SAFE] Healthy" : result.status === "blocked" ? "[BLOCKED] Critical action required" : "[REVIEW] Attention required"}`,
     `**Repository health:** **${result.score}/100**`,
@@ -534,7 +534,7 @@ export function buildPreviewReport({
   );
   const graph = summarizeSpdxGraph(sbom);
   return [
-    `## Hawk dry-run preview: \`${packageName}\``,
+    `## HawkOps dry-run preview: \`${packageName}\``,
     "",
     "**No branch or pull request was created.**",
     "",
@@ -567,7 +567,7 @@ export function buildPreviewReport({
               `- [#${pull.number} ${pull.title}](${pull.html_url || "#"})`
           )
           .join("\n")
-      : "Hawk will let Renovate calculate the exact version change during an apply run.",
+      : "HawkOps will let Renovate calculate the exact version change during an apply run.",
     "",
     "Use `/hawk apply` to create approved dependency branches after reviewing this preview."
   ].join("\n");

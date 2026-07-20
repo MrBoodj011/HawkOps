@@ -1,6 +1,6 @@
-name: Hawk real-time dependency governance
-description: Process trusted Hawk commands and dependency pull requests inside GitHub Actions.
-author: Cybrense IT Services
+name: HawkOps real-time dependency governance
+description: Process trusted HawkOps commands and dependency pull requests inside GitHub Actions.
+author: MrBoodj011
 
 branding:
   color: blue
@@ -8,22 +8,22 @@ branding:
 
 inputs:
   client-id:
-    description: GitHub App client ID for the organization-owned Hawk installation.
+    description: GitHub App client ID for the HawkOps installation.
     required: false
   app-id:
     description: Deprecated legacy GitHub App ID. Use client-id for new workflows.
     required: false
   private-key:
-    description: PEM private key for the Hawk GitHub App.
+    description: PEM private key for the HawkOps GitHub App.
     required: true
   allowed-organizations:
     description: Comma-separated organization allowlist.
     required: false
     default: Cybrense-IT-Services
   maintainer-repository:
-    description: Repository that owns the central Hawk workflows.
+    description: Repository that owns the central HawkOps workflows.
     required: false
-    default: Cybrense-IT-Services/Hawk
+    default: MrBoodj011/HawkOps
   kill-switch:
     description: Set to true to block write-oriented maintenance commands.
     required: false
@@ -31,7 +31,7 @@ inputs:
 
 outputs:
   status:
-    description: Result returned by the Hawk event processor.
+    description: Result returned by the HawkOps event processor.
 
 runs:
   using: node24

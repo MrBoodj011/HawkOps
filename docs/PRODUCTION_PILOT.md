@@ -1,23 +1,23 @@
 # P0 production pilot
 
-The P0 pilot validates Hawk in a second GitHub organization without granting
+The P0 pilot validates HawkOps in a second GitHub organization without granting
 access to production repositories. It combines deterministic failure
 simulation with a live, non-destructive installation-isolation test.
 
 ## Prerequisites
 
-- Install the Hawk GitHub App in a second organization.
+- Install the HawkOps GitHub App in a second organization.
 - Select one non-production pilot repository instead of granting all
   repositories.
 - Keep a second repository outside the installation as the denied-access
   control.
-- Create an open Hawk Dependency Dashboard issue in the pilot repository.
-- Create a protected `hawk-pilot` environment in the Hawk repository.
+- Create an open HawkOps Dependency Dashboard issue in the pilot repository.
+- Create a protected `hawk-pilot` environment in the HawkOps repository.
 - Add `HAWK_CLIENT_ID` as an environment variable and `HAWK_PRIVATE_KEY` as an
   environment secret.
 - Require a human environment approval from the pilot owner.
 
-The Hawk repository currently uses `MrBoodj011` as the sole protected
+The HawkOps repository currently uses `MrBoodj011` as the sole protected
 `hawk-pilot` environment reviewer. The public `ViperQB/hawk-e2e` repository is
 the designated non-production fixture, `ViperQB/ViperQB-Middleware` is the
 denied-access control, and issue `ViperQB/hawk-e2e#2` is the command target.
@@ -27,7 +27,7 @@ contains credentials intended for destructive integration tests.
 
 ## Run the pilot
 
-Open **Actions**, select **Hawk P0 production pilot**, and use
+Open **Actions**, select **HawkOps P0 production pilot**, and use
 **Run workflow**. Provide:
 
 - `authorization`: exactly `AUTHORIZED-PILOT`;
@@ -65,7 +65,7 @@ cannot be accessed.
 
 Passing the local simulation alone is not evidence that the live external
 pilot has run. The current external evidence is the
-[successful protected run on 2026-07-20](https://github.com/Cybrense-IT-Services/Hawk/actions/runs/29747581778)
+[successful protected run on 2026-07-20](https://github.com/MrBoodj011/HawkOps/actions/runs/29747581778)
 for commit `c31e490`. It verified the selected `ViperQB/hawk-e2e` repository,
 denied access to `ViperQB/ViperQB-Middleware`, and passed the `status`,
 `doctor`, `apply`, and `retry` scenarios. The retained workflow artifact
@@ -76,4 +76,4 @@ contains the deterministic failure-simulation report.
 The pilot is an operational verification, not a penetration test. Before
 unattended production use, complete the independent review described in
 [`THREAT_MODEL.md`](THREAT_MODEL.md), remediate its findings, and associate the
-review with a released Hawk version.
+review with a released HawkOps version.

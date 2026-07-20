@@ -54,14 +54,14 @@ import { analyzeLanguageReachability } from "./language-reachability.mjs";
 
 const apiVersion = "2022-11-28";
 const defaultOrganization = "Cybrense-IT-Services";
-const defaultMaintainerRepository = "Cybrense-IT-Services/Hawk";
+const defaultMaintainerRepository = "MrBoodj011/HawkOps";
 const contractNamePattern = /^[A-Za-z0-9_.:@/-]{1,214}$/;
 const hawkBotLogin = "cybrense-hawk[bot]";
 const trustedAssociations = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 const trustedDashboardProfiles = [
   {
     labels: new Set(["dependencies", "hawk"]),
-    title: "Hawk Dependency Dashboard"
+    title: "HawkOps Dependency Dashboard"
   },
   {
     labels: new Set(["dependencies", "cybrense-maintainer"]),
@@ -82,7 +82,7 @@ export function changedContractNames(pull = {}) {
   const names = new Set(changedPackageNames(pull));
   const body = String(pull.body || "");
   for (const match of body.matchAll(
-    /^Hawk-Changed-Contracts:\s*(.+)$/gim
+    /^HawkOps-Changed-Contracts:\s*(.+)$/gim
   )) {
     for (const value of match[1].split(",")) {
       const normalized = value.trim().toLowerCase();
@@ -151,7 +151,7 @@ export async function resolveInstallationId({
   );
   if (!Number.isInteger(installation?.id)) {
     throw new Error(
-      `Hawk is not installed on ${repository} or GitHub did not return an installation identifier.`
+      `HawkOps is not installed on ${repository} or GitHub did not return an installation identifier.`
     );
   }
   return installation.id;
@@ -236,7 +236,7 @@ class GitHubClient {
       withRetry(
         async () => {
           if (!this.rateLimiter.take()) {
-            const error = new Error("Hawk GitHub API rate guard is active.");
+            const error = new Error("HawkOps GitHub API rate guard is active.");
             error.status = 429;
             throw error;
           }
@@ -645,7 +645,7 @@ async function statusMessage(client, repository, issueNumber) {
       pull.head?.ref?.startsWith("renovate/")
   );
   return [
-    "## Hawk repository status",
+    "## HawkOps repository status",
     "",
     `- Repository: [${repository}](${metadata.html_url})`,
     `- Default branch: \`${metadata.default_branch}\``,
@@ -692,12 +692,12 @@ function snoozeMessage(command, actor, now = new Date()) {
   });
   return [
     active
-      ? `## Hawk snoozed \`${command.packageName}\``
-      : `## Hawk resumed \`${command.packageName}\``,
+      ? `## HawkOps snoozed \`${command.packageName}\``
+      : `## HawkOps resumed \`${command.packageName}\``,
     "",
     active
       ? `Updates for this package are paused until **${record.until.slice(0, 10)} UTC**.`
-      : "The package is no longer snoozed and will be eligible on the next Hawk run.",
+      : "The package is no longer snoozed and will be eligible on the next HawkOps run.",
     "",
     `Requested by @${actor}.`,
     "",
@@ -1059,7 +1059,7 @@ async function doctorMessage(client, repository, installationPermissions) {
     .map((result) => result.value);
   const workflows = [];
   if (files.includes(".github/workflows/hawk-canary.yml")) {
-    workflows.push({ name: "Hawk dependency canary" });
+    workflows.push({ name: "HawkOps dependency canary" });
   }
   if (
     files.some((file) =>
@@ -1123,15 +1123,15 @@ function freezeMessage(command, actor) {
     active,
     actor,
     reason: active
-      ? "Repository maintenance frozen by an authorized Hawk operator"
-      : "Repository maintenance resumed by an authorized Hawk operator"
+      ? "Repository maintenance frozen by an authorized HawkOps operator"
+      : "Repository maintenance resumed by an authorized HawkOps operator"
   });
   return [
-    active ? "## Hawk repository frozen" : "## Hawk repository resumed",
+    active ? "## HawkOps repository frozen" : "## HawkOps repository resumed",
     "",
     active
-      ? "Hawk will block new dependency update branches for this repository on the next policy build."
-      : "Hawk will allow dependency maintenance again on the next policy build.",
+      ? "HawkOps will block new dependency update branches for this repository on the next policy build."
+      : "HawkOps will allow dependency maintenance again on the next policy build.",
     "",
     `Requested by @${actor}.`,
     "",
@@ -1190,7 +1190,7 @@ export async function processGitHubCommand({
       targetClient,
       targetRepository,
       payload.issue.number,
-      `Hawk refused this command. \`/hawk ${command.name}\` requires write, maintain, or admin access to this repository.`
+      `HawkOps refused this command. \`/hawk ${command.name}\` requires write, maintain, or admin access to this repository.`
     );
     return { status: "permission-denied", targetRepository };
   }
@@ -1206,7 +1206,7 @@ export async function processGitHubCommand({
       targetRepository,
       payload.issue.number,
       [
-        "## Hawk global kill switch is active",
+        "## HawkOps global kill switch is active",
         "",
         `\`/hawk ${command.name}\` was not dispatched. Read-only diagnostics and emergency freeze controls remain available.`,
         "",
@@ -1368,7 +1368,7 @@ export async function processGitHubCommand({
         targetClient,
         targetRepository,
         payload.issue.number,
-        "Hawk did not find a merged trusted dependency pull request to roll back."
+        "HawkOps did not find a merged trusted dependency pull request to roll back."
       );
       return { status: "rollback-target-not-found", targetRepository };
     }
@@ -1393,11 +1393,11 @@ export async function processGitHubCommand({
         ? "retry"
         : "apply";
   const message = [
-    `## Hawk ${commandLabel} requested`,
+    `## HawkOps ${commandLabel} requested`,
     "",
-    `Hawk accepted \`/hawk ${command.name}\` for \`${targetRepository}\`.`,
+    `HawkOps accepted \`/hawk ${command.name}\` for \`${targetRepository}\`.`,
     "",
-    `[Follow Hawk workflows](https://github.com/${maintainerRepository}/actions).`,
+    `[Follow HawkOps workflows](https://github.com/${maintainerRepository}/actions).`,
     "",
     `<!-- hawk-delivery:${deliveryId || "unknown"} -->`,
     "",
@@ -1530,7 +1530,7 @@ export async function main() {
     payload,
     privateKey
   });
-  console.log(`Hawk GitHub event result: ${result.status}`);
+  console.log(`HawkOps GitHub event result: ${result.status}`);
   return result;
 }
 

@@ -516,12 +516,12 @@ export function buildGitHubAnnotations({
     annotation_level:
       finding.severity === "breaking" || finding.blocked ? "failure" : "warning",
     end_line: Math.max(1, Number(finding.endLine || finding.line || 1)),
-    message: String(finding.message || finding.reason || finding.name || "Hawk finding")
+    message: String(finding.message || finding.reason || finding.name || "HawkOps finding")
       .replace(/[\r\n]+/g, " ")
       .slice(0, 64_000),
     path: normalizedFiles.includes(finding.path) ? finding.path : fallback,
     start_line: Math.max(1, Number(finding.line || 1)),
-    title: String(finding.title || "Hawk supply-chain finding").slice(0, 255)
+    title: String(finding.title || "HawkOps supply-chain finding").slice(0, 255)
   }));
 }
 

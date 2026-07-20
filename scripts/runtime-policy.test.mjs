@@ -37,7 +37,7 @@ test("buildRuntimePolicy creates repository-scoped disabled package rules", () =
   assert.equal(policy.repositories[0].profile, "balanced");
   assert.deepEqual(policy.packageRules.at(-1), {
     description:
-      "Hawk snooze for @scope/package in Example/app until 2026-07-24T00:00:00.000Z",
+      "HawkOps snooze for @scope/package in Example/app until 2026-07-24T00:00:00.000Z",
     enabled: false,
     matchPackageNames: ["@scope/package"],
     matchRepositories: ["Example/app"]
@@ -68,7 +68,7 @@ test("buildRuntimePolicy freezes only a repository with an invalid policy", () =
   const policy = buildRuntimePolicy([
     {
       comments: [],
-      policyError: "Unknown Hawk policy field: unsafeField.",
+      policyError: "Unknown HawkOps policy field: unsafeField.",
       repository: "Example/broken-policy"
     },
     {
@@ -81,11 +81,11 @@ test("buildRuntimePolicy freezes only a repository with an invalid policy", () =
   assert.equal(policy.repositories[1].policyValid, true);
   assert.deepEqual(
     policy.packageRules.find((rule) =>
-      rule.description?.startsWith("Hawk repository policy validation failed")
+      rule.description?.startsWith("HawkOps repository policy validation failed")
     ),
     {
       description:
-        "Hawk repository policy validation failed; dependency updates are frozen",
+        "HawkOps repository policy validation failed; dependency updates are frozen",
       enabled: false,
       matchRepositories: ["Example/broken-policy"]
     }
@@ -113,10 +113,10 @@ test("buildRuntimePolicy honors the latest authorized operator freeze", () => {
   ]);
   assert.deepEqual(
     policy.packageRules.find((rule) =>
-      rule.description?.startsWith("Hawk operator freeze")
+      rule.description?.startsWith("HawkOps operator freeze")
     ),
     {
-      description: "Hawk operator freeze for Example/frozen",
+      description: "HawkOps operator freeze for Example/frozen",
       enabled: false,
       matchRepositories: ["Example/frozen"]
     }
@@ -134,7 +134,7 @@ test("createRemediationRule scopes an exact fallback to one repository", () => {
     {
       allowedVersions: "9.41.2",
       description:
-        "Hawk remediation fallback for @scope/package in Example/app",
+        "HawkOps remediation fallback for @scope/package in Example/app",
       matchDatasources: ["npm"],
       matchPackageNames: ["@scope/package"],
       matchRepositories: ["Example/app"]
@@ -161,7 +161,7 @@ test("zero-day runtime policy blocks vulnerable versions and allows a fixed floo
   assert.equal(policy.zeroDayRecords.length, 1);
   assert.deepEqual(
     policy.packageRules.find((rule) =>
-      rule.description?.startsWith("Hawk zero-day")
+      rule.description?.startsWith("HawkOps zero-day")
     ),
     createZeroDayRule({
       advisoryId: "CVE-2026-12345",
@@ -183,7 +183,7 @@ test("zero-day runtime policy fully freezes a package without a fix", () => {
     }),
     {
       description:
-        "Hawk zero-day GHSA-TEST-1234-5678 containment for vendor/package in Example/api",
+        "HawkOps zero-day GHSA-TEST-1234-5678 containment for vendor/package in Example/api",
       enabled: false,
       matchDatasources: ["composer"],
       matchPackageNames: ["vendor/package"],

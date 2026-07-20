@@ -1,4 +1,4 @@
-# Hawk Plugin SDK
+# HawkOps Plugin SDK
 
 The SDK supports ecosystem analyzers and policy plugins through an explicit,
 validated capability contract.

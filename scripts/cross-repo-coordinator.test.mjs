@@ -128,7 +128,7 @@ test("reconciliation dispatches only the first incomplete rollout stage", async 
     ],
     ["/repos/Example/api/pulls?state=all&sort=updated&direction=desc&per_page=100&page=1", []],
     ["/repos/Example/portal/pulls?state=all&sort=updated&direction=desc&per_page=100&page=1", []],
-    ["/repos/Example/Hawk/issues/4", { number: 4 }]
+    ["/repos/Example/HawkOps/issues/4", { number: 4 }]
   ]);
   const client = {
     async paginate(endpoint) {
@@ -194,12 +194,12 @@ test("reconciliation dispatches only the first incomplete rollout stage", async 
   await reconcileRolloutCampaign({
     campaign,
     campaignIssue: {
-      html_url: "https://github.com/Example/Hawk/issues/4",
+      html_url: "https://github.com/Example/HawkOps/issues/4",
       number: 4
     },
     client,
     controlClient,
-    maintainerRepository: "Example/Hawk"
+    maintainerRepository: "Example/HawkOps"
   });
 
   const dispatches = controlCalls.filter((call) =>
@@ -297,11 +297,11 @@ test("reconciliation blocks downstream dispatch when a merged predecessor failed
   await reconcileRolloutCampaign({
     campaign,
     campaignIssue: {
-      html_url: "https://github.com/Example/Hawk/issues/5",
+      html_url: "https://github.com/Example/HawkOps/issues/5",
       number: 5
     },
     client,
-    maintainerRepository: "Example/Hawk"
+    maintainerRepository: "Example/HawkOps"
   });
 
   assert.equal(campaign.status, "blocked");

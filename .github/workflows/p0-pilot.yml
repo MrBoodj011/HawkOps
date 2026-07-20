@@ -1,4 +1,4 @@
-name: Hawk P0 production pilot
+name: HawkOps P0 production pilot
 
 on:
   workflow_dispatch:
@@ -8,11 +8,11 @@ on:
         required: true
         type: string
       organization:
-        description: External organization where Hawk is installed
+        description: External organization where HawkOps is installed
         required: true
         type: string
       repository:
-        description: Authorized non-production repository containing a Hawk Dependency Dashboard
+        description: Authorized non-production repository containing a HawkOps Dependency Dashboard
         required: true
         type: string
       denied_repository:
@@ -20,7 +20,7 @@ on:
         required: true
         type: string
       issue:
-        description: Open Hawk Dependency Dashboard issue number
+        description: Open HawkOps Dependency Dashboard issue number
         required: true
         type: string
 
@@ -38,7 +38,7 @@ jobs:
           PILOT_AUTHORIZATION: ${{ inputs.authorization }}
         run: test "$PILOT_AUTHORIZATION" = "AUTHORIZED-PILOT"
 
-      - name: Checkout Hawk
+      - name: Checkout HawkOps
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
       - name: Setup Node.js
@@ -70,7 +70,7 @@ jobs:
       contents: read
 
     steps:
-      - name: Checkout Hawk
+      - name: Checkout HawkOps
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
       - name: Create short-lived pilot token
@@ -84,14 +84,14 @@ jobs:
           permission-issues: write
           permission-metadata: read
 
-      - name: Create Hawk control token
+      - name: Create HawkOps control token
         id: control-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
           client-id: ${{ vars.HAWK_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
-          owner: Cybrense-IT-Services
-          repositories: Hawk
+          owner: MrBoodj011
+          repositories: HawkOps
           permission-actions: write
           permission-metadata: read
 

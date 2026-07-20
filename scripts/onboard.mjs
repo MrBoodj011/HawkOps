@@ -3,7 +3,7 @@ import { pathToFileURL } from "node:url";
 
 const DEFAULT_ORGANIZATION = "Cybrense-IT-Services";
 const DEFAULT_BRANCH = "hawk/onboarding-v2";
-const DEFAULT_ACTION_REPOSITORY = "Cybrense-IT-Services/Hawk";
+const DEFAULT_ACTION_REPOSITORY = "MrBoodj011/HawkOps";
 const DEFAULT_ACTION_REF = "3ee473f6f396cdd651868f9523a377904167a182";
 const CANARY_PATH = ".github/workflows/hawk-canary.yml";
 const REALTIME_PATH = ".github/workflows/hawk-realtime.yml";
@@ -20,11 +20,11 @@ export function createConfig(organization, presetRepository = "") {
   const preset =
     configuredPreset ||
     (organization === DEFAULT_ORGANIZATION
-      ? `${DEFAULT_ORGANIZATION}/Hawk`
+      ? DEFAULT_ACTION_REPOSITORY
       : "");
   const config = {
     $schema: "https://docs.renovatebot.com/renovate-schema.json",
-    description: ["Managed by Hawk dependency automation"],
+    description: ["Managed by HawkOps dependency automation"],
     extends: preset ? [`github>${preset}`] : ["config:recommended"]
   };
   return `${JSON.stringify(config, null, 2)}\n`;
@@ -54,11 +54,11 @@ export function createRealtimeWorkflow({
   }
   for (const repository of [actionRepository, maintainerRepository]) {
     if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) {
-      throw new Error("Hawk repositories must use the owner/name format.");
+      throw new Error("HawkOps repositories must use the owner/name format.");
     }
   }
   const [actionOwner, actionName] = actionRepository.split("/");
-  return `name: Hawk real-time governance
+  return `name: HawkOps real-time governance
 
 on:
   issue_comment:
@@ -92,7 +92,7 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      - name: Create short-lived Hawk source token
+      - name: Create short-lived HawkOps source token
         id: hawk-source-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
@@ -102,9 +102,8 @@ jobs:
           repositories: ${actionName}
           permission-contents: read
 
-      # Public repositories cannot reference a private organization Action
-      # directly. Check out only the immutable Hawk source, never PR code.
-      - name: Checkout reviewed Hawk Action
+      # Check out only the immutable HawkOps source, never pull-request code.
+      - name: Checkout reviewed HawkOps Action
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           repository: ${actionRepository}
@@ -113,7 +112,7 @@ jobs:
           path: .hawk-action
           persist-credentials: false
 
-      - name: Process trusted Hawk event
+      - name: Process trusted HawkOps event
         uses: ./.hawk-action
         with:
           allowed-organizations: ${allowedOrganizations}
@@ -125,7 +124,7 @@ jobs:
 }
 
 export function createCanaryWorkflow() {
-  return `name: Hawk dependency canary
+  return `name: HawkOps dependency canary
 
 on:
   push:
@@ -260,7 +259,7 @@ jobs:
             }
           }
           if (violations.length) {
-            console.error("Hawk license policy blocked:\\n" + violations.join("\\n"));
+            console.error("HawkOps license policy blocked:\\n" + violations.join("\\n"));
             process.exit(1);
           }
           NODE
@@ -361,7 +360,7 @@ jobs:
         shell: bash
         run: |
           {
-            echo "## Hawk canary promotion"
+            echo "## HawkOps canary promotion"
             echo
             echo "- Sandbox dependency resolution: passed"
             echo "- Staging quality gate: passed"
@@ -377,7 +376,7 @@ export function selectRepositories(repositories, organization) {
       !repository.archived &&
       !repository.fork &&
       repository.name !== ".github" &&
-      !["Hawk", "cybrense-maintainer"].includes(repository.name) &&
+      !["HawkOps", "cybrense-maintainer"].includes(repository.name) &&
       repository.owner.login === organization
   );
 }
@@ -617,7 +616,7 @@ async function onboardRepository(client, options) {
       {
         method: "PUT",
         body: JSON.stringify({
-          message: "chore: onboard Hawk",
+          message: "chore: onboard HawkOps",
           content: Buffer.from(
             createConfig(organization, presetRepository)
           ).toString("base64"),
@@ -647,7 +646,7 @@ async function onboardRepository(client, options) {
       {
         method: "PUT",
         body: JSON.stringify({
-          message: "ci: add Hawk dependency canary",
+          message: "ci: add HawkOps dependency canary",
           content: Buffer.from(expectedCanary).toString("base64"),
           branch,
           ...(branchCanary?.sha ? { sha: branchCanary.sha } : {})
@@ -672,7 +671,7 @@ async function onboardRepository(client, options) {
       {
         method: "PUT",
         body: JSON.stringify({
-          message: "chore: add Hawk repository policy",
+          message: "chore: add HawkOps repository policy",
           content: Buffer.from(createRepositoryPolicy()).toString("base64"),
           branch
         })
@@ -700,7 +699,7 @@ async function onboardRepository(client, options) {
       {
         method: "PUT",
         body: JSON.stringify({
-          message: "ci: add Hawk real-time governance",
+          message: "ci: add HawkOps real-time governance",
           content: Buffer.from(expectedRealtime).toString("base64"),
           branch,
           ...(branchRealtime?.sha ? { sha: branchRealtime.sha } : {})
@@ -722,23 +721,23 @@ async function onboardRepository(client, options) {
     {
       method: "POST",
       body: JSON.stringify({
-        title: "chore: onboard Hawk",
+        title: "chore: onboard HawkOps",
         head: branch,
         base: repository.default_branch,
         body: [
-          "## Hawk onboarding",
+          "## HawkOps onboarding",
           "",
-          "This repository is now covered by Hawk dependency maintenance.",
+          "This repository is now covered by HawkOps dependency maintenance.",
           "",
           presetRepository || organization === DEFAULT_ORGANIZATION
             ? "- Uses the configured organization Renovate preset."
             : "- Uses a self-contained recommended Renovate policy.",
           "- Keeps dependency updates and security remediation consistent.",
           "- Tests dependency branches in an isolated, secret-free canary before a pull request is opened.",
-          "- Processes commands and dependency pull-request checks immediately through a commit-pinned Hawk Action.",
+          "- Processes commands and dependency pull-request checks immediately through a commit-pinned HawkOps Action.",
           "- Generates an SPDX SBOM and enforces the selected repository license profile.",
-          "- Adds a repository-owned `balanced` Hawk policy that can be reviewed and changed by pull request.",
-          "- Commits are authored by the Hawk GitHub App.",
+          "- Adds a repository-owned `balanced` HawkOps policy that can be reviewed and changed by pull request.",
+          "- Commits are authored by the HawkOps GitHub App.",
           "",
           "No application code is changed."
         ].join("\n")
@@ -760,7 +759,7 @@ function formatSummary(results, mode) {
   }
 
   const lines = [
-    "# Hawk onboarding",
+    "# HawkOps onboarding",
     "",
     `Mode: **${mode}**`,
     "",
@@ -793,7 +792,7 @@ export async function run() {
   const presetRepository = (process.env.HAWK_PRESET_REPOSITORY || "").trim();
   const actionRepository =
     (process.env.HAWK_ACTION_REPOSITORY || "").trim() ||
-    `${organization}/Hawk`;
+    `${organization}/HawkOps`;
   const maintainerRepository =
     (process.env.HAWK_MAINTAINER_REPOSITORY || "").trim() ||
     actionRepository;

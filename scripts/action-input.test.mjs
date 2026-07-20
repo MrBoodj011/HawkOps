@@ -30,7 +30,7 @@ test("readActionInput accepts normalized input names for local runners", () => {
 test("readActionInput rejects a missing required input", () => {
   assert.throws(
     () => readActionInput("app-id", { env: {}, required: true }),
-    /Hawk Action input "app-id" is required/
+    /HawkOps Action input "app-id" is required/
   );
 });
 
@@ -60,6 +60,6 @@ test("readAppIdentifier accepts the legacy app ID", () => {
 test("readAppIdentifier rejects a missing GitHub App identifier", () => {
   assert.throws(
     () => readAppIdentifier({ env: {} }),
-    /Hawk Action input "client-id" is required/
+    /HawkOps Action input "client-id" is required/
   );
 });

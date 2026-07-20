@@ -99,7 +99,7 @@ export async function executeIncidentResponse({
     }
     const dashboard = issues.find(
       (issue) =>
-        /(?:Hawk|Cybrense Maintainer) Dependency Dashboard/.test(
+        /(?:HawkOps|Cybrense Maintainer) Dependency Dashboard/.test(
           issue.title || ""
         ) && !issue.pull_request
     );
@@ -114,7 +114,7 @@ export async function executeIncidentResponse({
         {
           body: {
             body: [
-              `## Hawk incident containment: ${vulnerability}`,
+              `## HawkOps incident containment: ${vulnerability}`,
               "",
               `Dependency updates for ${affectedPackages.map((entry) => `\`${entry}\``).join(", ")} are frozen.`,
               "",

@@ -170,7 +170,7 @@ export async function applyRepositorySettings({
 export async function main() {
   const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
   const repository =
-    process.env.GITHUB_REPOSITORY || "Cybrense-IT-Services/Hawk";
+    process.env.GITHUB_REPOSITORY || "MrBoodj011/HawkOps";
   if (!token) {
     throw new Error("GITHUB_TOKEN or GH_TOKEN is required.");
   }

@@ -87,7 +87,7 @@ export function buildAuditMarkdown(audit) {
     )
     .join("\n");
   return [
-    "# Hawk GitHub App installation audit",
+    "# HawkOps GitHub App installation audit",
     "",
     `Generated: ${audit.generatedAt}`,
     "",

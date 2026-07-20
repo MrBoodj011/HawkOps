@@ -152,7 +152,7 @@ function responseClient() {
         ];
       }
       if (endpoint.includes("/issues?")) {
-        return [{ number: 4, title: "Hawk Dependency Dashboard" }];
+        return [{ number: 4, title: "HawkOps Dependency Dashboard" }];
       }
       if (endpoint.endsWith("/issues/4/comments")) {
         return [];
@@ -238,7 +238,7 @@ test("zero-day containment scans SBOMs, freezes the package, and dispatches an e
     advisoryId: "CVE-2026-12345",
     client,
     controlClient,
-    controlRepository: "Example/Hawk",
+    controlRepository: "Example/HawkOps",
     fetchImplementation: zeroDayFetch,
     mode: "contain",
     organization: "Example",

@@ -27,7 +27,7 @@ function payload(overrides = {}) {
       labels: [{ name: "dependencies" }, { name: "hawk" }],
       number: 3,
       state: "open",
-      title: "Hawk Dependency Dashboard"
+      title: "HawkOps Dependency Dashboard"
     },
     repository: {
       full_name: "Cybrense-IT-Services/example",
@@ -87,7 +87,7 @@ test("changedContractNames accepts explicit bounded API contract declarations", 
     changedContractNames({
       body: [
         "Migration notes",
-        "Hawk-Changed-Contracts: Users-API, @example/shared-auth, invalid value"
+        "HawkOps-Changed-Contracts: Users-API, @example/shared-auth, invalid value"
       ].join("\n"),
       labels: [{ name: "hawk-contract:billing-api" }],
       title: "feat(api): add v2"
@@ -232,7 +232,7 @@ test("processGitHubApply runs the read-only repository doctor end to end", async
     call.url.endsWith("/issues/3/comments")
   );
   const body = JSON.parse(comment.options.body).body;
-  assert.match(body, /Hawk doctor/);
+  assert.match(body, /HawkOps doctor/);
   assert.match(body, /Secret scanning: enabled/);
   assert.match(body, /Findings by category/);
   assert.match(body, /hawk-audit:/);
@@ -279,7 +279,7 @@ test("processGitHubApply records an auditable package snooze", async () => {
     call.url.endsWith("/issues/3/comments")
   );
   const body = JSON.parse(comment.options.body).body;
-  assert.match(body, /Hawk snoozed `react`/);
+  assert.match(body, /HawkOps snoozed `react`/);
   assert.match(body, /<!-- hawk-snooze:/);
 });
 
@@ -309,7 +309,7 @@ test("createAppJwt signs a valid RS256 GitHub App token", () => {
   );
 });
 
-test("isTrustedApplyEvent restricts apply to a trusted Hawk dashboard", () => {
+test("isTrustedApplyEvent restricts apply to a trusted HawkOps dashboard", () => {
   assert.equal(isTrustedApplyEvent(payload()), true);
   assert.equal(
     isTrustedApplyEvent(
@@ -346,7 +346,7 @@ test("isTrustedApplyEvent restricts apply to a trusted Hawk dashboard", () => {
           labels: [{ name: "hawk" }],
           number: 3,
           state: "open",
-          title: "Hawk Dependency Dashboard"
+          title: "HawkOps Dependency Dashboard"
         }
       })
     ),
@@ -362,7 +362,7 @@ test("isTrustedApplyEvent restricts apply to a trusted Hawk dashboard", () => {
           ],
           number: 13,
           state: "open",
-          title: "Hawk Dependency Dashboard"
+          title: "HawkOps Dependency Dashboard"
         }
       })
     ),
@@ -381,7 +381,7 @@ test("isTrustedApplyEvent restricts apply to a trusted Hawk dashboard", () => {
   );
 });
 
-test("GitHub Actions mode trusts only the Hawk App bot or repository maintainers", () => {
+test("GitHub Actions mode trusts only the HawkOps App bot or repository maintainers", () => {
   assert.equal(
     isTrustedApplyEvent(
       payload({
@@ -456,7 +456,7 @@ test("processGitHubApply dispatches one targeted apply and confirms it", async (
     calls.push({ options, url });
     const isTargetToken = url.includes("/app/installations/123/access_tokens");
     const isMaintainerInstallation = url.endsWith(
-      "/repos/Cybrense-IT-Services/Hawk/installation"
+      "/repos/MrBoodj011/HawkOps/installation"
     );
     const isMaintainerToken = url.includes(
       "/app/installations/456/access_tokens"
@@ -504,15 +504,15 @@ test("processGitHubApply dispatches one targeted apply and confirms it", async (
     vulnerability_alerts: "read"
   });
   assert.match(calls[1].url, /collaborators\/maintainer\/permission$/);
-  assert.match(calls[2].url, /repos\/Cybrense-IT-Services\/Hawk\/installation$/);
+  assert.match(calls[2].url, /repos\/MrBoodj011\/HawkOps\/installation$/);
   assert.match(calls[3].url, /app\/installations\/456\/access_tokens$/);
-  assert.match(calls[4].url, /repos\/Cybrense-IT-Services\/Hawk\/issues\/1\/comments$/);
+  assert.match(calls[4].url, /repos\/MrBoodj011\/HawkOps\/issues\/1\/comments$/);
   assert.match(
     JSON.parse(calls[4].options.body).body,
     /^\/hawk apply Cybrense-IT-Services\/example/
   );
   assert.match(calls[5].url, /repos\/Cybrense-IT-Services\/example\/issues\/3\/comments$/);
-  assert.match(JSON.parse(calls[5].options.body).body, /Hawk apply requested/);
+  assert.match(JSON.parse(calls[5].options.body).body, /HawkOps apply requested/);
 });
 
 test("pull request events create separate dependency and reviewer checks", async () => {
@@ -606,10 +606,10 @@ test("pull request events create separate dependency and reviewer checks", async
   assert.equal(checkCalls.length, 2);
   const dependencyCheck = checkCalls
     .map((call) => JSON.parse(call.options.body))
-    .find((check) => check.name === "Hawk PR Check");
+    .find((check) => check.name === "HawkOps PR Check");
   const reviewerCheck = checkCalls
     .map((call) => JSON.parse(call.options.body))
-    .find((check) => check.name === "Hawk PR Reviewer");
+    .find((check) => check.name === "HawkOps PR Reviewer");
   assert.equal(dependencyCheck.conclusion, "success");
   assert.equal(reviewerCheck.conclusion, "success");
   const commentCalls = calls.filter(
@@ -623,11 +623,11 @@ test("pull request events create separate dependency and reviewer checks", async
   );
   assert.match(
     comments.find((comment) => comment.includes("hawk-pr-intelligence")),
-    /Hawk PR Check: Safe/
+    /HawkOps PR Check: Safe/
   );
   assert.match(
     comments.find((comment) => comment.includes("hawk-pr-reviewer")),
-    /Hawk PR Reviewer: Safe/
+    /HawkOps PR Reviewer: Safe/
   );
   assert.equal(comments.every((comment) => comment.includes("hawk-audit:")), true);
   assert.equal(result.reviewVerdict, "Safe");
@@ -755,7 +755,7 @@ test("merged dependency pull requests dispatch guardian and ordered rollout", as
     calls.push({ options, url });
     let result = {};
     let status = 200;
-    if (url.endsWith("/repos/Cybrense-IT-Services/Hawk/installation")) {
+    if (url.endsWith("/repos/MrBoodj011/HawkOps/installation")) {
       result = { id: 456 };
     } else if (url.includes("/app/installations/456/access_tokens")) {
       result = { token: "maintainer-token" };
@@ -831,7 +831,7 @@ test("merged API contracts dispatch rollout without dependency rollback monitori
     calls.push({ options, url });
     const tokenRequest = url.includes("/app/installations/456/access_tokens");
     const workflowDispatch = url.includes("/actions/workflows/");
-    const value = url.endsWith("/repos/Cybrense-IT-Services/Hawk/installation")
+    const value = url.endsWith("/repos/MrBoodj011/HawkOps/installation")
       ? { id: 456 }
       : tokenRequest
         ? { token: "maintainer-token" }
@@ -852,7 +852,7 @@ test("merged API contracts dispatch rollout without dependency rollback monitori
       action: "closed",
       installation: { id: 123 },
       pull_request: {
-        body: "Hawk-Changed-Contracts: users-api",
+        body: "HawkOps-Changed-Contracts: users-api",
         head: { ref: "feat/users-v2", sha: "source-sha" },
         merge_commit_sha: "merge-api",
         merged_at: "2026-07-19T00:00:00Z",

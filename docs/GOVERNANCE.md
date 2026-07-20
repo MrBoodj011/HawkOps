@@ -1,13 +1,13 @@
 # Cross-organization governance
 
-Hawk keeps organization policy separate through GitHub App installations,
+HawkOps keeps organization policy separate through GitHub App installations,
 repository-scoped tokens, tenant-derived encryption, and a versioned
 governance registry.
 
 `governance/organizations.json` defines:
 
 - a policy profile per organization;
-- repository name patterns covered by Hawk;
+- repository name patterns covered by HawkOps;
 - GitHub artifact retention from 7 to 400 days; and
 - delegated organization administrators.
 
@@ -21,7 +21,7 @@ The weekly workflow resolves the selected organization's retention before it
 uploads evidence. An unknown organization or out-of-scope repository fails
 closed.
 
-Delegated administrators never receive a reusable token from Hawk. They must
+Delegated administrators never receive a reusable token from HawkOps. They must
 still pass repository permission checks for write commands. Delegation only
 adds a reviewed governance identity; GitHub repository authorization remains
 authoritative.

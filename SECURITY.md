@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes are applied to the latest published Hawk release and the
+Security fixes are applied to the latest published HawkOps release and the
 default branch. Older releases are unsupported unless a maintainer explicitly
 announces an extended support window.
 
@@ -12,7 +12,7 @@ Do not open a public issue for a vulnerability involving credentials,
 repository write access, token handling, or dependency-update execution.
 
 Use the repository's private
-[Security advisory reporting flow](https://github.com/Cybrense-IT-Services/Hawk/security/advisories/new).
+[Security advisory reporting flow](https://github.com/MrBoodj011/HawkOps/security/advisories/new).
 Include the affected version, impact, safe reproduction steps, and any proposed
 mitigation. Do not test against repositories or organizations you do not own or
 have written authorization to assess.
@@ -53,15 +53,15 @@ rotation or repository-owner action.
 
 ## Command security
 
-- Hawk has no public event receiver or health endpoint.
-- The scheduled **Hawk GitHub events** workflow reads comments and dependency
+- HawkOps has no public event receiver or health endpoint.
+- The scheduled **HawkOps GitHub events** workflow reads comments and dependency
   pull requests directly through the GitHub API.
-- Commands are accepted only on trusted Hawk dashboards, with exact command
+- Commands are accepted only on trusted HawkOps dashboards, with exact command
   names, an allowed organization, and write, maintain, or admin access.
 - App-authored reactions and check-run identifiers provide idempotency so the
   same comment or pull request is not processed twice.
 - Workflow dispatch and App-authored comments use separate scoped tokens.
-- Treat Hawk PR verdicts as policy evidence, not as a replacement for
+- Treat HawkOps PR verdicts as policy evidence, not as a replacement for
   repository CI or human review.
 
 ## Evidence and tenant boundaries
@@ -75,9 +75,9 @@ rotation or repository-owner action.
 - Never use a `Safe` verdict to bypass required checks, review, or a protected
   production environment.
 
-Hawk keeps approvals, reports, run history, alerts, commands, checks, and pull
+HawkOps keeps approvals, reports, run history, alerts, commands, checks, and pull
 requests inside GitHub. Report artifacts use GitHub Actions retention and
-signed manifests; Hawk does not maintain an external server, database, delivery
+signed manifests; HawkOps does not maintain an external server, database, delivery
 journal, or dashboard snapshot store.
 
 If a private key may have been exposed, revoke it immediately in the GitHub App
@@ -87,6 +87,6 @@ workflow and audit logs.
 ## Platform limitations
 
 Private repositories on GitHub Free cannot enable every repository ruleset or
-code-scanning feature. Hawk reports an unsupported plan as a blocked control;
+code-scanning feature. HawkOps reports an unsupported plan as a blocked control;
 it does not claim that the control is active. Enable GitHub Pro, Team, or
 Advanced Security as required before treating those checks as enforced.

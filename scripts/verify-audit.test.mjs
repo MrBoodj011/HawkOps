@@ -8,7 +8,7 @@ import {
 } from "./audit-trail.mjs";
 import { verifyAuditText } from "./verify-audit.mjs";
 
-test("verifyAuditText validates an exported Hawk comment marker", async () => {
+test("verifyAuditText validates an exported HawkOps comment marker", async () => {
   const { privateKey } = crypto.generateKeyPairSync("rsa", {
     modulusLength: 2048
   });
@@ -21,7 +21,7 @@ test("verifyAuditText validates an exported Hawk comment marker", async () => {
     target: "Example/app"
   });
   const record = await verifyAuditText(
-    `Hawk report\n\n${encodeAuditMarker(envelope)}`
+    `HawkOps report\n\n${encodeAuditMarker(envelope)}`
   );
   assert.equal(record.action, "preview");
 });

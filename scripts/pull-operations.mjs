@@ -17,17 +17,17 @@ export function isDependencyPull(pull = {}) {
 
 export function validatePullOperation(pull, operation, repository = "") {
   if (!["remediate", "rollback"].includes(operation)) {
-    throw new Error("Unsupported Hawk pull request operation.");
+    throw new Error("Unsupported HawkOps pull request operation.");
   }
   if (!isDependencyPull(pull)) {
-    throw new Error("Hawk only operates on trusted dependency pull requests.");
+    throw new Error("HawkOps only operates on trusted dependency pull requests.");
   }
   if (
     repository &&
     pull.head?.repo?.full_name &&
     pull.head.repo.full_name !== repository
   ) {
-    throw new Error("Hawk does not operate on dependency branches from forks.");
+    throw new Error("HawkOps does not operate on dependency branches from forks.");
   }
   if (operation === "rollback" && !pull.merged_at) {
     throw new Error("Only a merged dependency pull request can be rolled back.");
@@ -130,9 +130,9 @@ export async function runPullOperation({
       {
         body: JSON.stringify({
           body: [
-            "## Hawk remediation started",
+            "## HawkOps remediation started",
             "",
-            "The dependency branch was refreshed against its base branch. Hawk will rerun targeted maintenance and repository checks.",
+            "The dependency branch was refreshed against its base branch. HawkOps will rerun targeted maintenance and repository checks.",
             "",
             "No application source code was edited by this remediation step."
           ].join("\n")

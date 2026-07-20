@@ -1,6 +1,6 @@
 # Product roadmap
 
-Hawk ships working automation in small, verifiable releases.
+HawkOps ships working automation in small, verifiable releases.
 Capabilities are not advertised as complete until they have tests and a live
 workflow verification.
 
@@ -40,7 +40,7 @@ workflow verification.
 - Package reputation evidence and vulnerability priority scoring.
 - Guarded dependency remediation and rollback ChatOps commands.
 - Command processing and failure telemetry in GitHub Actions summaries.
-- App-authored Hawk PR Check with exact Safe, Review required, or Blocked verdicts.
+- App-authored HawkOps PR Check with exact Safe, Review required, or Blocked verdicts.
 - Direct and transitive SPDX dependency graph analysis.
 - Multi-ecosystem canaries for npm, Composer/PHP, Docker, GitHub Actions,
   Python, Maven, and NuGet.
@@ -78,14 +78,14 @@ workflow verification.
 - Repository-native threat model, immutable-workflow audit, App-permission
   drift detection, and pinned `fast-check` property fuzzing.
 - Least-privilege separation between target-repository App tokens and the
-  Hawk-only control token used for workflow dispatch.
+  HawkOps-only control token used for workflow dispatch.
 - Private vulnerability reporting and a protected external-pilot approval
   environment.
 
 ## Next improvements
 
 These improvements keep GitHub as the only operator interface and preserve
-Hawk's least-privileged design.
+HawkOps's least-privileged design.
 
 - Compiler or AST-backed whole-program reachability for each supported
   ecosystem.

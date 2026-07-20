@@ -53,7 +53,7 @@ export class DeadLetterQueue {
 
   add({ error, operation, payload = {} }) {
     if (this.entries.length >= this.maximumEntries) {
-      throw new Error("Hawk dead-letter queue capacity is exhausted.");
+      throw new Error("HawkOps dead-letter queue capacity is exhausted.");
     }
     this.entries.push({
       error: String(error?.message || error || "unknown").slice(0, 1_000),

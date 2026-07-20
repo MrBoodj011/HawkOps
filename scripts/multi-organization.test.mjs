@@ -16,7 +16,7 @@ function commandPayload(owner = "External-Organization") {
     issue: {
       labels: [{ name: "dependencies" }, { name: "hawk" }],
       state: "open",
-      title: "Hawk Dependency Dashboard"
+      title: "HawkOps Dependency Dashboard"
     },
     repository: {
       full_name: `${owner}/hawk-e2e`,

@@ -13,7 +13,7 @@ function event(overrides = {}) {
     issue: { number: 1 },
     repository: {
       default_branch: "main",
-      full_name: "Cybrense-IT-Services/Hawk"
+      full_name: "MrBoodj011/HawkOps"
     },
     ...overrides
   };
@@ -138,7 +138,7 @@ test("runChatOps denies commands from untrusted associations", async () => {
   assert.match(calls[0].url, /issues\/1\/comments$/);
 });
 
-test("runChatOps accepts a targeted apply only from the Hawk App relay", async () => {
+test("runChatOps accepts a targeted apply only from the HawkOps App relay", async () => {
   const calls = [];
   const fetchImplementation = async (url, options) => {
     calls.push({ options, url });
@@ -191,12 +191,12 @@ test("runChatOps cancels only active runs matching the target repository", async
           workflow_runs: [
             {
               display_title:
-                "Hawk - Cybrense-IT-Services - Cybrense-IT-Services/CBS_WorkSpace - apply",
+                "HawkOps - Cybrense-IT-Services - Cybrense-IT-Services/CBS_WorkSpace - apply",
               id: 77,
               status: "in_progress"
             },
             {
-              display_title: "Hawk - Other - repo - apply",
+              display_title: "HawkOps - Other - repo - apply",
               id: 78,
               status: "in_progress"
             }

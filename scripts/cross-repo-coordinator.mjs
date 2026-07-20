@@ -6,7 +6,7 @@ import { collectOrganizationImpact } from "./impact-report.mjs";
 const apiVersion = "2022-11-28";
 const campaignLabel = {
   color: "1f6feb",
-  description: "Cross-repository rollout coordinated by Hawk",
+  description: "Cross-repository rollout coordinated by HawkOps",
   name: "hawk-rollout"
 };
 const dependencyBots = new Set([
@@ -284,7 +284,7 @@ export function renderRolloutCampaign(campaign) {
     .filter((entry) => entry.status === "merged").length;
   const total = campaign.stages.flatMap((stage) => stage.repositories).length;
   return [
-    `# Hawk cross-repository rollout \`${campaign.id}\``,
+    `# HawkOps cross-repository rollout \`${campaign.id}\``,
     "",
     `- Organization: \`${campaign.organization}\``,
     `- Changed contracts: ${campaign.changedPackages
@@ -506,7 +506,7 @@ async function linkPull(client, entry, campaign, campaignIssue) {
     {
       body: JSON.stringify({
         body: [
-          `## Hawk rollout \`${campaign.id}\``,
+          `## HawkOps rollout \`${campaign.id}\``,
           "",
           `Campaign: ${campaignIssue.html_url}`,
           predecessors.length
@@ -518,7 +518,7 @@ async function linkPull(client, entry, campaign, campaignIssue) {
                 .join(", ")}`
             : "This is the first rollout stage.",
           "",
-          "Hawk will not advance dependent repositories until this PR is merged with required checks and review."
+          "HawkOps will not advance dependent repositories until this PR is merged with required checks and review."
         ].join("\n")
       }),
       method: "POST"
@@ -642,7 +642,7 @@ async function createCampaignIssue(client, maintainerRepository, campaign) {
       body: JSON.stringify({
         body: renderRolloutCampaign(campaign),
         labels: [campaignLabel.name],
-        title: `Hawk rollout: ${campaign.changedPackages.join(", ")}`
+        title: `HawkOps rollout: ${campaign.changedPackages.join(", ")}`
       }),
       method: "POST"
     }
@@ -653,7 +653,7 @@ export async function runCoordinator({
   changedPackages = [],
   controlToken,
   fetchImplementation = fetch,
-  maintainerRepository = "Cybrense-IT-Services/Hawk",
+  maintainerRepository = "MrBoodj011/HawkOps",
   organization,
   ref = "main",
   sourcePullNumber = null,
@@ -755,7 +755,7 @@ async function main() {
     controlToken: process.env.HAWK_CONTROL_TOKEN,
     maintainerRepository:
       process.env.HAWK_MAINTAINER_REPOSITORY ||
-      "Cybrense-IT-Services/Hawk",
+      "MrBoodj011/HawkOps",
     organization,
     ref: process.env.HAWK_MAINTAINER_REF || "main",
     sourcePullNumber:

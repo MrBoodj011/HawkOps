@@ -145,7 +145,7 @@ test("summarize counts repository health data", () => {
 test("weeklyReportTitle uses an ISO week identifier", () => {
   assert.equal(
     weeklyReportTitle(new Date("2026-07-17T12:00:00.000Z")),
-    "Hawk Weekly Dependency Digest - 2026-W29"
+    "HawkOps Weekly Dependency Digest - 2026-W29"
   );
 });
 
@@ -159,25 +159,25 @@ test("closeSupersededWeeklyDigests keeps only the current weekly issue open", as
   };
   const closed = await closeSupersededWeeklyDigests(
     client,
-    "Cybrense-IT-Services/Hawk",
+    "MrBoodj011/HawkOps",
     [
       {
         labels: [{ name: "weekly-digest" }],
         number: 67,
         state: "open",
-        title: "Hawk Weekly Dependency Digest - 2026-W29"
+        title: "HawkOps Weekly Dependency Digest - 2026-W29"
       },
       {
         labels: [{ name: "weekly-digest" }],
         number: 70,
         state: "open",
-        title: "Hawk Weekly Dependency Digest - 2026-W30"
+        title: "HawkOps Weekly Dependency Digest - 2026-W30"
       },
       {
         labels: [{ name: "maintenance-report" }],
         number: 1,
         state: "open",
-        title: "Hawk Organization Dependency Health"
+        title: "HawkOps Organization Dependency Health"
       }
     ],
     70
@@ -186,7 +186,7 @@ test("closeSupersededWeeklyDigests keeps only the current weekly issue open", as
   assert.equal(calls.length, 1);
   assert.equal(
     calls[0].route,
-    "/repos/Cybrense-IT-Services/Hawk/issues/67"
+    "/repos/MrBoodj011/HawkOps/issues/67"
   );
   assert.deepEqual(JSON.parse(calls[0].options.body), {
     state: "closed",
@@ -204,7 +204,7 @@ test("buildMarkdown creates the central GitHub health report", () => {
     runUrl: "https://github.com/example/run"
   });
 
-  assert.match(markdown, /Hawk Organization Dependency Health/);
+  assert.match(markdown, /HawkOps Organization Dependency Health/);
   assert.match(markdown, /Organization health score/);
   assert.match(markdown, /Governance score/);
   assert.match(markdown, /Repositories with SPDX SBOM/);
@@ -295,7 +295,7 @@ test("scoreGovernance uses weighted known checks without penalizing unknowns", (
 test("contentUsesCentralPolicy detects policy drift", () => {
   assert.equal(
     contentUsesCentralPolicy(
-      '{"extends":["github>Cybrense-IT-Services/Hawk"]}'
+      '{"extends":["github>MrBoodj011/HawkOps"]}'
     ),
     true
   );
@@ -307,7 +307,7 @@ test("contentUsesCentralPolicy detects policy drift", () => {
   );
   assert.equal(
     contentUsesCentralPolicy(
-      '{"description":["Managed by Hawk dependency automation"],"extends":["config:recommended"]}'
+      '{"description":["Managed by HawkOps dependency automation"],"extends":["config:recommended"]}'
     ),
     true
   );

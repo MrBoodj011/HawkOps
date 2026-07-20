@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": [
-    "Hawk organization dependency policy.",
+    "HawkOps organization dependency policy.",
     "Safe updates are grouped, major updates need approval, and security fixes are prioritized."
   ],
   "extends": [
@@ -15,8 +15,8 @@
   ],
   "dependencyDashboard": true,
   "dependencyDashboardAutoclose": true,
-  "dependencyDashboardTitle": "Hawk Dependency Dashboard",
-  "dependencyDashboardHeader": "Managed by [Hawk](https://github.com/apps/cybrense-hawk). Review pending updates below. Commands: `/hawk apply`, `/hawk status`, `/hawk explain <package>`, `/hawk snooze <package> <days>`, `/hawk unsnooze <package>`, `/hawk remediate <PR>`, and `/hawk rollback <PR>`.",
+  "dependencyDashboardTitle": "HawkOps Dependency Dashboard",
+  "dependencyDashboardHeader": "Managed by [HawkOps](https://github.com/apps/cybrense-hawk). Review pending updates below. Commands: `/hawk apply`, `/hawk status`, `/hawk explain <package>`, `/hawk snooze <package> <days>`, `/hawk unsnooze <package>`, `/hawk remediate <PR>`, and `/hawk rollback <PR>`.",
   "dependencyDashboardLabels": [
     "dependencies",
     "hawk"
@@ -39,7 +39,7 @@
   "reviewersFromCodeOwners": true,
   "reviewersSampleSize": 2,
   "prBodyNotes": [
-    "Managed by [Hawk](https://github.com/apps/cybrense-hawk). Guarded merging is limited to approved low-risk updates after all repository checks pass."
+    "Managed by [HawkOps](https://github.com/apps/cybrense-hawk). Guarded merging is limited to approved low-risk updates after all repository checks pass."
   ],
   "major": {
     "dependencyDashboardApproval": true

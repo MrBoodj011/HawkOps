@@ -4,16 +4,16 @@ import { spawnSync } from "node:child_process";
 
 const host = "127.0.0.1";
 const port = Number(process.env.CYBRENSE_APP_SETUP_PORT || 8765);
-const repository = "Cybrense-IT-Services/Hawk";
+const repository = "MrBoodj011/HawkOps";
 const state = crypto.randomBytes(32).toString("hex");
 const baseUrl = `http://${host}:${port}`;
 const manifest = {
-  name: "Cybrense Hawk",
-  url: "https://github.com/Cybrense-IT-Services/Hawk",
+  name: "HawkOps",
+  url: "https://github.com/MrBoodj011/HawkOps",
   description:
     "Security-conscious dependency maintenance, governance, and trusted ChatOps for GitHub organizations.",
   hook_attributes: {
-    url: "https://github.com/Cybrense-IT-Services/Hawk",
+    url: "https://github.com/MrBoodj011/HawkOps",
     active: false
   },
   redirect_url: `${baseUrl}/callback`,
@@ -147,9 +147,9 @@ const server = http.createServer(async (request, response) => {
     sendHtml(
       response,
       200,
-      "Create Hawk",
-      `<h1>Create Hawk</h1>
-       <p>This registers an organization-owned GitHub App with the permissions required to maintain dependencies across approved repositories.</p>
+      "Create HawkOps",
+      `<h1>Create HawkOps</h1>
+       <p>This registers an independently maintained GitHub App with the permissions required to maintain dependencies across approved repositories.</p>
        <form action="${escapeHtml(action)}" method="post">
          <input type="hidden" name="manifest" value="${escapeHtml(JSON.stringify(manifest))}">
          <button type="submit">Create GitHub App</button>
@@ -222,13 +222,13 @@ const server = http.createServer(async (request, response) => {
       sendHtml(
         response,
         200,
-        "Hawk created",
+        "HawkOps created",
         `<h1>App created securely</h1>
          <p>The App ID and private key are now configured in the private bot repository. Install the app on <strong>Cybrense-IT-Services</strong> and choose <strong>All repositories</strong>.</p>
          <a class="button" href="${escapeHtml(installUrl)}">Install GitHub App</a>
          <small>The private key was sent directly to GitHub Actions Secrets and was not written to disk.</small>`
       );
-      console.log(`Hawk GitHub App created: ${app.slug} (${app.id})`);
+      console.log(`HawkOps GitHub App created: ${app.slug} (${app.id})`);
       setTimeout(() => server.close(), 5_000);
     } catch (error) {
       console.error(error.message);

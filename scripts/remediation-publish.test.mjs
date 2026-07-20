@@ -33,6 +33,6 @@ test("publisher rejects unsafe remediation branch metadata before GitHub access"
       token: "secret",
       version: "18.3.2"
     }),
-    /Unsafe Hawk/
+    /Unsafe HawkOps/
   );
 });

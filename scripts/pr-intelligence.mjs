@@ -413,9 +413,9 @@ export function renderPullRequestComment({
 
   return [
     prCommentMarker,
-    `## ${verdictIcon(analysis.verdict)} Hawk PR Check: ${analysis.verdict}`,
+    `## ${verdictIcon(analysis.verdict)} HawkOps PR Check: ${analysis.verdict}`,
     "",
-    `Hawk assessed [#${Number(pull.number)} ${escapeMarkdownText(pull.title)}](${pullUrl(pull.html_url)}) using pull request metadata, the repository SBOM, visible security alerts, and repository policy.`,
+    `HawkOps assessed [#${Number(pull.number)} ${escapeMarkdownText(pull.title)}](${pullUrl(pull.html_url)}) using pull request metadata, the repository SBOM, visible security alerts, and repository policy.`,
     "",
     "| Signal | Result |",
     "| --- | --- |",
@@ -461,7 +461,7 @@ export function renderPullRequestComment({
     "",
     `**Required reviewers:** ${reviewers}`,
     "",
-    "**Rollback plan:** revert this pull request or run `/hawk rollback <PR number>` from the Hawk Dependency Dashboard after merge.",
+    "**Rollback plan:** revert this pull request or run `/hawk rollback <PR number>` from the HawkOps Dependency Dashboard after merge.",
     "",
     "_Hawk never treats missing evidence as proof of safety. Repository CI and human review remain authoritative._",
     "",
@@ -474,7 +474,7 @@ export function renderPullRequestComment({
 export function buildCheckRun(analysis) {
   return {
     conclusion: analysis.decision.conclusion,
-    name: "Hawk PR Check",
+    name: "HawkOps PR Check",
     output: {
       annotations: analysis.annotations || [],
       summary: [

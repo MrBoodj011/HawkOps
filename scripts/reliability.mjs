@@ -42,7 +42,7 @@ export class CircuitBreaker {
 
   async execute(operation) {
     if (!this.canExecute()) {
-      throw new Error("Hawk GitHub API circuit breaker is open.");
+      throw new Error("HawkOps GitHub API circuit breaker is open.");
     }
     try {
       const value = await operation();

@@ -48,7 +48,7 @@ test("generation plan targets uncovered JavaScript without duplicating coverage"
   assert.equal(value.unsupported[0].sourceFile, "src/types.ts");
 });
 
-test("existing deterministic Hawk tests count as coverage", () => {
+test("existing deterministic HawkOps tests count as coverage", () => {
   const value = planTestGeneration({
     changedFiles: [{ filename: "src/math.js", status: "modified" }],
     repositoryFiles: [
@@ -124,7 +124,7 @@ test("generated characterization test executes against a real module", async () 
   });
   assert.match(
     await fs.readFile(path.join(workspace, testFile), "utf8"),
-    /Hawk preserves the public contract/
+    /HawkOps preserves the public contract/
   );
 });
 
@@ -180,7 +180,7 @@ test("generation rejects a test path that was not deterministically planned", as
       },
       workspace
     }),
-    /does not match Hawk's deterministic plan/
+    /does not match HawkOps's deterministic plan/
   );
 });
 

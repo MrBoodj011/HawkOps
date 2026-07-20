@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/readme/hero.png" alt="Hawk - security-conscious dependency maintenance and governance automation by Cybrense" width="100%">
+  <img src="assets/readme/hero.png" alt="HawkOps - security-conscious dependency maintenance and governance automation by Cybrense" width="100%">
 </p>
 
-<h1 align="center">Hawk</h1>
+<h1 align="center">HawkOps</h1>
 
 <p align="center">
   GitHub-native dependency intelligence, pull-request review, autonomous
@@ -17,20 +17,20 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/validate.yml">
-    <img src="https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/validate.yml/badge.svg" alt="Validation status">
+  <a href="https://github.com/MrBoodj011/HawkOps/actions/workflows/validate.yml">
+    <img src="https://github.com/MrBoodj011/HawkOps/actions/workflows/validate.yml/badge.svg" alt="Validation status">
   </a>
-  <a href="https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/renovate.yml">
-    <img src="https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/renovate.yml/badge.svg" alt="Dependency maintenance status">
+  <a href="https://github.com/MrBoodj011/HawkOps/actions/workflows/renovate.yml">
+    <img src="https://github.com/MrBoodj011/HawkOps/actions/workflows/renovate.yml/badge.svg" alt="Dependency maintenance status">
   </a>
-  <a href="https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/health.yml">
-    <img src="https://github.com/Cybrense-IT-Services/Hawk/actions/workflows/health.yml/badge.svg" alt="Organization health status">
+  <a href="https://github.com/MrBoodj011/HawkOps/actions/workflows/health.yml">
+    <img src="https://github.com/MrBoodj011/HawkOps/actions/workflows/health.yml/badge.svg" alt="Organization health status">
   </a>
   <a href="https://www.npmjs.com/package/cybrense-hawk">
     <img src="https://img.shields.io/npm/v/cybrense-hawk?logo=npm&logoColor=white" alt="npm package version">
   </a>
-  <a href="https://scorecard.dev/viewer/?uri=github.com/Cybrense-IT-Services/Hawk">
-    <img src="https://api.scorecard.dev/projects/github.com/Cybrense-IT-Services/Hawk/badge" alt="OpenSSF Scorecard">
+  <a href="https://scorecard.dev/viewer/?uri=github.com/MrBoodj011/HawkOps">
+    <img src="https://api.scorecard.dev/projects/github.com/MrBoodj011/HawkOps/badge" alt="OpenSSF Scorecard">
   </a>
   <img src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white" alt="Node.js 20 or newer">
   <img src="https://img.shields.io/badge/Renovate-powered-1A1F6C?logo=renovatebot&logoColor=white" alt="Powered by Renovate">
@@ -77,7 +77,7 @@
 
 ## Overview
 
-Hawk is a self-hosted, organization-owned GitHub App built on
+HawkOps is an independently maintained, self-hosted GitHub App built on
 the proven [Renovate](https://github.com/renovatebot/renovate) engine. It gives
 engineering and security teams one controlled system for dependency updates,
 repository governance, code-aware pull-request review, bounded autonomous
@@ -94,7 +94,7 @@ It is designed around four rules:
 4. **GitHub-only operations.** Selection, approvals, execution, history, and
    results stay in GitHub issues, Actions, checks, and pull requests.
 
-> Hawk is an automation and policy layer. It does not replace
+> HawkOps is an automation and policy layer. It does not replace
 > GitHub, Renovate, a package registry, or a vulnerability scanner.
 
 ## Current verification
@@ -120,14 +120,14 @@ It is designed around four rules:
 | Report exports | HTML, Markdown, JSON, and CSV |
 | Operator interface | GitHub issues, Actions, checks, and pull requests |
 
-[View the current release](https://github.com/Cybrense-IT-Services/Hawk/releases/latest)
+[View the current release](https://github.com/MrBoodj011/HawkOps/releases/latest)
 or open the public
-[organization health issue](https://github.com/Cybrense-IT-Services/Hawk/issues/1).
+[organization health issue](https://github.com/MrBoodj011/HawkOps/issues/1).
 
 ### Verification boundaries
 
 - The external `ViperQB/hawk-e2e` fixture passed the protected
-  [second-organization pilot](https://github.com/Cybrense-IT-Services/Hawk/actions/runs/29747581778)
+  [second-organization pilot](https://github.com/MrBoodj011/HawkOps/actions/runs/29747581778)
   on 2026-07-20. The run verified denied-repository isolation and the
   `status`, `doctor`, `apply`, and `retry` command paths.
 - The checked-in benchmark is an engineering baseline, not an independently
@@ -158,7 +158,7 @@ The GitHub issue and report artifacts include:
 
 ## Capabilities
 
-| Area | What Hawk provides |
+| Area | What HawkOps provides |
 | --- | --- |
 | Dependency maintenance | npm, Composer/PHP, Docker, GitHub Actions, Python, Maven, NuGet, lockfiles, and every ecosystem supported by Renovate |
 | Migration repair | Trusted recipes for React/Next/TypeScript, ESLint, PHP/Composer, Python, Docker, GitHub Actions, and database schemas with exact file and operation allowlists |
@@ -192,7 +192,7 @@ flowchart LR
         C["Trusted /hawk command"]
     end
 
-    subgraph Controller["Hawk repository"]
+    subgraph Controller["HawkOps repository"]
         T["Short-lived GitHub App token"]
         R["Renovate engine"]
         O["Repository onboarding"]
@@ -271,8 +271,8 @@ ChatOps jobs.
 ### 1. Clone and validate
 
 ```bash
-git clone https://github.com/Cybrense-IT-Services/Hawk.git
-cd Hawk
+git clone https://github.com/MrBoodj011/HawkOps.git
+cd HawkOps
 npm ci
 npm run check
 ```
@@ -305,14 +305,14 @@ flow.
 ### 3. Verify with read-only runs
 
 ```bash
-gh workflow run onboard.yml --repo Cybrense-IT-Services/Hawk \
+gh workflow run onboard.yml --repo MrBoodj011/HawkOps \
   -f mode=dry-run
 
-gh workflow run renovate.yml --repo Cybrense-IT-Services/Hawk \
+gh workflow run renovate.yml --repo MrBoodj011/HawkOps \
   -f mode=dry-run \
   -f log_level=info
 
-gh workflow run health.yml --repo Cybrense-IT-Services/Hawk
+gh workflow run health.yml --repo MrBoodj011/HawkOps
 ```
 
 Review the planned repositories, dependency branches, pull requests, and the
@@ -323,10 +323,10 @@ generated report before enabling apply mode.
 After a clean dry run:
 
 ```bash
-gh workflow run onboard.yml --repo Cybrense-IT-Services/Hawk \
+gh workflow run onboard.yml --repo MrBoodj011/HawkOps \
   -f mode=apply
 
-gh workflow run renovate.yml --repo Cybrense-IT-Services/Hawk \
+gh workflow run renovate.yml --repo MrBoodj011/HawkOps \
   -f mode=apply \
   -f log_level=info
 ```
@@ -348,7 +348,7 @@ procedure are documented in
 | Permission | Access | Used for |
 | --- | --- | --- |
 | Administration | Read | Inspect default-branch protection |
-| Actions | Read and write | Dispatch approved Hawk workflows and inspect their state |
+| Actions | Read and write | Dispatch approved HawkOps workflows and inspect their state |
 | Checks | Read and write | Read CI state and maintain update checks |
 | Commit statuses | Read and write | Read and publish update status |
 | Contents | Read and write | Inspect manifests and create update branches |
@@ -365,9 +365,9 @@ procedure are documented in
 | Members | Read | Trusted organization-member authorization |
 
 The App does not require webhook subscriptions. The central
-**Hawk GitHub events** workflow reads trusted issue comments and pull requests
+**HawkOps GitHub events** workflow reads trusted issue comments and pull requests
 through the GitHub API, then powers dashboard commands, the App-authored
-**Hawk PR Reviewer**, and the dependency-focused **Hawk PR Check**.
+**HawkOps PR Reviewer**, and the dependency-focused **HawkOps PR Check**.
 
 ## ChatOps
 
@@ -390,7 +390,7 @@ maintainer from an issue comment in this repository.
 | `/hawk unsnooze <package>` | Removes the package pause for the next run |
 | `/hawk freeze` / `/hawk unfreeze` | Stops or resumes new dependency branches for that repository |
 | `/hawk remediate <PR>` on a repository dashboard | Diagnoses failed checks in an isolated branch, keeps a verified target for bounded source/config repair when evidence supports it or selects a lower-risk npm/Composer fallback, generates guarded public-contract tests, applies deterministic migration repair, reruns repository checks, and opens a review-gated PR only after verification |
-| `/hawk rollback <PR>` on a repository dashboard | Opens a guarded rollback PR for a merged Hawk update |
+| `/hawk rollback <PR>` on a repository dashboard | Opens a guarded rollback PR for a merged HawkOps update |
 | `/hawk rollback-last` | Finds the latest merged trusted dependency PR and opens the guarded rollback flow |
 | `/hawk help` | Lists the accepted commands |
 
@@ -404,15 +404,15 @@ limits are documented in
 [`docs/REPOSITORY_DOCTOR.md`](docs/REPOSITORY_DOCTOR.md).
 
 Repository commands are handled by the scheduled GitHub event workflow. They
-work only on an official open Hawk dependency dashboard, require repository
+work only on an official open HawkOps dependency dashboard, require repository
 write access, and target the repository containing that dashboard. Check the
-updates you want, post `/hawk apply`, and follow Hawk's confirmation.
+updates you want, post `/hawk apply`, and follow HawkOps's confirmation.
 
 Exact legacy `Cybrense Maintainer Dashboard` issues remain supported during
-migration. The targeted run renames and relabels them as Hawk dashboards before
+migration. The targeted run renames and relabels them as HawkOps dashboards before
 processing the selected updates.
 
-Administrators can also run **Migrate Hawk dashboards** to upgrade every legacy
+Administrators can also run **Migrate HawkOps dashboards** to upgrade every legacy
 dashboard without launching dependency updates. Checked approvals are preserved
 and duplicate legacy dashboards are merged safely.
 
@@ -421,7 +421,7 @@ and duplicate legacy dashboards are merged safely.
 Onboarding adds `.github/hawk-policy.json` with the `balanced` profile. A
 repository can select `strict`, `balanced`, or `fast`, route normal and
 security reviewers, and explicitly disable a Dependency Dashboard it does not
-use. Hawk validates every field and scopes the resulting Renovate rules to that
+use. HawkOps validates every field and scopes the resulting Renovate rules to that
 repository only.
 
 The canary runs three promotion waves: isolated dependency resolution,
@@ -434,7 +434,7 @@ See [docs/POLICY.md](docs/POLICY.md) for the schema and profile matrix.
 
 ## Security intelligence
 
-Every ready pull request receives a separate **Hawk PR Reviewer** check. It
+Every ready pull request receives a separate **HawkOps PR Reviewer** check. It
 reviews the bounded GitHub diff for likely bugs, vulnerable or unsafe code,
 breaking public-surface changes, missing test changes, excessive workflow
 permissions, and credential-like values. Findings are attached to exact added
@@ -442,7 +442,7 @@ lines when GitHub provides a valid textual patch. Secret values are redacted,
 an incomplete or binary diff can never be reported as `Safe`, and only
 high-confidence critical or high-severity findings block the check.
 
-The Hawk PR Check correlates Dependabot alerts with OSV, EPSS, CISA KEV,
+The HawkOps PR Check correlates Dependabot alerts with OSV, EPSS, CISA KEV,
 repository reachability traces, semantic API-surface diffs, SPDX policy, and
 OpenSSF Scorecard. Missing evidence remains `unknown`; a missing feed is never
 reported as a clean result.
@@ -453,17 +453,17 @@ The exact schemas, confidence rules, and trust boundaries are documented in
 [docs/INTELLIGENCE.md](docs/INTELLIGENCE.md).
 
 Use the **Cross-repository impact** workflow before a shared-package migration,
-and the protected **Hawk incident containment** workflow for an active
+and the protected **HawkOps incident containment** workflow for an active
 dependency incident. Neither path auto-merges changes.
 
-The **Hawk zero-day response** workflow runs every 15 minutes. It queries OSV
+The **HawkOps zero-day response** workflow runs every 15 minutes. It queries OSV
 for dependencies present in organization SBOMs, enriches CVEs with EPSS and
 CISA KEV evidence, and separates confirmed exposure from incomplete evidence.
-For a confirmed critical exposure, Hawk closes only trusted obsolete
+For a confirmed critical exposure, HawkOps closes only trusted obsolete
 dependency PRs, records a signed package-scoped containment decision, blocks
 vulnerable versions, and dispatches an exact fixed-version emergency
 maintenance run when OSV publishes a fix. Emergency PRs still require the
-repository's checks and human review; Hawk never auto-merges them.
+repository's checks and human review; HawkOps never auto-merges them.
 
 Set the organization Actions variable `HAWK_ZERO_DAY_AUTO_CONTAIN=false` to
 keep scheduled runs in analysis-only mode. `HAWK_KILL_SWITCH=true` stops the
@@ -472,7 +472,7 @@ JSON and Markdown evidence in GitHub Actions for 90 days.
 
 ## Local CLI and Plugin SDK
 
-Hawk can inspect portable evidence before a push:
+HawkOps can inspect portable evidence before a push:
 
 ```bash
 hawk scan --sbom sbom.spdx.json --offline
@@ -512,7 +512,7 @@ REPORT_DIRECTORY=/path/to/unpacked-report npm run verify-report
 The verifier rejects invalid signatures, modified or missing files, unsafe
 manifest paths, duplicate entries, and unsigned extra files.
 
-Hawk also embeds an RS256 signed audit marker in PR assessments and sensitive
+HawkOps also embeds an RS256 signed audit marker in PR assessments and sensitive
 ChatOps decisions. Save a GitHub comment as text and verify it with:
 
 ```bash
@@ -529,10 +529,10 @@ Consumers verify the source repository and workflow with:
 
 ```bash
 gh attestation verify hawk-release-evidence.tar.gz \
-  --repo Cybrense-IT-Services/Hawk
+  --repo MrBoodj011/HawkOps
 ```
 
-Hawk has no public web dashboard, public event receiver, health endpoint, or
+HawkOps has no public web dashboard, public event receiver, health endpoint, or
 external runtime. GitHub remains the source of truth for approvals, run
 history, reports, alerts, commands, and pull requests.
 
@@ -609,7 +609,7 @@ included in the Docker command line.
 
 ## Installing for another organization
 
-Hawk supports organization-scoped installations. An organization owner installs
+HawkOps supports organization-scoped installations. An organization owner installs
 the public GitHub App, and the organization configures its GitHub Actions
 variables, secrets, repository scope, and allowed organization name. Each run
 creates a short-lived token for the selected organization and a separate
@@ -646,7 +646,7 @@ approving a new organization for production use.
   an approving review for that exact head commit; security, elevated-risk, and
   stale-approved updates are refused.
 - ChatOps uses exact commands and trusted author associations.
-- Hawk exposes no public receiver or health route; commands stay inside GitHub.
+- HawkOps exposes no public receiver or health route; commands stay inside GitHub.
 - Target inspection and central report publication use different tokens.
 - Unavailable security visibility is reported as `N/A`, never as zero.
 - Every health and weekly compliance artifact is signed with Ed25519 and
@@ -688,7 +688,7 @@ require explicit maintainer review.
 
 ## License and acknowledgements
 
-Hawk is licensed under
+HawkOps is licensed under
 [GPL-3.0-or-later](LICENSE). Renovate remains a separate upstream project
 governed by its own license and project terms.
 
@@ -696,13 +696,13 @@ Created and maintained by
 [MrBoodj011](https://github.com/MrBoodj011), a member of the **CBS Team** at
 [Cybrense IT Services](https://cybrense.com/).
 
-Hawk is built using
+HawkOps is built using
 [Renovate](https://github.com/renovatebot/renovate),
 [GitHub Apps](https://docs.github.com/en/apps), and
 [GitHub Actions](https://github.com/features/actions).
 
 <p align="center">
   <a href="https://cybrense.com/">
-    <img src="assets/hawk.png" alt="Hawk by Cybrense IT Services" width="72">
+    <img src="assets/hawk.png" alt="HawkOps by Cybrense IT Services" width="72">
   </a>
 </p>

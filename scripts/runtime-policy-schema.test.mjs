@@ -32,7 +32,7 @@ test("runtime policy schema rejects null, extra keys, and enabled injection", ()
   assert.equal(isSafeRuntimeRule(null), false);
   assert.equal(
     isSafeRuntimeRule({
-      description: "Hawk balanced stability policy for Example/app",
+      description: "HawkOps balanced stability policy for Example/app",
       enabled: true,
       matchRepositories: ["Example/app"],
       minimumReleaseAge: "1 day"
@@ -41,7 +41,7 @@ test("runtime policy schema rejects null, extra keys, and enabled injection", ()
   );
   assert.equal(
     isSafeRuntimeRule({
-      description: "Hawk reviewer routing for Example/app",
+      description: "HawkOps reviewer routing for Example/app",
       additionalReviewers: ["maintainer", "bad reviewer"],
       matchRepositories: ["Example/app"]
     }),

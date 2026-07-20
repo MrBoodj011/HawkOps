@@ -29,7 +29,7 @@ function preserveConstraint(value, version) {
   const current = String(value || "").trim();
   const prefix = current.match(/^(\^|~|>=|<=|>|<|=|v)/)?.[1] || "";
   if (/[|*,\s]/.test(current) || current.includes(" - ")) {
-    throw new Error(`Hawk cannot safely rewrite complex constraint "${current}".`);
+    throw new Error(`HawkOps cannot safely rewrite complex constraint "${current}".`);
   }
   return `${prefix}${version}`;
 }
@@ -199,7 +199,7 @@ function testCommands(adapter, manifest, generatedTests = []) {
             {
               args: ["--test", ...generatedTests],
               command: process.execPath,
-              label: "Hawk generated characterization tests",
+              label: "HawkOps generated characterization tests",
               sanitizeEnvironment: true
             }
           ]
@@ -400,7 +400,7 @@ async function changedFiles(workspace, runner) {
 }
 
 function formatExecutionCommand(command) {
-  return command.label === "Hawk generated characterization tests"
+  return command.label === "HawkOps generated characterization tests"
     ? `node --test ${command.args.slice(1).join(" ")}`
     : [command.command, ...command.args].join(" ");
 }
@@ -481,7 +481,7 @@ async function changedLineStats(workspace, runner) {
       const filename = filenameParts.join("\t").replaceAll("\\", "/");
       if (!/^\d+$/.test(added) || !/^\d+$/.test(deleted) || !filename) {
         throw new Error(
-          `Hawk auto-fix refuses a binary or unreadable diff: ${entry}.`
+          `HawkOps auto-fix refuses a binary or unreadable diff: ${entry}.`
         );
       }
       return {
@@ -676,7 +676,7 @@ function markdownReport({
 }) {
   return [
     "<!-- hawk-remediation-execution:v1 -->",
-    "## Hawk autonomous remediation evidence",
+    "## HawkOps autonomous remediation evidence",
     "",
     `- Result: **${status}**`,
     `- Package: \`${plan.packageName}\``,
@@ -711,7 +711,7 @@ function markdownReport({
     }`,
     ...(error ? [`- Failure: ${markdownInline(error.message || error)}`] : []),
     "",
-    "Hawk used argument arrays with shell execution disabled. Install lifecycle scripts were blocked, and source/config edits were limited to diagnostic-directed files. Generated tests ran with token and secret environment variables removed.",
+    "HawkOps used argument arrays with shell execution disabled. Install lifecycle scripts were blocked, and source/config edits were limited to diagnostic-directed files. Generated tests ran with token and secret environment variables removed.",
     "",
     "Generated tests preserve the statically detectable public module contract and module-load behavior. They do not claim full business-logic coverage.",
     "",
@@ -738,7 +738,7 @@ export async function executeRemediation({
       const stat = await fs.lstat(path.join(resolvedWorkspace, allowedFile));
       if (stat.isSymbolicLink()) {
         throw new Error(
-          `Hawk refuses a dependency file stored as a symbolic link: ${allowedFile}.`
+          `HawkOps refuses a dependency file stored as a symbolic link: ${allowedFile}.`
         );
       }
     } catch (error) {
@@ -892,7 +892,7 @@ export async function executeRemediation({
           repairLoop.finalFailure?.message ||
           String(initialFailure.message || initialFailure);
         throw new Error(
-          `Hawk repair loop stopped (${repairLoop.stopReason}).\n${finalMessage}`
+          `HawkOps repair loop stopped (${repairLoop.stopReason}).\n${finalMessage}`
         );
       }
     }
@@ -921,7 +921,7 @@ export async function executeRemediation({
     );
     if (repairState.files.size > maxFiles) {
       throw new Error(
-        `Hawk auto-fix changed ${repairState.files.size} files; the limit is ${maxFiles}.`
+        `HawkOps auto-fix changed ${repairState.files.size} files; the limit is ${maxFiles}.`
       );
     }
     if (repairState.files.size) {
@@ -941,7 +941,7 @@ export async function executeRemediation({
       );
       if (changedLines > maxChangedLines) {
         throw new Error(
-          `Hawk auto-fix changed ${changedLines} source/config lines; the limit is ${maxChangedLines}.`
+          `HawkOps auto-fix changed ${changedLines} source/config lines; the limit is ${maxChangedLines}.`
         );
       }
     }

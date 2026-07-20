@@ -1,6 +1,6 @@
 # GitHub App permission audit
 
-Hawk uses a GitHub App so every workflow can exchange the App private key for
+HawkOps uses a GitHub App so every workflow can exchange the App private key for
 a short-lived installation token with only the repositories and permissions
 needed by that operation. No user token is used for normal maintenance.
 
@@ -12,17 +12,17 @@ review, updated tests, and an installation audit.
 
 | Permission | Level | Required operation | Write boundary |
 | --- | --- | --- | --- |
-| Actions | Write | Dispatch approved Hawk workflows, zero-day remediation, cancel targeted runs, and inspect run conclusions | Hawk workflows only |
+| Actions | Write | Dispatch approved HawkOps workflows, zero-day remediation, cancel targeted runs, and inspect run conclusions | HawkOps workflows only |
 | Administration | Read | Inspect branch protection, rulesets, merge settings, and repository security configuration | No administration writes |
-| Checks | Write | Publish the Hawk PR Reviewer, dependency-focused Hawk PR Check, and exact-line findings | Pull requests evaluated by Hawk |
-| Commit statuses | Write | Publish update and remediation state for guarded branches | Hawk-created dependency branches |
+| Checks | Write | Publish the HawkOps PR Reviewer, dependency-focused HawkOps PR Check, and exact-line findings | Pull requests evaluated by HawkOps |
+| Commit statuses | Write | Publish update and remediation state for guarded branches | HawkOps-created dependency branches |
 | Contents | Write | Create update branches, refresh lockfiles, onboard configuration, and open rollback branches | Installation-selected repositories |
 | Dependabot alerts | Read | Correlate visible advisories with OSV, EPSS, reachability, remediation SLAs, and zero-day exposure | No alert mutation |
 | Deployments | Read | Monitor deployment conclusions for the exact merged dependency commit | No deployment creation or mutation |
-| Issues | Write | Maintain dependency dashboards, zero-day containment markers, weekly digests, alerts, and trusted ChatOps replies | Hawk-labeled issues |
+| Issues | Write | Maintain dependency dashboards, zero-day containment markers, weekly digests, alerts, and trusted ChatOps replies | HawkOps-labeled issues |
 | Metadata | Read | Resolve repository identity and installation scope | Required by GitHub for every App |
-| Pull requests | Write | Open, update, label, comment on, and close Hawk pull requests | Hawk-authored or explicitly targeted PRs |
-| Workflows | Write | Update immutable GitHub Action pins and onboard the repository-owned Hawk workflow | Workflow updates still require protected-branch review |
+| Pull requests | Write | Open, update, label, comment on, and close HawkOps pull requests | HawkOps-authored or explicitly targeted PRs |
+| Workflows | Write | Update immutable GitHub Action pins and onboard the repository-owned HawkOps workflow | Workflow updates still require protected-branch review |
 
 ## Organization permissions
 
@@ -38,24 +38,24 @@ reduced permission set. GitHub revokes the token when the workflow ends.
 Commands also require:
 
 1. an allowed organization;
-2. an open, correctly labeled Hawk Dependency Dashboard;
+2. an open, correctly labeled HawkOps Dependency Dashboard;
 3. a trusted organization member or repository collaborator;
 4. an exact documented `/hawk` command;
 5. idempotency evidence showing that the event was not processed already.
 
 Organization-wide zero-day response creates two independent short-lived
 tokens: one scoped to the target organization repositories for SBOM inspection
-and containment, and one scoped only to `Cybrense-IT-Services/Hawk` for
+and containment, and one scoped only to `MrBoodj011/HawkOps` for
 dispatching the reviewed maintenance workflow. A target-organization token is
 never reused as a central control token.
 
 `HAWK_KILL_SWITCH` blocks write-oriented commands during an incident. Protected
 branches, required checks, CODEOWNERS review, and conversation resolution remain
-authoritative; a Hawk verdict never bypasses them.
+authoritative; a HawkOps verdict never bypasses them.
 
 ## Audit procedure
 
-Run the GitHub-native **Hawk installation audit** workflow after:
+Run the GitHub-native **HawkOps installation audit** workflow after:
 
 - changing App permissions or repository selection;
 - adding an organization installation;
@@ -84,5 +84,5 @@ Never pass the private key on the command line or commit it to a file.
 
 When a capability is removed, remove its App permission in the same release.
 When GitHub adds a narrower permission that covers an existing operation,
-prefer the narrower permission. Hawk must remain functional with no OAuth user
+prefer the narrower permission. HawkOps must remain functional with no OAuth user
 tokens, no classic personal access token, and no external webhook receiver.

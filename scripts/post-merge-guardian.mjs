@@ -191,16 +191,16 @@ async function alreadyProtected(client, repository, pullNumber, mergeSha) {
 
 function regressionComment({ failures, mergeSha, pullNumber }) {
   return [
-    "## Hawk Post-Merge Guardian detected a regression",
+    "## HawkOps Post-Merge Guardian detected a regression",
     "",
-    `Hawk observed failing signals on merge commit \`${mergeSha}\` and dispatched a guarded rollback workflow.`,
+    `HawkOps observed failing signals on merge commit \`${mergeSha}\` and dispatched a guarded rollback workflow.`,
     "",
     ...failures.map(
       (failure) =>
         `- **${failure.kind}** ${failure.name}: \`${failure.state}\`${failure.url ? ` ([evidence](${failure.url}))` : ""}`
     ),
     "",
-    "The rollback is opened as a pull request. Required checks, review, and branch protection remain authoritative; Hawk never auto-merges it.",
+    "The rollback is opened as a pull request. Required checks, review, and branch protection remain authoritative; HawkOps never auto-merges it.",
     "",
     guardianMarker({ mergeSha, pullNumber })
   ].join("\n");
@@ -210,7 +210,7 @@ export async function runPostMergeGuardian({
   controlRef = "main",
   controlToken,
   fetchImplementation = fetch,
-  maintainerRepository = "Cybrense-IT-Services/Hawk",
+  maintainerRepository = "MrBoodj011/HawkOps",
   maximumAttempts = 20,
   pullNumber,
   repository,
@@ -326,7 +326,7 @@ async function main() {
     controlToken: process.env.HAWK_CONTROL_TOKEN,
     maintainerRepository:
       process.env.HAWK_MAINTAINER_REPOSITORY ||
-      "Cybrense-IT-Services/Hawk",
+      "MrBoodj011/HawkOps",
     maximumAttempts: Number(process.env.HAWK_GUARDIAN_ATTEMPTS || 20),
     pullNumber,
     repository: process.env.HAWK_REPOSITORY,

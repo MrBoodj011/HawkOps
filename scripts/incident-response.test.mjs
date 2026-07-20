@@ -29,7 +29,7 @@ test("incident response closes only trusted matching PRs and freezes the dashboa
       value = [
         {
           number: 4,
-          title: "Hawk Dependency Dashboard"
+          title: "HawkOps Dependency Dashboard"
         }
       ];
     }

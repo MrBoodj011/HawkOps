@@ -66,13 +66,13 @@ test("evaluateMergeCandidate refuses security and failed checks", () => {
   assert.match(result.reasons.join(" "), /not green/);
 });
 
-test("evaluateMergeCandidate refuses non-Hawk authors", () => {
+test("evaluateMergeCandidate refuses non-HawkOps authors", () => {
   const value = candidate();
   value.pull.user.login = "random-user";
   value.pull.head.ref = "feature/manual";
   const result = evaluateMergeCandidate(value);
   assert.equal(result.eligible, false);
-  assert.match(result.reasons.join(" "), /author is not Hawk/);
+  assert.match(result.reasons.join(" "), /author is not HawkOps/);
 });
 
 test("evaluateMergeCandidate refuses an approval for an older commit", () => {

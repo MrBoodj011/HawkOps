@@ -243,7 +243,7 @@ for (const entry of fs.readdirSync(path.join(root, ".github/workflows"))) {
 }
 
 if (fs.existsSync(path.join(root, "site"))) {
-  failures.push("site/: public web UI must stay removed; Hawk is GitHub-only");
+  failures.push("site/: public web UI must stay removed; HawkOps is GitHub-only");
 }
 
 for (const retiredPath of [
@@ -257,7 +257,7 @@ for (const retiredPath of [
   "scripts/webhook.mjs"
 ]) {
   if (fs.existsSync(path.join(root, retiredPath))) {
-    failures.push(`${retiredPath}: external Hawk runtime must stay removed`);
+    failures.push(`${retiredPath}: external HawkOps runtime must stay removed`);
   }
 }
 
@@ -272,7 +272,7 @@ for (const documentationPath of [
   forbidText(
     documentationPath,
     "mail.cybrense.com/hawk",
-    "external Hawk health and event routes must not be documented"
+    "external HawkOps health and event routes must not be documented"
   );
   forbidText(
     documentationPath,
@@ -306,7 +306,7 @@ if (process.env.RENOVATE_REPOSITORIES) {
   if (!config.autodiscoverFilter?.includes("!Cybrense-IT-Services/.github")) {
     failures.push("config.js: the organization profile repository must be excluded");
   }
-  if (!config.autodiscoverFilter?.includes("!Cybrense-IT-Services/Hawk")) {
+  if (!config.autodiscoverFilter?.includes("!MrBoodj011/HawkOps")) {
     failures.push("config.js: the bot repository must be excluded");
   }
 }
@@ -363,7 +363,7 @@ if (
   !preset.dependencyDashboardLabels?.includes("dependencies") ||
   !preset.dependencyDashboardLabels?.includes("hawk")
 ) {
-  failures.push("default.json: dependency dashboards must use Hawk labels");
+  failures.push("default.json: dependency dashboards must use HawkOps labels");
 }
 if (!preset.extends?.some((entry) => entry.includes("enableVulnerabilityAlerts"))) {
   failures.push("default.json: vulnerability alert remediation must be enabled");
@@ -396,32 +396,32 @@ if (!preset.vulnerabilityAlerts?.addLabels?.includes("risk:critical")) {
 requireText(
   "action.yml",
   "main: scripts/action-entry.mjs",
-  "the reusable Hawk Action must run the reviewed GitHub event entrypoint"
+  "the reusable HawkOps Action must run the reviewed GitHub event entrypoint"
 );
 requireText(
   "action.yml",
   "private-key:",
-  "the reusable Hawk Action must require the caller's protected App key"
+  "the reusable HawkOps Action must require the caller's protected App key"
 );
 requireText(
   "action.yml",
   "client-id:",
-  "the reusable Hawk Action must accept the current GitHub App client ID"
+  "the reusable HawkOps Action must accept the current GitHub App client ID"
 );
 requireText(
   "action.yml",
   "Deprecated legacy GitHub App ID",
-  "the reusable Hawk Action must preserve explicit legacy App ID compatibility"
+  "the reusable HawkOps Action must preserve explicit legacy App ID compatibility"
 );
 requireText(
   "action.yml",
   "using: node24",
-  "the reusable Hawk Action must use the supported Node 24 runtime"
+  "the reusable HawkOps Action must use the supported Node 24 runtime"
 );
 requireText(
   "scripts/action-input.mjs",
   'const exactKey = `INPUT_${name.replaceAll(" ", "_").toUpperCase()}`',
-  "the reusable Hawk Action must follow GitHub's exact input environment naming"
+  "the reusable HawkOps Action must follow GitHub's exact input environment naming"
 );
 requireText(
   ".github/workflows/secret-scan.yml",
@@ -436,22 +436,22 @@ requireText(
 requireText(
   "scripts/onboard.mjs",
   ".github/workflows/hawk-realtime.yml",
-  "repository onboarding must install the real-time Hawk workflow"
+  "repository onboarding must install the real-time HawkOps workflow"
 );
 requireText(
   "scripts/onboard.mjs",
   "3ee473f6f396cdd651868f9523a377904167a182",
-  "the real-time Hawk Action must use the reviewed immutable commit"
+  "the real-time HawkOps Action must use the reviewed immutable commit"
 );
 requireText(
   "scripts/onboard.mjs",
-  "Create short-lived Hawk source token",
-  "public repositories must obtain short-lived access to the private Hawk source"
+  "Create short-lived HawkOps source token",
+  "public repositories must obtain short-lived access to the private HawkOps source"
 );
 requireText(
   "scripts/onboard.mjs",
   "uses: ./.hawk-action",
-  "the real-time workflow must run the reviewed locally checked-out Hawk Action"
+  "the real-time workflow must run the reviewed locally checked-out HawkOps Action"
 );
 requireText(
   "scripts/onboard.mjs",
@@ -486,7 +486,7 @@ requireText(
 requireText(
   ".github/workflows/onboard.yml",
   "HAWK_ACTION_REF: ${{ github.sha }}",
-  "repository onboarding must pin the installed Hawk Action to the reviewed workflow commit"
+  "repository onboarding must pin the installed HawkOps Action to the reviewed workflow commit"
 );
 requireText(
   ".github/workflows/health.yml",
@@ -536,7 +536,7 @@ requireText(
 requireText(
   ".github/workflows/github-events.yml",
   "permission-actions: write",
-  "Hawk must use a short-lived App token for workflow dispatch"
+  "HawkOps must use a short-lived App token for workflow dispatch"
 );
 requireText(
   ".github/workflows/github-events.yml",
@@ -586,7 +586,7 @@ requireText(
 requireText(
   ".github/workflows/renovate.yml",
   "node scripts/runtime-policy.mjs",
-  "Hawk must apply auditable snoozes before each Renovate run"
+  "HawkOps must apply auditable snoozes before each Renovate run"
 );
 requireText(
   ".github/workflows/renovate.yml",
@@ -641,7 +641,7 @@ requireText(
 requireText(
   "package.json",
   '"verify-audit": "node scripts/verify-audit.mjs"',
-  "signed Hawk decisions must expose a standalone verification command"
+  "signed HawkOps decisions must expose a standalone verification command"
 );
 requireText(
   "package.json",
@@ -666,7 +666,7 @@ requireText(
 requireText(
   "scripts/github-events.mjs",
   "createSnoozeRecord",
-  "dashboard snoozes must be written as auditable Hawk records"
+  "dashboard snoozes must be written as auditable HawkOps records"
 );
 requireText(
   "scripts/github-events.mjs",
@@ -716,7 +716,7 @@ requireText(
 requireText(
   "scripts/github-events.mjs",
   "processPullRequestEvent",
-  "GitHub event automation must publish Hawk PR checks"
+  "GitHub event automation must publish HawkOps PR checks"
 );
 requireText(
   "scripts/github-events.mjs",
@@ -741,11 +741,11 @@ requireText(
 requireText(
   "scripts/github-events.mjs",
   "buildReviewerCheck",
-  "GitHub event automation must publish the general Hawk PR Reviewer check"
+  "GitHub event automation must publish the general HawkOps PR Reviewer check"
 );
 requireText(
   "scripts/pr-reviewer.mjs",
-  "Hawk PR Reviewer",
+  "HawkOps PR Reviewer",
   "every ready pull request must receive a separate code-review check"
 );
 requireText(
@@ -791,7 +791,7 @@ requireText(
 requireText(
   ".github/workflows/cross-repo.yml",
   "permission-actions: write",
-  "the coordinator must mint a short-lived control token for approved Hawk workflows"
+  "the coordinator must mint a short-lived control token for approved HawkOps workflows"
 );
 requireText(
   ".github/workflows/cross-repo.yml",
@@ -905,7 +905,7 @@ requireText(
 );
 requireText(
   "scripts/remediation-repair.mjs",
-  "Hawk auto-fix exceeded",
+  "HawkOps auto-fix exceeded",
   "remediation must enforce bounded source and configuration edits"
 );
 requireText(
@@ -931,7 +931,7 @@ requireText(
 requireText(
   "scripts/github-events.mjs",
   "createMaintainerClient",
-  "dashboard commands must relay through the trusted Hawk ChatOps workflow"
+  "dashboard commands must relay through the trusted HawkOps ChatOps workflow"
 );
 requireText(
   "scripts/github-events.mjs",
@@ -1023,7 +1023,7 @@ requireText(
 requireText(
   "README.md",
   "docs/MIGRATION.md",
-  "the project README must link to the Hawk migration guide"
+  "the project README must link to the HawkOps migration guide"
 );
 requireText(
   "README.md",
@@ -1063,7 +1063,7 @@ requireText(
 requireText(
   "README.md",
   "docs/THREAT_MODEL.md",
-  "the project README must link to the Hawk threat model"
+  "the project README must link to the HawkOps threat model"
 );
 requireText(
   "README.md",
@@ -1098,7 +1098,7 @@ requireText(
 requireText(
   "scripts/security-fuzz.scorecard.test.js",
   'require("fast-check")',
-  "Scorecard must be able to detect Hawk's executable property fuzzing"
+  "Scorecard must be able to detect HawkOps's executable property fuzzing"
 );
 requireText(
   ".github/workflows/security-audit.yml",
@@ -1233,7 +1233,7 @@ requireText(
 requireText(
   "package.json",
   '"hawk": "scripts/hawk-cli.mjs"',
-  "the local Hawk CLI must be exposed through the package manifest"
+  "the local HawkOps CLI must be exposed through the package manifest"
 );
 requireText(
   ".github/workflows/renovate.yml",
@@ -1301,4 +1301,4 @@ if (failures.length) {
   process.exit(1);
 }
 
-console.log("Hawk configuration verified.");
+console.log("HawkOps configuration verified.");

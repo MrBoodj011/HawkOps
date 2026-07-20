@@ -22,7 +22,7 @@ const dependencyPull = {
   user: { login: "cybrense-hawk[bot]" }
 };
 
-test("dependency pull detection accepts Hawk and Renovate evidence", () => {
+test("dependency pull detection accepts HawkOps and Renovate evidence", () => {
   assert.equal(isDependencyPull(dependencyPull), true);
   assert.equal(
     isDependencyPull({

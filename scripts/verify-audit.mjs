@@ -20,10 +20,10 @@ async function readInput(filePath) {
 export async function verifyAuditText(text) {
   const envelope = decodeAuditMarker(text);
   if (!envelope) {
-    throw new Error("No Hawk signed audit marker was found.");
+    throw new Error("No HawkOps signed audit marker was found.");
   }
   if (!verifySignedAuditRecord(envelope)) {
-    throw new Error("Hawk audit signature verification failed.");
+    throw new Error("HawkOps audit signature verification failed.");
   }
   return envelope.record;
 }
@@ -31,7 +31,7 @@ export async function verifyAuditText(text) {
 async function main() {
   const record = await verifyAuditText(await readInput(process.argv[2]));
   console.log(
-    `Verified Hawk audit record: ${record.action} -> ${record.decision} (${record.target})`
+    `Verified HawkOps audit record: ${record.action} -> ${record.decision} (${record.target})`
   );
 }
 
