@@ -7,7 +7,7 @@ on:
     paths:
       - "benchmarks/**"
       - "scripts/benchmark-report.mjs"
-      - "scripts/platform-controls.mjs"
+      - "scripts/benchmark-report.test.mjs"
   workflow_dispatch:
 
 permissions:
@@ -29,7 +29,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Calculate reproducible metrics
+      - name: Validate corpus and calculate reproducible metrics
         run: node scripts/benchmark-report.mjs
 
       - name: Upload benchmark evidence

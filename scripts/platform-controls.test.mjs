@@ -86,6 +86,7 @@ test("plugin SDK runs only explicitly permitted capabilities", async () => {
   assert.deepEqual(await host.analyze("custom", { name: "dependency" }), [
     {
       findings: [{ packageName: "dependency" }],
+      mode: "trusted",
       plugin: "example-plugin",
       version: "1.0.0"
     }

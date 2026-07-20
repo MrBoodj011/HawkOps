@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 2,
+  "id": "hawk-public-dependency-corpus",
+  "version": "1.0.0",
+  "license": "CC-BY-4.0",
+  "description": "Versioned, tool-neutral dependency-maintenance cases. Expected outcomes are fixed before tool runs are scored.",
+  "cases": [
+    {
+      "id": "npm-safe-patch",
+      "ecosystem": "npm",
+      "category": "compatible-update",
+      "fixture": "fixtures/npm-safe-patch",
+      "expected": {
+        "finding": true,
+        "remediation": "success"
+      }
+    },
+    {
+      "id": "npm-breaking-major",
+      "ecosystem": "npm",
+      "category": "breaking-change",
+      "fixture": "fixtures/npm-breaking-major",
+      "expected": {
+        "finding": true,
+        "remediation": "review"
+      }
+    },
+    {
+      "id": "composer-abandoned-package",
+      "ecosystem": "composer",
+      "category": "package-health",
+      "fixture": "fixtures/composer-abandoned-package",
+      "expected": {
+        "finding": true,
+        "remediation": "review"
+      }
+    },
+    {
+      "id": "python-unreachable-advisory",
+      "ecosystem": "pip",
+      "category": "false-positive-control",
+      "fixture": "fixtures/python-unreachable-advisory",
+      "expected": {
+        "finding": false,
+        "remediation": "not-required"
+      }
+    },
+    {
+      "id": "docker-risky-base-image",
+      "ecosystem": "docker",
+      "category": "security-update",
+      "fixture": "fixtures/docker-risky-base-image",
+      "expected": {
+        "finding": true,
+        "remediation": "success"
+      }
+    },
+    {
+      "id": "actions-mutable-reference",
+      "ecosystem": "github-actions",
+      "category": "supply-chain",
+      "fixture": "fixtures/actions-mutable-reference",
+      "expected": {
+        "finding": true,
+        "remediation": "success"
+      }
+    }
+  ]
+}

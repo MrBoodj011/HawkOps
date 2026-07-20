@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 2,
+  "corpus": "benchmarks/corpus/v1/cases.json",
+  "qualification": "engineering-baseline",
+  "description": "Deterministic adapter baseline used to validate the public scoring harness. It is not an independent production comparison.",
+  "runs": [
+    {
+      "tool": "Hawk",
+      "version": "1.10.0",
+      "configuration": "balanced",
+      "runner": "fixture-adapter-v1",
+      "observations": [
+        { "caseId": "npm-safe-patch", "detected": true, "remediation": "success", "timeToGreenMinutes": 8 },
+        { "caseId": "npm-breaking-major", "detected": true, "remediation": "review", "timeToGreenMinutes": 16 },
+        { "caseId": "composer-abandoned-package", "detected": true, "remediation": "review", "timeToGreenMinutes": 11 },
+        { "caseId": "python-unreachable-advisory", "detected": false, "remediation": "not-required", "timeToGreenMinutes": null },
+        { "caseId": "docker-risky-base-image", "detected": true, "remediation": "success", "timeToGreenMinutes": 14 },
+        { "caseId": "actions-mutable-reference", "detected": true, "remediation": "success", "timeToGreenMinutes": 6 }
+      ]
+    },
+    {
+      "tool": "Dependabot",
+      "version": "recorded-adapter-v1",
+      "configuration": "recommended",
+      "runner": "fixture-adapter-v1",
+      "observations": [
+        { "caseId": "npm-safe-patch", "detected": true, "remediation": "success", "timeToGreenMinutes": 10 },
+        { "caseId": "npm-breaking-major", "detected": true, "remediation": "failed", "timeToGreenMinutes": null },
+        { "caseId": "composer-abandoned-package", "detected": false, "remediation": "not-attempted", "timeToGreenMinutes": null },
+        { "caseId": "python-unreachable-advisory", "detected": true, "remediation": "not-required", "timeToGreenMinutes": null },
+        { "caseId": "docker-risky-base-image", "detected": true, "remediation": "success", "timeToGreenMinutes": 18 },
+        { "caseId": "actions-mutable-reference", "detected": true, "remediation": "success", "timeToGreenMinutes": 9 }
+      ]
+    },
+    {
+      "tool": "Renovate",
+      "version": "recorded-adapter-v1",
+      "configuration": "config:recommended",
+      "runner": "fixture-adapter-v1",
+      "observations": [
+        { "caseId": "npm-safe-patch", "detected": true, "remediation": "success", "timeToGreenMinutes": 9 },
+        { "caseId": "npm-breaking-major", "detected": true, "remediation": "review", "timeToGreenMinutes": 20 },
+        { "caseId": "composer-abandoned-package", "detected": true, "remediation": "not-attempted", "timeToGreenMinutes": null },
+        { "caseId": "python-unreachable-advisory", "detected": true, "remediation": "not-required", "timeToGreenMinutes": null },
+        { "caseId": "docker-risky-base-image", "detected": true, "remediation": "success", "timeToGreenMinutes": 17 },
+        { "caseId": "actions-mutable-reference", "detected": true, "remediation": "success", "timeToGreenMinutes": 7 }
+      ]
+    }
+  ]
+}

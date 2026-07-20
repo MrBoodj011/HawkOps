@@ -89,9 +89,9 @@ Hawk's least-privileged design.
 - Recorded live second-organization pilot evidence for each production release.
 - Independently maintained public benchmark corpora with redacted production
   evidence.
-- Hardware-backed or keyless signing for attestations.
-- External ticket and SIEM plugins through reviewed capabilities.
-- Cross-organization delegated policy administration and retention controls.
+- Independent execution and review of the versioned public benchmark corpus.
+- External ticket and SIEM plugins through reviewed sandbox capabilities.
+- Hardware-backed signing only where GitHub OIDC/Sigstore is unavailable.
 
 ## Delivery rules
 

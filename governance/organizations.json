@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "defaults": {
+    "policyProfile": "balanced",
+    "retentionDays": 90,
+    "repositoryPatterns": [
+      "*"
+    ]
+  },
+  "organizations": {
+    "Cybrense-IT-Services": {
+      "delegatedAdmins": [
+        "MrBoodj011"
+      ],
+      "policyProfile": "strict",
+      "retentionDays": 90,
+      "repositoryPatterns": [
+        "*"
+      ]
+    }
+  }
+}

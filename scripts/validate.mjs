@@ -90,6 +90,7 @@ for (const file of [
   "docs/CROSS_REPOSITORY_COORDINATION.md",
   "docs/DISTRIBUTION.md",
   "docs/GITHUB_APP_PERMISSIONS.md",
+  "docs/GOVERNANCE.md",
   "docs/INTELLIGENCE.md",
   "docs/MULTI_ORGANIZATION_TEST.md",
   "docs/OPERATIONS.md",
@@ -101,6 +102,9 @@ for (const file of [
   "docs/ROADMAP.md",
   "docs/SETUP.md",
   "docs/THREAT_MODEL.md",
+  "benchmarks/corpus/v1/cases.json",
+  "benchmarks/corpus/v1/engineering-baseline.json",
+  "governance/organizations.json",
   "LICENSE",
   "README.md",
   "SECURITY.md",
@@ -139,12 +143,17 @@ for (const file of [
   "scripts/migrate-dashboards.mjs",
   "scripts/migrate-dashboards.test.mjs",
   "scripts/multi-organization.test.mjs",
+  "scripts/organization-governance.mjs",
+  "scripts/organization-governance.test.mjs",
   "scripts/merge-queue.mjs",
   "scripts/merge-queue.test.mjs",
   "scripts/onboard.mjs",
   "scripts/onboard.test.mjs",
   "scripts/platform-controls.mjs",
   "scripts/platform-controls.test.mjs",
+  "scripts/plugin-sdk.test.mjs",
+  "scripts/performance-metrics.mjs",
+  "scripts/performance-metrics.test.mjs",
   "scripts/decision-engine.mjs",
   "scripts/decision-engine.test.mjs",
   "scripts/post-merge-guardian.mjs",
@@ -205,7 +214,9 @@ for (const file of [
   "scripts/verify-audit.mjs",
   "scripts/verify-audit.test.mjs",
   "sdk/index.mjs",
+  "sdk/worker.mjs",
   "examples/plugins/example-analyzer.mjs",
+  "governance/organizations.json",
   "policy-profiles.json",
   "security/hawk-report-signing-public-key.pub",
   "release-please-config.json"
@@ -601,8 +612,8 @@ requireText(
 );
 requireText(
   ".github/workflows/weekly-digest.yml",
-  "retention-days: 90",
-  "signed weekly compliance bundles must have an explicit retention period"
+  "retention-days: ${{ fromJSON(steps.governance.outputs.retention-days) }}",
+  "signed weekly compliance bundles must use the resolved organization retention policy"
 );
 requireText(
   ".github/workflows/merge-queue.yml",
@@ -623,6 +634,16 @@ requireText(
   "package.json",
   '"verify-audit": "node scripts/verify-audit.mjs"',
   "signed Hawk decisions must expose a standalone verification command"
+);
+requireText(
+  "package.json",
+  '"benchmarks/corpus/"',
+  "the public npm package must include the versioned benchmark corpus"
+);
+requireText(
+  "package.json",
+  '"governance/"',
+  "the public npm package must include organization governance defaults"
 );
 requireText(
   "scripts/merge-queue.mjs",
@@ -1074,7 +1095,27 @@ requireText(
 requireText(
   ".github/workflows/provenance.yml",
   "npm run provenance",
-  "release evidence must generate signed SLSA provenance and OpenVEX"
+  "release evidence must generate SLSA provenance and OpenVEX"
+);
+requireText(
+  ".github/workflows/provenance.yml",
+  "id-token: write",
+  "release evidence must use GitHub OIDC for keyless signing"
+);
+requireText(
+  ".github/workflows/provenance.yml",
+  "actions/attest-build-provenance@",
+  "release evidence must create GitHub Sigstore provenance"
+);
+requireText(
+  ".github/workflows/provenance.yml",
+  "gh attestation verify",
+  "release evidence must verify its keyless attestations"
+);
+forbidText(
+  ".github/workflows/provenance.yml",
+  "HAWK_REPORT_SIGNING_KEY",
+  "release provenance must not depend on a long-lived signing secret"
 );
 requireText(
   ".github/workflows/scorecard.yml",

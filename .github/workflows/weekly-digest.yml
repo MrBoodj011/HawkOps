@@ -67,6 +67,12 @@ jobs:
           RUN_OUTCOME: success
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
+      - name: Resolve organization retention policy
+        id: governance
+        run: node scripts/organization-governance.mjs
+        env:
+          HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+
       - name: Sign and verify compliance bundle
         run: |
           node scripts/sign-report.mjs
@@ -80,4 +86,4 @@ jobs:
           name: hawk-weekly-compliance-${{ github.run_id }}
           path: reports/
           if-no-files-found: error
-          retention-days: 90
+          retention-days: ${{ fromJSON(steps.governance.outputs.retention-days) }}

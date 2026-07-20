@@ -167,6 +167,8 @@ test("buildMarkdown creates the central GitHub health report", () => {
   assert.match(markdown, /77\/100/);
   assert.match(markdown, /Closed \/ up to date/);
   assert.match(markdown, /New package releases must pass a three-day stability window/);
+  assert.match(markdown, /Weekly performance/);
+  assert.match(markdown, /Security SLA compliance/);
   assert.match(markdown, /Open workflow run/);
 });
 

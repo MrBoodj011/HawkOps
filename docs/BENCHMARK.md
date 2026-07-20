@@ -1,34 +1,49 @@
 # Public benchmark
 
-Hawk includes a reproducible benchmark pipeline for detection precision,
-recall, F1, remediation success, and median time to merge.
+Hawk ships a versioned, tool-neutral corpus and a deterministic scorer for
+precision, false-positive rate, recall, F1, remediation success, and median
+time-to-green.
 
-## Current dataset
+## Versioned corpus
 
-`benchmarks/fixtures.json` is a synthetic engineering fixture. It verifies the
-metric implementation and report format; it is not evidence that Hawk
-outperforms another product in production.
+The first corpus is `benchmarks/corpus/v1/cases.json`. Expected outcomes are
+committed before a tool execution is scored. Every run must:
 
-Run it locally:
+- identify the exact tool version and configuration;
+- cover every corpus case exactly once;
+- preserve missed findings and failed remediation attempts;
+- use the same expected outcomes for Hawk, Dependabot, and Renovate; and
+- publish a SHA-256 digest of the corpus with the report.
+
+Run the checked-in engineering baseline:
 
 ```bash
 node scripts/benchmark-report.mjs
 ```
 
-The **Public benchmark** workflow uploads `benchmark.json` and `benchmark.md`
-for 90 days.
+The result is written to `reports/benchmark/benchmark.json` and
+`reports/benchmark/benchmark.md`.
 
-## Production benchmark requirements
+## Evidence qualification
 
-A publishable comparison must:
+The checked-in `engineering-baseline.json` validates adapters and scoring. It
+is deliberately labelled **not independently verified** and must not be used
+as a production superiority claim.
 
-1. define the same repository corpus and time window for every tool;
-2. publish expected findings before scoring;
-3. record false positives and false negatives independently;
-4. separate detection from successful remediation;
-5. include failures, timeouts, and repositories with incomplete visibility;
-6. publish the raw, redacted dataset and metric implementation; and
-7. disclose tool versions, configuration, and infrastructure.
+A run may use `independent-public` only when its raw observations, public
+repository fixtures, tool versions, configuration, runner logs, failures, and
+time window are reproducible by another party. Hawk never silently promotes an
+engineering baseline into an independent benchmark.
 
-Claims must not be copied from the synthetic fixture. Replace it with an
-independently reproducible dataset before publishing comparative conclusions.
+## Adding a corpus version
+
+1. Add a new immutable directory such as `benchmarks/corpus/v2`.
+2. Freeze expected results before executing any tool.
+3. Include safe updates, breaking changes, false-positive controls, security
+   updates, and failed remediation.
+4. Execute every tool with equivalent repository access and runner limits.
+5. Publish the raw execution JSON and workflow artifacts.
+6. Document unavailable evidence as unavailable, never as success.
+
+The **Public benchmark** workflow uploads the complete scored evidence for 90
+days.
