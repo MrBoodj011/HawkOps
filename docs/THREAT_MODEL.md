@@ -16,6 +16,10 @@ cross-organization isolation.
    protected-branch checks, review, and conversation resolution.
 5. **Evidence boundary:** reachability, SBOM, VEX, Scorecard, and semantic
    evidence is advisory until verified from a protected ref.
+6. **Runner boundary:** workflow code executes on a disposable JIT runner
+   instance under an identity different from the root controller. The
+   controller credential remains outside the job environment and process
+   boundary, and the complete instance directory is deleted after one job.
 
 ## Primary threats and controls
 
@@ -26,6 +30,7 @@ cross-organization isolation.
 | Cross-organization confused deputy | Read or write access outside the caller tenant | Authenticated installation owner, organization allowlist, repository-scope token, encrypted tenant envelope, denied-repository pilot assertion |
 | Duplicate or replayed delivery | Repeated branches, comments, or rollbacks | App-authored idempotency markers, bounded delivery identifiers, replay-safe stage state |
 | Mutable third-party Action | Supply-chain execution compromise | Selected publishers and immutable 40-character Action SHAs |
+| Persistent self-hosted runner compromise | A malicious job survives, reads the controller token, or receives later credentials | Repository-scoped JIT registration, separate controller/job identities, one-job runners, sanitized process environment, workspace deletion, no production host |
 | Malicious compiler or test output | Arbitrary file writes or commands | Diagnostic-only paths, no recipe commands, no symlinks, protected path denylist, file/edit limits |
 | False reachability claim | Unsafe dependency accepted | Language-aware bounded traces, explicit `unknown`, no automatic `unreachable` without protected evidence |
 | Partial cross-repository rollout | Provider/consumer incompatibility | Ordered stages, predecessor gates, replay-safe completion state, review-gated rollback |
@@ -37,9 +42,11 @@ cross-organization isolation.
 - `node scripts/security-audit.mjs` checks workflow pins, dangerous triggers,
   broad permissions, credential-shaped files, App permission drift, and Action
   policy.
-- `node --test scripts/security-fuzz.test.mjs` uses the pinned `fast-check`
+- `node --test scripts/security-fuzz.test.mjs scripts/adversarial-audit.test.mjs`
+  uses the pinned `fast-check`
   property engine and reproducible seeds to send untrusted values through
-  command, repair-path, and delivery-id parsers.
+  command, repair-path, and delivery-id parsers, and verifies that hostile
+  workflow fixtures are blocked.
 - `node scripts/production-pilot.mjs` exercises outage, expired-token,
   duplicate-delivery, rate-limit, partial-rollout, and rollback-failure
   invariants.

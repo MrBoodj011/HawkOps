@@ -81,6 +81,14 @@ workflow verification.
   HawkOps-only control token used for workflow dispatch.
 - Private vulnerability reporting and a protected external-pilot approval
   environment.
+- Repository-scoped JIT runners that accept one job and discard their complete
+  workspace after deregistration.
+- GitHub-native operational SLO evidence for success rate, queue delay,
+  duration, merge lead time, and stalled workflows.
+- Cryptographic final-state digests on autonomous remediation evidence and
+  tag/manifest/lockfile/changelog release-integrity gates.
+- Adversarial regression tests for workflow injection, mutable Actions, broad
+  permissions, and credential-shaped files.
 
 ## Next improvements
 
@@ -89,6 +97,7 @@ HawkOps's least-privileged design.
 
 - Compiler or AST-backed whole-program reachability for each supported
   ecosystem.
+- Queue-backed runner autoscaling beyond a single controller host.
 - Independent GitHub App penetration test and published remediation summary.
 - Recorded live second-organization pilot evidence for each production release.
 - Independently maintained public benchmark corpora with redacted production

@@ -41,6 +41,12 @@ All notable HawkOps changes are documented here.
   and self-hosted onboarding templates. npm trusted publishing remains the
   only GitHub-hosted workflow because its OIDC flow does not support
   self-hosted runners.
+- Add a repository-scoped JIT runner controller that creates one disposable
+  runner per job and removes the complete working copy afterward.
+- Add GitHub-native operational SLO evidence and block npm publication when
+  the release tag, manifest, lockfile, or changelog disagree.
+- Add cryptographic final-state digests for remediation evidence and
+  adversarial workflow-security regression tests.
 
 ## [1.11.2](https://github.com/MrBoodj011/HawkOps/compare/v1.11.1...v1.11.2) (2026-07-20)
 

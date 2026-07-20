@@ -224,8 +224,7 @@ function inspectFile(file) {
       if (!functions.has(current)) {
         functions.set(current, {
           calls: new Set(),
-          entrypoint:
-            entrypointNames.has(current) || isEntrypointFile(filename),
+          entrypoint: entrypointNames.has(current),
           line: index + 1,
           name: current,
           symbols: new Set()
@@ -296,27 +295,35 @@ export function analyzeLanguageReachability({
       }
     }
   }
-  const names = new Map();
-  for (const node of functions.values()) {
-    if (!names.has(node.name)) {
-      names.set(node.name, []);
-    }
-    names.get(node.name).push(node.key);
-  }
   const reachable = new Set(roots);
   const queue = [...roots];
+  const predecessor = new Map(roots.map((key) => [key, null]));
   while (queue.length) {
     const key = queue.shift();
     const node = functions.get(key);
     for (const called of node?.calls || []) {
-      for (const target of names.get(called) || []) {
-        if (!reachable.has(target)) {
-          reachable.add(target);
-          queue.push(target);
-        }
+      const target = `${node.file}#${called}`;
+      if (functions.has(target) && !reachable.has(target)) {
+        reachable.add(target);
+        predecessor.set(target, key);
+        queue.push(target);
       }
     }
   }
+  const entrypointPath = (key) => {
+    if (!reachable.has(key)) {
+      return [];
+    }
+    const result = [];
+    const seen = new Set();
+    let current = key;
+    while (current && !seen.has(current)) {
+      result.unshift(current);
+      seen.add(current);
+      current = predecessor.get(current) || null;
+    }
+    return result;
+  };
 
   const packageEvidence = {};
   const traces = [];
@@ -345,6 +352,7 @@ export function analyzeLanguageReachability({
             line: node.line,
             package: packageName,
             path: `${node.file}#${node.name}`,
+            entrypointPath: entrypointPath(node.key),
             reachableFromEntrypoint: reachable.has(node.key),
             symbol
           });
@@ -384,6 +392,9 @@ export function analyzeLanguageReachability({
           line: 1,
           package: packageName,
           path: file.filename,
+          entrypointPath: isEntrypointFile(file.filename)
+            ? [`${file.filename}#<module:${file.filename}>`]
+            : [],
           reachableFromEntrypoint: isEntrypointFile(file.filename),
           symbol: null
         }))

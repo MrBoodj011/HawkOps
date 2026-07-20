@@ -33,6 +33,7 @@
     "config.js",
     "default.json",
     "docs/",
+    "deploy/",
     "governance/",
     "policy-profiles.json",
     "scripts/",
@@ -70,6 +71,8 @@
     "repository-settings": "node scripts/repository-settings.mjs",
     "poll-github": "node scripts/poll-github.mjs",
     "post-merge-guardian": "node scripts/post-merge-guardian.mjs",
+    "operational-slo": "node scripts/operational-slo.mjs",
+    "release-readiness": "node scripts/release-readiness.mjs",
     "remediation-executor": "node scripts/remediation-executor.mjs",
     "prepublishOnly": "npm run check"
   },

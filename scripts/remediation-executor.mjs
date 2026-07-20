@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import crypto from "node:crypto";
 import { constants as fsConstants } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -666,6 +667,7 @@ function markdownReport({
   attempts,
   change,
   commands,
+  evidenceDigest,
   error,
   files,
   plan,
@@ -687,6 +689,7 @@ function markdownReport({
     `- Source/config repairs: ${repairs.length ? repairs.map((repair) => `\`${repair.file}${repair.line ? `:${repair.line}` : ""}\` (${repair.strategy})`).join(", ") : "none"}`,
     `- Repair attempts: ${attempts.length}`,
     `- Verified commands: ${commands.length ? commands.map((command) => `\`${command}\``).join(", ") : "none"}`,
+    `- Final-state digest: \`${evidenceDigest}\``,
     `- Repair loop: **${repairLoop.status}** (${repairLoop.attempts.length} attempt${repairLoop.attempts.length === 1 ? "" : "s"}; ${repairLoop.stopReason})`,
     ...repairLoop.attempts.flatMap((attempt) => [
       `  - Attempt ${attempt.attempt}: \`${attempt.failure.category}\` -> \`${attempt.repair.id}\` (${attempt.result})`,
@@ -717,6 +720,38 @@ function markdownReport({
     "",
     `Rollback: restore \`${plan.packageName}\` to \`${plan.current}\`, regenerate the lockfile, and rerun repository checks.`
   ].join("\n");
+}
+
+async function finalStateDigest(workspace, files) {
+  const hash = crypto.createHash("sha256");
+  for (const filename of [...new Set(files)].sort()) {
+    const absolute = path.resolve(workspace, filename);
+    const relative = path.relative(workspace, absolute).replaceAll("\\", "/");
+    if (
+      relative.startsWith("../") ||
+      path.isAbsolute(relative) ||
+      relative !== filename.replaceAll("\\", "/")
+    ) {
+      throw new Error(`Unsafe remediation evidence path: ${filename}.`);
+    }
+    hash.update(`${relative}\0`, "utf8");
+    try {
+      const stat = await fs.lstat(absolute);
+      if (stat.isSymbolicLink()) {
+        throw new Error(
+          `HawkOps refuses to hash a symbolic-link remediation result: ${filename}.`
+        );
+      }
+      hash.update(await fs.readFile(absolute));
+    } catch (error) {
+      if (error.code !== "ENOENT") {
+        throw error;
+      }
+      hash.update("<deleted>", "utf8");
+    }
+    hash.update("\0", "utf8");
+  }
+  return `sha256:${hash.digest("hex")}`;
 }
 
 export async function executeRemediation({
@@ -949,12 +984,14 @@ export async function executeRemediation({
     failure = error;
     files = files.length ? files : await changedFiles(resolvedWorkspace, runner);
   }
+  const evidenceDigest = await finalStateDigest(resolvedWorkspace, files);
   const report = {
     adapter: plan.autonomous.adapter,
     attempts: repairState.attempts,
     change: updated.change,
     commands,
     error: failure ? String(failure.message || failure).slice(0, 4_000) : null,
+    evidenceDigest,
     failures: repairState.failures,
     files,
     mode: plan.autonomous.mode || "version-fallback",
@@ -977,6 +1014,7 @@ export async function executeRemediation({
         attempts: repairState.attempts,
         change: updated.change,
         commands,
+        evidenceDigest,
         error: failure,
         files,
         plan,

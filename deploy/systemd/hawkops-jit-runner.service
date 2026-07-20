@@ -1,0 +1,35 @@
+[Unit]
+Description=HawkOps ephemeral GitHub Actions runner controller
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/hawkops/runner.env
+Environment=HOME=/var/lib/hawkops-runner
+ExecStart=/usr/local/lib/hawkops/ephemeral-runner.sh
+Restart=always
+RestartSec=5
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER CAP_SETGID CAP_SETUID
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectProc=invisible
+ProcSubset=pid
+ProtectClock=true
+ProtectControlGroups=true
+ProtectHome=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectSystem=strict
+ReadOnlyPaths=/opt/actions-runner
+ReadWritePaths=/var/lib/hawkops-runner
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+SystemCallArchitectures=native
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

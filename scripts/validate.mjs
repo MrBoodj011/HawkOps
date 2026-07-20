@@ -66,6 +66,7 @@ for (const file of [
   ".github/workflows/p0-pilot.yml",
   ".github/workflows/provenance.yml",
   ".github/workflows/post-merge-guardian.yml",
+  ".github/workflows/production-readiness.yml",
   ".github/workflows/release.yml",
   ".github/workflows/remediate.yml",
   ".github/workflows/rollback.yml",
@@ -90,6 +91,7 @@ for (const file of [
   "docs/CROSS_REPOSITORY_COORDINATION.md",
   "docs/DISTRIBUTION.md",
   "docs/FREE_CI.md",
+  "docs/EPHEMERAL_RUNNER.md",
   "docs/GITHUB_APP_PERMISSIONS.md",
   "docs/GOVERNANCE.md",
   "docs/INTELLIGENCE.md",
@@ -188,12 +190,16 @@ for (const file of [
   "scripts/fault-injection.test.mjs",
   "scripts/language-reachability.mjs",
   "scripts/language-reachability.test.mjs",
+  "scripts/operational-slo.mjs",
+  "scripts/operational-slo.test.mjs",
   "scripts/migration-engine.mjs",
   "scripts/migration-engine.test.mjs",
   "scripts/remediation-publish.mjs",
   "scripts/remediation-publish.test.mjs",
   "scripts/remediation-repair.mjs",
   "scripts/remediation-repair.test.mjs",
+  "scripts/release-readiness.mjs",
+  "scripts/release-readiness.test.mjs",
   "scripts/report.mjs",
   "scripts/report.test.mjs",
   "scripts/repository-settings.mjs",
@@ -206,6 +212,7 @@ for (const file of [
   "scripts/runtime-policy.test.mjs",
   "scripts/security-audit.mjs",
   "scripts/security-audit.test.mjs",
+  "scripts/adversarial-audit.test.mjs",
   "scripts/security-fuzz.test.mjs",
   "scripts/sign-report.mjs",
   "scripts/sign-report.test.mjs",
@@ -223,6 +230,8 @@ for (const file of [
   "governance/organizations.json",
   "policy-profiles.json",
   "security/hawk-report-signing-public-key.pub",
+  "scripts/ephemeral-runner.sh",
+  "deploy/systemd/hawkops-jit-runner.service",
   "release-please-config.json"
 ]) {
   requireFile(file);
@@ -1152,9 +1161,59 @@ requireText(
   "npm distribution must publish a public package with provenance"
 );
 requireText(
+  ".github/workflows/npm-publish.yml",
+  "npm run release-readiness",
+  "npm publishing must block mismatched tags, versions, lockfiles, and changelog evidence"
+);
+requireText(
+  ".github/workflows/production-readiness.yml",
+  "node scripts/operational-slo.mjs",
+  "production readiness must publish measured GitHub-native SLO evidence"
+);
+requireText(
+  ".github/workflows/production-readiness.yml",
+  "runs-on: [self-hosted, linux, x64, hawkops]",
+  "production readiness must use the isolated HawkOps runner"
+);
+requireText(
+  ".github/workflows/security-audit.yml",
+  "scripts/adversarial-audit.test.mjs",
+  "the security gate must exercise adversarial workflow fixtures"
+);
+requireText(
+  "scripts/ephemeral-runner.sh",
+  "generate-jitconfig",
+  "the runner controller must use GitHub just-in-time registration"
+);
+requireText(
+  "scripts/ephemeral-runner.sh",
+  'env -i',
+  "the runner controller must sanitize its job process environment"
+);
+requireText(
+  "scripts/ephemeral-runner.sh",
+  'unset HAWK_RUNNER_ADMIN_TOKEN',
+  "the runner administration token must not enter the workflow process"
+);
+requireText(
+  "scripts/ephemeral-runner.sh",
+  '--reuid="${runner_job_uid}"',
+  "workflow execution must use an identity separate from the runner controller"
+);
+requireText(
+  "scripts/remediation-executor.mjs",
+  "evidenceDigest",
+  "remediation evidence must include a cryptographic final-state digest"
+);
+requireText(
   ".github/workflows/provenance.yml",
   "npm run provenance",
   "release evidence must generate SLSA provenance and OpenVEX"
+);
+requireText(
+  ".github/workflows/provenance.yml",
+  "npm run release-readiness",
+  "release attestations must use the same release-integrity gate as npm publishing"
 );
 requireText(
   ".github/workflows/provenance.yml",

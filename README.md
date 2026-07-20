@@ -124,18 +124,19 @@ HawkOps is deliberately conservative:
 - commands use an exact grammar and verify the author association;
 - cross-repository rollouts are ordered and review-gated;
 - every sensitive decision carries evidence and a rollback plan;
-- regular automation runs on a repository-scoped, dedicated self-hosted
-  runner;
+- regular automation runs on repository-scoped, one-job ephemeral
+  self-hosted runners;
 - no external dashboard, event receiver, or runtime is required.
 
 GitHub issues, checks, Actions, and pull requests remain the source of truth.
 
 ## Zero-cost private CI
 
-HawkOps keeps routine automation on a dedicated runner labelled
+HawkOps keeps routine automation on a disposable JIT runner labelled
 `self-hosted`, `linux`, `x64`, and `hawkops`. This avoids GitHub-hosted runner
 charges for tests, security scans, ChatOps, remediation, reports, and release
-coordination.
+coordination. Each runner accepts one job, deregisters, and has its workspace
+deleted before another job can start.
 
 Private-repository CodeQL is replaced by digest-pinned Semgrep, OSV-Scanner,
 Trivy, Gitleaks, and TruffleHog gates. The npm trusted-publishing workflow is
@@ -146,8 +147,8 @@ overage charge.
 
 This design eliminates GitHub Actions spend when an existing runner machine is
 used. The machine itself still has its normal hardware, electricity, network,
-or hosting cost. Read [Zero-cost private CI](docs/FREE_CI.md) before enabling
-the runner.
+or hosting cost. Read [Zero-cost private CI](docs/FREE_CI.md) and the
+[ephemeral runner runbook](docs/EPHEMERAL_RUNNER.md) before enabling it.
 
 ## GitHub-only operating model
 
@@ -165,7 +166,8 @@ reusable GitHub-only installation model.
 ### Requirements
 
 - Node.js 20 or newer
-- a dedicated Linux x64 GitHub Actions runner labelled `hawkops`
+- a Linux x64 ephemeral GitHub Actions runner controller for the `hawkops`
+  label
 - Docker Engine available to the runner account
 - GitHub CLI authenticated as an authorized maintainer
 - Docker for local Renovate dry runs
@@ -353,6 +355,7 @@ Never commit tokens, private keys, installation IDs, or generated credentials.
 | --- | --- |
 | [Setup](docs/SETUP.md) | GitHub App registration, secrets, and first dry run |
 | [Zero-cost private CI](docs/FREE_CI.md) | Self-hosted runner, open-source scans, budget guardrails, and npm publishing |
+| [Ephemeral runner](docs/EPHEMERAL_RUNNER.md) | One-job JIT runner controller, isolation, rotation, and verification |
 | [Migration](docs/MIGRATION.md) | Upgrade paths and legacy dashboard compatibility |
 | [Operations](docs/OPERATIONS.md) | Scheduling, incidents, retries, and recovery |
 | [Distribution](docs/DISTRIBUTION.md) | GitHub-only installation and package distribution |

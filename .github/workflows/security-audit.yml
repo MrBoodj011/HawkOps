@@ -33,7 +33,7 @@ jobs:
         run: node scripts/security-audit.mjs
 
       - name: Run deterministic security fuzzing
-        run: node --test scripts/security-fuzz.test.mjs scripts/security-fuzz.scorecard.test.js
+        run: node --test scripts/security-fuzz.test.mjs scripts/security-fuzz.scorecard.test.js scripts/adversarial-audit.test.mjs
 
       - name: Upload security evidence
         if: ${{ always() }}

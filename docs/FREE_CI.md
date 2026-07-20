@@ -1,7 +1,7 @@
 # Zero-cost private CI
 
 HawkOps can keep its source repository private while avoiding GitHub Actions
-overage charges. The design uses an isolated self-hosted Linux runner for
+overage charges. The design uses isolated, one-job self-hosted Linux runners for
 regular automation and reserves a standard GitHub-hosted runner for the small
 npm trusted-publishing job.
 
@@ -15,7 +15,7 @@ hosting cost. Reusing an already available machine avoids a new subscription.
 ```mermaid
 flowchart LR
     G["Private GitHub repository"] --> Q["GitHub Actions queue"]
-    Q --> S["Dedicated self-hosted Linux runner"]
+    Q --> S["Ephemeral JIT Linux runner"]
     S --> V["Validation and tests"]
     S --> O["Semgrep, OSV, Trivy and secret scans"]
     S --> H["HawkOps ChatOps and remediation"]
@@ -53,32 +53,11 @@ credentials, or a host that shares production secrets.
 
 ## Register the runner
 
-1. Open **Repository settings > Actions > Runners**.
-2. Select **New self-hosted runner**, then choose **Linux** and **x64**.
-3. On the dedicated machine, run GitHub's displayed download and checksum
-   commands.
-4. Configure the runner with the required `hawkops` label:
-
-   ```bash
-   ./config.sh \
-     --url https://github.com/MrBoodj011/HawkOps \
-     --token ONE_TIME_REGISTRATION_TOKEN \
-     --name hawkops-ci-01 \
-     --labels hawkops \
-     --unattended \
-     --replace
-   ```
-
-5. Install it as a service under a dedicated unprivileged account:
-
-   ```bash
-   sudo ./svc.sh install
-   sudo ./svc.sh start
-   sudo ./svc.sh status
-   ```
-
-The registration token is short-lived. Copy it only from the GitHub setup page
-and never store it in a repository, shell script, issue, or password manager.
+Use the [ephemeral runner runbook](EPHEMERAL_RUNNER.md). Its controller calls
+GitHub's JIT runner endpoint, creates a fresh runner copy for one job, starts it
+with `--jitconfig`, and deletes its workspace after exit. Persistent runner
+services are not the production default because a compromised job can leave
+state for the next job.
 
 Repositories onboarded by HawkOps receive workflows with the same runner
 labels. Give each trusted organization a dedicated organization-level runner
@@ -132,16 +111,17 @@ billing hold.
 
 ## Security hardening
 
-- Keep the runner scoped to the HawkOps repository.
+- Keep every JIT runner scoped to the HawkOps repository.
 - Accept pull requests only from trusted collaborators while this runner is
   enabled.
 - Never expose production credentials to `pull_request` jobs.
 - Use a dedicated operating-system account.
 - Treat membership in the Docker group as root-equivalent access.
 - Patch the runner OS, Docker, Node.js, and the GitHub runner regularly.
-- Keep automatic GitHub runner updates enabled.
+- Replace the immutable runner template whenever GitHub publishes a reviewed
+  runner update.
 - Do not mount production directories into scan containers.
-- Review runner logs and remove stale offline runners.
+- Review controller logs and investigate stale offline runners.
 - Rebuild the runner after a suspected compromise.
 
 ## npm publishing

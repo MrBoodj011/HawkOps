@@ -85,6 +85,40 @@ test("transitive function calls are followed without claiming unreachable", () =
     vulnerableSymbols: { risky: ["dangerous_call"] }
   });
   assert.equal(result.packages.risky.status, "reachable");
+  assert.deepEqual(result.traces[0].entrypointPath, [
+    "app/main.py#main",
+    "app/main.py#helper"
+  ]);
+});
+
+test("same-name functions in different files do not create a false call path", () => {
+  const result = analyzeLanguageReachability({
+    files: [
+      {
+        content: [
+          "def helper():",
+          "    return 1",
+          "def main():",
+          "    helper()",
+          "main()"
+        ].join("\n"),
+        path: "app/main.py"
+      },
+      {
+        content: [
+          "from risky import vulnerable",
+          "def helper():",
+          "    dangerous_call()"
+        ].join("\n"),
+        path: "lib/worker.py"
+      }
+    ],
+    packages: ["risky"],
+    vulnerableSymbols: { risky: ["dangerous_call"] }
+  });
+  assert.equal(result.packages.risky.status, "possible");
+  assert.equal(result.traces[0].reachableFromEntrypoint, false);
+  assert.deepEqual(result.traces[0].entrypointPath, []);
 });
 
 test("an import without symbol evidence is likely, not definitively reachable", () => {
