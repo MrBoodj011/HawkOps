@@ -63,9 +63,13 @@ cannot be accessed.
 - The 90-day `hawk-p0-pilot-*` evidence artifact is retained with the reviewed
   commit SHA.
 
-Passing the local simulation is not evidence that the live external pilot has
-run. Record the successful Actions URL and reviewed commit SHA after an
-authorized second-organization run.
+Passing the local simulation alone is not evidence that the live external
+pilot has run. The current external evidence is the
+[successful protected run on 2026-07-20](https://github.com/Cybrense-IT-Services/Hawk/actions/runs/29747581778)
+for commit `c31e490`. It verified the selected `ViperQB/hawk-e2e` repository,
+denied access to `ViperQB/ViperQB-Middleware`, and passed the `status`,
+`doctor`, `apply`, and `retry` scenarios. The retained workflow artifact
+contains the deterministic failure-simulation report.
 
 ## Independent security review
 

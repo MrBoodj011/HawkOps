@@ -126,9 +126,10 @@ or open the public
 
 ### Verification boundaries
 
-- The external `ViperQB/hawk-e2e` fixture, denied-access control repository,
-  and protected `hawk-pilot` environment are ready. A successful live Actions
-  run and retained evidence artifact are still required.
+- The external `ViperQB/hawk-e2e` fixture passed the protected
+  [second-organization pilot](https://github.com/Cybrense-IT-Services/Hawk/actions/runs/29747581778)
+  on 2026-07-20. The run verified denied-repository isolation and the
+  `status`, `doctor`, `apply`, and `retry` command paths.
 - The checked-in benchmark is an engineering baseline, not an independently
   verified comparison.
 - No independent penetration test is claimed. The required evidence and retest

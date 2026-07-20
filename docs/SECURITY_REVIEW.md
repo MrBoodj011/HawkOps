@@ -29,7 +29,7 @@ summary may be attached to the corresponding release only after remediation.
 | --- | --- | --- |
 | Automated security tests | Green protected checks on the release commit | Implemented |
 | Property-based fuzzing | Reproducible seed, engine version, and green workflow | Implemented with `fast-check` |
-| Second-organization pilot | Successful protected workflow URL and retained artifact | Fixture and protected workflow ready; live run still required |
+| Second-organization pilot | Successful protected workflow URL and retained artifact | Completed on 2026-07-20 for commit `c31e490`: [protected pilot run](https://github.com/Cybrense-IT-Services/Hawk/actions/runs/29747581778) |
 | Independent penetration test | Signed scope, findings, fixes, and retest | Not yet completed |
 | Independent benchmark | Reproducible third-party observations and runner logs | Engineering baseline only |
 
