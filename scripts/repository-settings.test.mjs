@@ -35,13 +35,17 @@ test("security policy enables Advanced Security and push protection", () => {
     buildSecurityPatch({
       advancedSecurity: true,
       secretScanning: true,
-      secretScanningPushProtection: true
+      secretScanningNonProviderPatterns: true,
+      secretScanningPushProtection: true,
+      secretScanningValidityChecks: true
     }),
     {
       security_and_analysis: {
         advanced_security: { status: "enabled" },
         secret_scanning: { status: "enabled" },
-        secret_scanning_push_protection: { status: "enabled" }
+        secret_scanning_non_provider_patterns: { status: "enabled" },
+        secret_scanning_push_protection: { status: "enabled" },
+        secret_scanning_validity_checks: { status: "enabled" }
       }
     }
   );
@@ -67,8 +71,11 @@ test("unsupported paid controls are reported as plan-blocked", async () => {
     },
     security: {
       advancedSecurity: true,
+      privateVulnerabilityReporting: true,
       secretScanning: true,
-      secretScanningPushProtection: true
+      secretScanningNonProviderPatterns: true,
+      secretScanningPushProtection: true,
+      secretScanningValidityChecks: true
     }
   };
   const fetchImplementation = async (url, options = {}) => {
@@ -97,6 +104,7 @@ test("unsupported paid controls are reported as plan-blocked", async () => {
     results.map(({ name, status }) => ({ name, status })),
     [
       { name: "Dependabot alerts", status: "enabled" },
+      { name: "private vulnerability reporting", status: "enabled" },
       {
         name: "Advanced Security and secret scanning",
         status: "plan-blocked"

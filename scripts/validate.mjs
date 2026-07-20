@@ -100,6 +100,7 @@ for (const file of [
   "docs/PROJECT_MEMORY.md",
   "docs/REPOSITORY_DOCTOR.md",
   "docs/ROADMAP.md",
+  "docs/SECURITY_REVIEW.md",
   "docs/SETUP.md",
   "docs/THREAT_MODEL.md",
   "benchmarks/corpus/v1/cases.json",
@@ -213,6 +214,8 @@ for (const file of [
   "scripts/verify-report.test.mjs",
   "scripts/verify-audit.mjs",
   "scripts/verify-audit.test.mjs",
+  "scripts/verify-npm-cli.mjs",
+  "scripts/verify-npm-cli.test.mjs",
   "sdk/index.mjs",
   "sdk/worker.mjs",
   "examples/plugins/example-analyzer.mjs",
@@ -512,8 +515,13 @@ requireText(
 );
 requireText(
   ".github/workflows/chatops.yml",
-  "actions: write",
-  "ChatOps must declare only the workflow-dispatch permission it needs"
+  "permission-actions: write",
+  "ChatOps must mint a short-lived App token for workflow dispatch"
+);
+requireText(
+  ".github/workflows/chatops.yml",
+  "GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}",
+  "ChatOps must not dispatch workflows with the default GitHub token"
 );
 requireText(
   ".github/workflows/github-events.yml",
@@ -782,12 +790,12 @@ requireText(
 );
 requireText(
   ".github/workflows/cross-repo.yml",
-  "actions: write",
-  "the coordinator control token must dispatch only approved Hawk workflows"
+  "permission-actions: write",
+  "the coordinator must mint a short-lived control token for approved Hawk workflows"
 );
 requireText(
   ".github/workflows/cross-repo.yml",
-  "HAWK_CONTROL_TOKEN: ${{ github.token }}",
+  "HAWK_CONTROL_TOKEN: ${{ steps.control-token.outputs.token }}",
   "cross-organization campaigns must separate control and target credentials"
 );
 requireText(
@@ -1058,6 +1066,11 @@ requireText(
   "the project README must link to the Hawk threat model"
 );
 requireText(
+  "README.md",
+  "docs/SECURITY_REVIEW.md",
+  "the project README must expose the independent security-review gate"
+);
+requireText(
   ".github/workflows/p0-pilot.yml",
   "AUTHORIZED-PILOT",
   "the production pilot must require an explicit authorization confirmation"
@@ -1078,6 +1091,16 @@ requireText(
   "the security workflow must fuzz untrusted parser boundaries"
 );
 requireText(
+  "scripts/security-fuzz.test.mjs",
+  'from "fast-check"',
+  "security fuzzing must use a recognized property-based fuzzing engine"
+);
+requireText(
+  ".github/workflows/codeql.yml",
+  '- "**"',
+  "CodeQL must analyze pushes to every branch"
+);
+requireText(
   "scripts/language-reachability.mjs",
   '"unknown"',
   "language reachability must preserve an explicit unknown state"
@@ -1086,6 +1109,16 @@ requireText(
   "scripts/audit-installations.mjs",
   "over-privileged",
   "installation audits must detect permissions above the reviewed contract"
+);
+requireText(
+  ".github/workflows/npm-publish.yml",
+  "node scripts/verify-npm-cli.mjs",
+  "npm publishing must validate the bundled OIDC-capable CLI without a mutable install"
+);
+forbidText(
+  ".github/workflows/npm-publish.yml",
+  "npm install --global",
+  "release workflows must not install a mutable global npm command"
 );
 requireText(
   ".github/workflows/npm-publish.yml",

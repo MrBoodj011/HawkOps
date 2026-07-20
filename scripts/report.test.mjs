@@ -16,6 +16,7 @@ import {
   scoreGovernance,
   shouldNotifySlack,
   summarize,
+  closeSupersededWeeklyDigests,
   weeklyReportTitle
 } from "./report.mjs";
 
@@ -146,6 +147,51 @@ test("weeklyReportTitle uses an ISO week identifier", () => {
     weeklyReportTitle(new Date("2026-07-17T12:00:00.000Z")),
     "Hawk Weekly Dependency Digest - 2026-W29"
   );
+});
+
+test("closeSupersededWeeklyDigests keeps only the current weekly issue open", async () => {
+  const calls = [];
+  const client = {
+    async request(route, options) {
+      calls.push({ options, route });
+      return {};
+    }
+  };
+  const closed = await closeSupersededWeeklyDigests(
+    client,
+    "Cybrense-IT-Services/Hawk",
+    [
+      {
+        labels: [{ name: "weekly-digest" }],
+        number: 67,
+        state: "open",
+        title: "Hawk Weekly Dependency Digest - 2026-W29"
+      },
+      {
+        labels: [{ name: "weekly-digest" }],
+        number: 70,
+        state: "open",
+        title: "Hawk Weekly Dependency Digest - 2026-W30"
+      },
+      {
+        labels: [{ name: "maintenance-report" }],
+        number: 1,
+        state: "open",
+        title: "Hawk Organization Dependency Health"
+      }
+    ],
+    70
+  );
+  assert.deepEqual(closed, [67]);
+  assert.equal(calls.length, 1);
+  assert.equal(
+    calls[0].route,
+    "/repos/Cybrense-IT-Services/Hawk/issues/67"
+  );
+  assert.deepEqual(JSON.parse(calls[0].options.body), {
+    state: "closed",
+    state_reason: "completed"
+  });
 });
 
 test("buildMarkdown creates the central GitHub health report", () => {

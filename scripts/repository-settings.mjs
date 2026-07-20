@@ -32,6 +32,12 @@ export function buildSecurityPatch(policy) {
       },
       secret_scanning_push_protection: {
         status: policy.secretScanningPushProtection ? "enabled" : "disabled"
+      },
+      secret_scanning_non_provider_patterns: {
+        status: policy.secretScanningNonProviderPatterns ? "enabled" : "disabled"
+      },
+      secret_scanning_validity_checks: {
+        status: policy.secretScanningValidityChecks ? "enabled" : "disabled"
       }
     }
   };
@@ -105,6 +111,15 @@ export async function applyRepositorySettings({
       client.request(`${base}/vulnerability-alerts`, { method: "PUT" })
     )
   );
+  if (policy.security.privateVulnerabilityReporting) {
+    results.push(
+      await attempt("private vulnerability reporting", () =>
+        client.request(`${base}/private-vulnerability-reporting`, {
+          method: "PUT"
+        })
+      )
+    );
+  }
   results.push(
     await attempt("Advanced Security and secret scanning", () =>
       client.request(base, {

@@ -1410,11 +1410,49 @@ export function weeklyReportTitle(date = new Date()) {
   return `Hawk Weekly Dependency Digest - ${value.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
 }
 
+function issueHasLabel(issue, labelName) {
+  return (issue.labels || []).some((label) =>
+    typeof label === "string" ? label === labelName : label?.name === labelName
+  );
+}
+
+export async function closeSupersededWeeklyDigests(
+  client,
+  repository,
+  issues,
+  currentIssueNumber
+) {
+  const superseded = issues.filter(
+    (issue) =>
+      !issue.pull_request &&
+      issue.state === "open" &&
+      issue.number !== currentIssueNumber &&
+      issue.title?.startsWith("Hawk Weekly Dependency Digest - ") &&
+      issueHasLabel(issue, "weekly-digest")
+  );
+  await Promise.all(
+    superseded.map((issue) =>
+      client.request(`/repos/${repository}/issues/${issue.number}`, {
+        body: JSON.stringify({
+          state: "closed",
+          state_reason: "completed"
+        }),
+        method: "PATCH"
+      })
+    )
+  );
+  return superseded.map((issue) => issue.number);
+}
+
 async function publishIssue(
   client,
   repository,
   body,
-  { extraLabels = [], title = reportTitle } = {}
+  {
+    closeSupersededWeekly = false,
+    extraLabels = [],
+    title = reportTitle
+  } = {}
 ) {
   const labels = [
     {
@@ -1443,8 +1481,9 @@ async function publishIssue(
     (issue) => !issue.pull_request && issue.title === title
   );
 
+  let issue;
   if (existing) {
-    const issue = await client.request(
+    issue = await client.request(
       `/repos/${repository}/issues/${existing.number}`,
       {
         body: JSON.stringify({
@@ -1456,17 +1495,24 @@ async function publishIssue(
         method: "PATCH"
       }
     );
-    return issue.html_url;
+  } else {
+    issue = await client.request(`/repos/${repository}/issues`, {
+      body: JSON.stringify({
+        body,
+        labels: labels.map((label) => label.name),
+        title
+      }),
+      method: "POST"
+    });
   }
-
-  const issue = await client.request(`/repos/${repository}/issues`, {
-    body: JSON.stringify({
-      body,
-      labels: labels.map((label) => label.name),
-      title
-    }),
-    method: "POST"
-  });
+  if (closeSupersededWeekly) {
+    await closeSupersededWeeklyDigests(
+      client,
+      repository,
+      issues,
+      issue.number
+    );
+  }
   return issue.html_url;
 }
 
@@ -1637,6 +1683,7 @@ async function main() {
   if (shouldPublish) {
     const weekly = process.env.REPORT_ISSUE_MODE === "weekly";
     issueUrl = await publishIssue(reportClient, reportRepository, markdown, {
+      closeSupersededWeekly: weekly,
       extraLabels: weekly
         ? [
             {
