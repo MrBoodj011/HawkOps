@@ -1068,6 +1068,13 @@ async function doctorMessage(client, repository, installationPermissions) {
   ) {
     workflows.push({ name: "CodeQL" });
   }
+  if (
+    files.some((file) =>
+      /^\.github\/workflows\/(?:oss-security|semgrep|trivy)\.ya?ml$/i.test(file)
+    )
+  ) {
+    workflows.push({ name: "Open-source security" });
+  }
   const dependabotStatus =
     metadata.security_and_analysis?.dependabot_security_updates?.status;
   const secretScanningStatus =

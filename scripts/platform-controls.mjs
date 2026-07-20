@@ -31,7 +31,8 @@ export class TenantVault {
     const cipher = crypto.createCipheriv(
       "aes-256-gcm",
       tenantKey(this.masterKey, tenant),
-      iv
+      iv,
+      { authTagLength: 16 }
     );
     cipher.setAAD(Buffer.from(`hawk-tenant:${tenant}:v1`));
     const ciphertext = Buffer.concat([
@@ -55,7 +56,8 @@ export class TenantVault {
     const decipher = crypto.createDecipheriv(
       "aes-256-gcm",
       tenantKey(this.masterKey, tenant),
-      Buffer.from(envelope.iv, "base64")
+      Buffer.from(envelope.iv, "base64"),
+      { authTagLength: 16 }
     );
     decipher.setAAD(Buffer.from(`hawk-tenant:${tenant}:v1`));
     decipher.setAuthTag(Buffer.from(envelope.tag, "base64"));

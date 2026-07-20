@@ -88,7 +88,7 @@ jobs:
       ((github.event_name == 'issue_comment' &&
         startsWith(github.event.comment.body, '/hawk')) ||
        github.event_name == 'pull_request_target')
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, hawkops]
     timeout-minutes: 10
 
     steps:
@@ -141,7 +141,7 @@ concurrency:
 jobs:
   sandbox:
     name: Sandbox dependency resolution
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, hawkops]
     timeout-minutes: 20
 
     steps:
@@ -276,7 +276,7 @@ jobs:
   staging:
     name: Staging quality gate
     needs: sandbox
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, hawkops]
     timeout-minutes: 25
 
     steps:
@@ -352,7 +352,7 @@ jobs:
   production-gate:
     name: Production promotion gate
     needs: staging
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, hawkops]
     timeout-minutes: 5
 
     steps:

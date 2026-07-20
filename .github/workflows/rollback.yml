@@ -31,7 +31,7 @@ concurrency:
 jobs:
   rollback:
     if: ${{ vars.HAWK_KILL_SWITCH != 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, hawkops]
     timeout-minutes: 15
     steps:
       - name: Checkout HawkOps
@@ -75,17 +75,21 @@ jobs:
         id: rollback
         working-directory: target
         shell: bash
+        env:
+          HAWK_BOT_USER_ID: ${{ vars.HAWK_BOT_USER_ID }}
+          HAWK_MERGE_COMMIT_SHA: ${{ steps.plan.outputs.merge_commit_sha }}
+          HAWK_PULL_NUMBER: ${{ inputs.pull_number }}
         run: |
           set -euo pipefail
-          branch="hawk/rollback-pr-${{ inputs.pull_number }}-${{ github.run_id }}"
+          branch="hawk/rollback-pr-${HAWK_PULL_NUMBER}-${GITHUB_RUN_ID}"
           git config user.name "HawkOps"
-          git config user.email "${{ vars.HAWK_BOT_USER_ID }}+hawkops-maintainer[bot]@users.noreply.github.com"
+          git config user.email "${HAWK_BOT_USER_ID}+hawkops-maintainer[bot]@users.noreply.github.com"
           git switch -c "$branch"
-          parents="$(git rev-list --parents -n 1 "${{ steps.plan.outputs.merge_commit_sha }}" | wc -w)"
+          parents="$(git rev-list --parents -n 1 "${HAWK_MERGE_COMMIT_SHA}" | wc -w)"
           if [[ "$parents" -gt 2 ]]; then
-            git revert --no-edit -m 1 "${{ steps.plan.outputs.merge_commit_sha }}"
+            git revert --no-edit -m 1 "${HAWK_MERGE_COMMIT_SHA}"
           else
-            git revert --no-edit "${{ steps.plan.outputs.merge_commit_sha }}"
+            git revert --no-edit "${HAWK_MERGE_COMMIT_SHA}"
           fi
           git push --set-upstream origin "$branch"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
@@ -93,12 +97,16 @@ jobs:
       - name: Open rollback pull request
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          HAWK_BASE_BRANCH: ${{ steps.plan.outputs.base_branch }}
+          HAWK_PULL_NUMBER: ${{ inputs.pull_number }}
+          HAWK_REPOSITORY: ${{ inputs.repository }}
+          HAWK_ROLLBACK_BRANCH: ${{ steps.rollback.outputs.branch }}
         shell: bash
         run: |
           set -euo pipefail
           gh api --method POST \
-            "/repos/${{ inputs.repository }}/pulls" \
-            -f title="revert: dependency update #${{ inputs.pull_number }}" \
-            -f head="${{ steps.rollback.outputs.branch }}" \
-            -f base="${{ steps.plan.outputs.base_branch }}" \
-            -f body="Guarded rollback created by HawkOps for dependency PR #${{ inputs.pull_number }}. This pull request is never auto-merged; repository checks and human review are required."
+            "/repos/${HAWK_REPOSITORY}/pulls" \
+            -f title="revert: dependency update #${HAWK_PULL_NUMBER}" \
+            -f head="${HAWK_ROLLBACK_BRANCH}" \
+            -f base="${HAWK_BASE_BRANCH}" \
+            -f body="Guarded rollback created by HawkOps for dependency PR #${HAWK_PULL_NUMBER}. This pull request is never auto-merged; repository checks and human review are required."

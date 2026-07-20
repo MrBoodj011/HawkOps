@@ -249,8 +249,9 @@ recorded in the remediation evidence artifact. Ambiguous suggestions or
 unexpected diffs fail closed.
 
 Both checks are advisory evidence unless the repository explicitly makes them
-required through branch protection. Tests, CodeQL, secret scanning, repository
-reviewers, and protected-branch policy remain authoritative.
+required through branch protection. Tests, open-source static and dependency
+scans, secret scanning, repository reviewers, and protected-branch policy
+remain authoritative.
 
 ## Cross-repository impact
 

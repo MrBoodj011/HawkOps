@@ -20,6 +20,9 @@
   <a href="https://github.com/MrBoodj011/HawkOps/actions/workflows/security-audit.yml">
     <img src="https://github.com/MrBoodj011/HawkOps/actions/workflows/security-audit.yml/badge.svg" alt="Security audit">
   </a>
+  <a href="https://github.com/MrBoodj011/HawkOps/actions/workflows/oss-security.yml">
+    <img src="https://github.com/MrBoodj011/HawkOps/actions/workflows/oss-security.yml/badge.svg" alt="Open-source security">
+  </a>
   <a href="https://www.npmjs.com/package/cybrense-hawk">
     <img src="https://img.shields.io/npm/v/cybrense-hawk?logo=npm&logoColor=white" alt="npm version">
   </a>
@@ -31,15 +34,17 @@
 
 <p align="center">
   <a href="#quick-start">Quick start</a>
-  ·
+  &nbsp;&bull;&nbsp;
   <a href="#chatops">Commands</a>
-  ·
+  &nbsp;&bull;&nbsp;
+  <a href="docs/FREE_CI.md">Zero-cost CI</a>
+  &nbsp;&bull;&nbsp;
   <a href="docs/SETUP.md">Setup</a>
-  ·
+  &nbsp;&bull;&nbsp;
   <a href="docs/OPERATIONS.md">Operations</a>
-  ·
+  &nbsp;&bull;&nbsp;
   <a href="SECURITY.md">Security</a>
-  ·
+  &nbsp;&bull;&nbsp;
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
@@ -119,9 +124,30 @@ HawkOps is deliberately conservative:
 - commands use an exact grammar and verify the author association;
 - cross-repository rollouts are ordered and review-gated;
 - every sensitive decision carries evidence and a rollback plan;
+- regular automation runs on a repository-scoped, dedicated self-hosted
+  runner;
 - no external dashboard, event receiver, or runtime is required.
 
 GitHub issues, checks, Actions, and pull requests remain the source of truth.
+
+## Zero-cost private CI
+
+HawkOps keeps routine automation on a dedicated runner labelled
+`self-hosted`, `linux`, `x64`, and `hawkops`. This avoids GitHub-hosted runner
+charges for tests, security scans, ChatOps, remediation, reports, and release
+coordination.
+
+Private-repository CodeQL is replaced by digest-pinned Semgrep, OSV-Scanner,
+Trivy, Gitleaks, and TruffleHog gates. The npm trusted-publishing workflow is
+the only GitHub-hosted job because npm does not currently accept GitHub
+self-hosted runners for OIDC publishing. A GitHub Actions budget of **USD 0**
+ensures that an exhausted allowance stops publication instead of creating an
+overage charge.
+
+This design eliminates GitHub Actions spend when an existing runner machine is
+used. The machine itself still has its normal hardware, electricity, network,
+or hosting cost. Read [Zero-cost private CI](docs/FREE_CI.md) before enabling
+the runner.
 
 ## GitHub-only operating model
 
@@ -139,6 +165,8 @@ reusable GitHub-only installation model.
 ### Requirements
 
 - Node.js 20 or newer
+- a dedicated Linux x64 GitHub Actions runner labelled `hawkops`
+- Docker Engine available to the runner account
 - GitHub CLI authenticated as an authorized maintainer
 - Docker for local Renovate dry runs
 - permission to create or install a GitHub App
@@ -220,7 +248,9 @@ GitHub.
 | Workflow | Purpose |
 | --- | --- |
 | `validate.yml` | Validate source, policy, workflows, tests, and dependencies |
+| `oss-security.yml` | Run Semgrep, OSV, Trivy, and Gitleaks without private CodeQL |
 | `security-audit.yml` | Audit workflow trust, App permissions, and parser safety |
+| `runner-doctor.yml` | Verify the dedicated self-hosted runner and Docker isolation |
 | `renovate.yml` | Discover repositories and maintain dependencies |
 | `onboard.yml` | Connect repositories to central HawkOps policy |
 | `github-events.yml` | Process trusted commands and review ready PRs |
@@ -232,6 +262,7 @@ GitHub.
 | `rollback.yml` | Open a review-gated revert PR |
 | `provenance.yml` | Build SPDX, OpenVEX, SLSA, and attestation evidence |
 | `release.yml` | Maintain release PRs, tags, notes, and package publication |
+| `npm-publish.yml` | Publish through npm OIDC on the single GitHub-hosted job |
 
 Write-capable workflows use concurrency controls, repository allowlists, and
 explicit dry-run or approval gates.
@@ -321,6 +352,7 @@ Never commit tokens, private keys, installation IDs, or generated credentials.
 | Guide | Scope |
 | --- | --- |
 | [Setup](docs/SETUP.md) | GitHub App registration, secrets, and first dry run |
+| [Zero-cost private CI](docs/FREE_CI.md) | Self-hosted runner, open-source scans, budget guardrails, and npm publishing |
 | [Migration](docs/MIGRATION.md) | Upgrade paths and legacy dashboard compatibility |
 | [Operations](docs/OPERATIONS.md) | Scheduling, incidents, retries, and recovery |
 | [Distribution](docs/DISTRIBUTION.md) | GitHub-only installation and package distribution |

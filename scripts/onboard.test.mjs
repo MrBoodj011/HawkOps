@@ -22,6 +22,11 @@ test("createCanaryWorkflow is isolated, secret-free, and branch-scoped", () => {
   const workflow = createCanaryWorkflow();
   assert.match(workflow, /branches:\n\s+- "renovate\/\*\*"/);
   assert.match(workflow, /permissions:\n\s+contents: read/);
+  assert.equal(
+    workflow.match(/runs-on: \[self-hosted, linux, x64, hawkops\]/g)?.length,
+    3
+  );
+  assert.doesNotMatch(workflow, /runs-on: ubuntu-latest/);
   assert.match(workflow, /persist-credentials: false/);
   assert.match(workflow, /--ignore-scripts/);
   assert.match(workflow, /sandbox:/);
@@ -51,6 +56,11 @@ test("createRealtimeWorkflow is instant, secret-scoped, and commit-pinned", () =
   assert.match(workflow, /issue_comment:/);
   assert.match(workflow, /pull_request_target:/);
   assert.match(workflow, /- closed/);
+  assert.match(
+    workflow,
+    /runs-on: \[self-hosted, linux, x64, hawkops\]/
+  );
+  assert.doesNotMatch(workflow, /runs-on: ubuntu-latest/);
   assert.match(
     workflow,
     /uses: actions\/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1/

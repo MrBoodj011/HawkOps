@@ -27,7 +27,7 @@ Health** in the bot repository. This central report contains:
 - security alert SLA breaches;
 - SPDX SBOM package, unknown-license, and blocked-license inventory;
 - repository policy profile and highest vulnerability priority;
-- CodeQL, secret-scanning, and isolated-canary coverage;
+- open-source static analysis, secret-scanning, and isolated-canary coverage;
 - repository inspection errors;
 - the source workflow run and generation time.
 

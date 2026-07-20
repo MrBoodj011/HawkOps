@@ -11,7 +11,7 @@ specific recommendation for every finding.
 
 | Category | Evidence inspected |
 | --- | --- |
-| Security | App permissions, default-branch protection, secret scanning, Dependabot alerts, lockfiles, CODEOWNERS, and CodeQL |
+| Security | App permissions, default-branch protection, open-source static analysis, secret scanning, Dependabot alerts, lockfiles, and CODEOWNERS |
 | CI | Workflow coverage, HawkOps canary visibility, validation workflow naming, and event automation |
 | Tests | Code/test layout and visible coverage configuration |
 | Dependencies | Bounded npm registry and supply-chain evidence from the repository SBOM |

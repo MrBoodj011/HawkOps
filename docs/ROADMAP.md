@@ -33,8 +33,8 @@ workflow verification.
 - Guarded low-risk merge queue requiring green checks and approval.
 - GitHub App permission and installation audits.
 - GitHub-native `/hawk apply` end-to-end verification.
-- Dependabot, conditional CodeQL, repository hardening automation, and
-  mandatory Action SHA pinning where the GitHub plan supports them.
+- Dependabot, digest-pinned open-source security scanning, repository
+  hardening automation, and mandatory Action SHA pinning.
 - Automatic changelog, version, tag, and release pull requests.
 - Strict, balanced, and fast repository policy profiles.
 - Package reputation evidence and vulnerability priority scoring.

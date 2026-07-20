@@ -31,6 +31,16 @@ All notable HawkOps changes are documented here.
 - Add a repository-native threat model, immutable-workflow and permission
   audit, over-privileged App installation detection, and deterministic fuzzing
   of command, path, and delivery-id parsers.
+- Move routine private-repository automation to a dedicated self-hosted runner
+  and replace paid private CodeQL analysis with digest-pinned Semgrep, OSV,
+  Trivy, and Gitleaks gates.
+
+### Operations
+
+- Add a zero-cost private CI runbook, runner doctor, USD 0 budget guardrails,
+  and self-hosted onboarding templates. npm trusted publishing remains the
+  only GitHub-hosted workflow because its OIDC flow does not support
+  self-hosted runners.
 
 ## [1.11.2](https://github.com/MrBoodj011/HawkOps/compare/v1.11.1...v1.11.2) (2026-07-20)
 

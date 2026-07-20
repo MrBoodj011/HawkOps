@@ -50,7 +50,7 @@ for (const file of [
   ".github/workflows/onboard.yml",
   ".github/workflows/health.yml",
   ".github/workflows/chatops.yml",
-  ".github/workflows/codeql.yml",
+  ".github/workflows/oss-security.yml",
   ".github/workflows/cross-repo.yml",
   ".github/workflows/e2e-apply.yml",
   ".github/workflows/failure-alerts.yml",
@@ -69,6 +69,7 @@ for (const file of [
   ".github/workflows/release.yml",
   ".github/workflows/remediate.yml",
   ".github/workflows/rollback.yml",
+  ".github/workflows/runner-doctor.yml",
   ".github/workflows/scorecard.yml",
   ".github/workflows/secret-scan.yml",
   ".github/workflows/security-audit.yml",
@@ -88,6 +89,7 @@ for (const file of [
   "docs/BENCHMARK.md",
   "docs/CROSS_REPOSITORY_COORDINATION.md",
   "docs/DISTRIBUTION.md",
+  "docs/FREE_CI.md",
   "docs/GITHUB_APP_PERMISSIONS.md",
   "docs/GOVERNANCE.md",
   "docs/INTELLIGENCE.md",
@@ -952,23 +954,33 @@ forbidText(
   "/api/snapshots",
   "health runs must publish reports only through GitHub"
 );
-const codeqlPins = requirePinnedAction(
-  ".github/workflows/codeql.yml",
-  "github/codeql-action/init",
-  "CodeQL init must be pinned to an immutable commit"
-);
-codeqlPins.push(
-  ...requirePinnedAction(
-    ".github/workflows/codeql.yml",
-    "github/codeql-action/analyze",
-    "CodeQL analyze must be pinned to an immutable commit"
-  )
-);
-if (new Set(codeqlPins).size > 1) {
-  failures.push(
-    ".github/workflows/codeql.yml: CodeQL init and analyze must use the same immutable release"
+for (const scanner of [
+  "semgrep/semgrep@sha256:",
+  "ghcr.io/google/osv-scanner@sha256:",
+  "aquasec/trivy@sha256:",
+  "ghcr.io/gitleaks/gitleaks@sha256:"
+]) {
+  requireText(
+    ".github/workflows/oss-security.yml",
+    scanner,
+    `${scanner.split("@")[0]} must use an immutable container digest`
   );
 }
+requireText(
+  ".github/workflows/oss-security.yml",
+  "runs-on: [self-hosted, linux, x64, hawkops]",
+  "open-source security scans must run on the isolated HawkOps runner"
+);
+requireText(
+  "scripts/onboard.mjs",
+  "runs-on: [self-hosted, linux, x64, hawkops]",
+  "onboarded repositories must use the isolated HawkOps runner"
+);
+forbidText(
+  "scripts/onboard.mjs",
+  "runs-on: ubuntu-latest",
+  "onboarding must not recreate billable GitHub-hosted automation"
+);
 requirePinnedAction(
   ".github/workflows/release.yml",
   "googleapis/release-please-action",
@@ -1110,9 +1122,9 @@ requireText(
   "Scorecard must use a short-lived read-only App token for branch-protection evidence"
 );
 requireText(
-  ".github/workflows/codeql.yml",
+  ".github/workflows/oss-security.yml",
   '- "**"',
-  "CodeQL must analyze pushes to every branch"
+  "open-source security must analyze pushes to every branch"
 );
 requireText(
   "scripts/language-reachability.mjs",
