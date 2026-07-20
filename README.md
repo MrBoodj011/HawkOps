@@ -561,7 +561,6 @@ The reusable dependency policy lives in [`default.json`](default.json).
 ```text
 .
 |-- .github/
-|   |-- dependabot.yml
 |   |-- repository-settings.json
 |   `-- workflows/
 |       |-- chatops.yml
