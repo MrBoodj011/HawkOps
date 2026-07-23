@@ -8,7 +8,7 @@ import {
 } from "./github-events.mjs";
 
 const apiVersion = "2022-11-28";
-const defaultOrganization = "Cybrense-IT-Services";
+const defaultOrganization = "MrBoodj011";
 const hawkBotLogin = "hawkops-maintainer[bot]";
 const processedReactions = new Set(["confused", "rocket"]);
 
@@ -102,7 +102,7 @@ export class GitHubApi {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${this.token}`,
         "Content-Type": "application/json",
-        "User-Agent": "cybrense-hawk-github-poller",
+        "User-Agent": "hawkops-github-poller",
         "X-GitHub-Api-Version": apiVersion,
         ...options.headers
       }

@@ -60,8 +60,8 @@ const repositories = (process.env.RENOVATE_REPOSITORIES || "")
   .filter(Boolean);
 const organization =
   process.env.HAWK_ORG ||
-  process.env.CYBRENSE_ORG ||
-  "Cybrense-IT-Services";
+  process.env.HAWK_LEGACY_ORG ||
+  "MrBoodj011";
 
 module.exports = {
   platform: "github",
@@ -80,7 +80,7 @@ module.exports = {
           `${organization}/*`,
           `!${organization}/.github`,
           "!MrBoodj011/HawkOps",
-          `!${organization}/cybrense-maintainer`
+          `!${organization}/hawkops-maintainer`
         ]
       }),
   onboardingConfig: {

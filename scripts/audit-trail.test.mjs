@@ -20,7 +20,7 @@ test("signed audit records are verifiable and tamper evident", () => {
     deliveryId: "delivery-1",
     evidence: { riskScore: 20 },
     privateKey,
-    target: "Cybrense-IT-Services/example#4",
+    target: "MrBoodj011/example#4",
     timestamp: "2026-07-18T10:00:00.000Z"
   });
   assert.equal(verifySignedAuditRecord(envelope), true);

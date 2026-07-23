@@ -19,7 +19,7 @@ inputs:
   allowed-organizations:
     description: Comma-separated organization allowlist.
     required: false
-    default: Cybrense-IT-Services
+    default: MrBoodj011
   maintainer-repository:
     description: Repository that owns the central HawkOps workflows.
     required: false

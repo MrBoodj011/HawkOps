@@ -25,7 +25,7 @@ async function githubRequest(
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
-        "User-Agent": "cybrense-hawk-incident",
+        "User-Agent": "hawkops-incident",
         "X-GitHub-Api-Version": "2022-11-28"
       },
       method
@@ -99,7 +99,7 @@ export async function executeIncidentResponse({
     }
     const dashboard = issues.find(
       (issue) =>
-        /(?:HawkOps|Cybrense Maintainer) Dependency Dashboard/.test(
+        /(?:HawkOps|HawkOps Maintainer) Dependency Dashboard/.test(
           issue.title || ""
         ) && !issue.pull_request
     );

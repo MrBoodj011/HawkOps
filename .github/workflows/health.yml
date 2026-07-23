@@ -8,14 +8,14 @@ on:
       organization:
         description: GitHub organization to audit
         required: true
-        default: Cybrense-IT-Services
+        default: MrBoodj011
         type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: hawk-health-${{ inputs.organization || 'Cybrense-IT-Services' }}
+  group: hawk-health-${{ inputs.organization || 'MrBoodj011' }}
   cancel-in-progress: false
 
 jobs:
@@ -34,7 +34,7 @@ jobs:
         with:
           client-id: ${{ vars.HAWK_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
-          owner: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          owner: ${{ inputs.organization || 'MrBoodj011' }}
           permission-administration: read
           permission-checks: read
           permission-contents: read
@@ -59,7 +59,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           REPORT_GITHUB_TOKEN: ${{ steps.report-token.outputs.token }}
-          HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          HAWK_ORG: ${{ inputs.organization || 'MrBoodj011' }}
           HAWK_BOT_LOGIN: hawkops-maintainer[bot]
           RUN_MODE: health-check
           RUN_OUTCOME: success

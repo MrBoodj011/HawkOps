@@ -8,7 +8,7 @@ on:
       organization:
         description: GitHub organization
         required: true
-        default: Cybrense-IT-Services
+        default: MrBoodj011
         type: string
       changed_packages:
         description: Comma-separated package or API contract names
@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: hawk-cross-repo-${{ inputs.organization || 'Cybrense-IT-Services' }}
+  group: hawk-cross-repo-${{ inputs.organization || 'MrBoodj011' }}
   cancel-in-progress: false
 
 jobs:
@@ -52,7 +52,7 @@ jobs:
         with:
           client-id: ${{ vars.HAWK_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
-          owner: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          owner: ${{ inputs.organization || 'MrBoodj011' }}
           permission-checks: read
           permission-contents: read
           permission-issues: write
@@ -80,6 +80,6 @@ jobs:
           HAWK_CONTROL_TOKEN: ${{ steps.control-token.outputs.token }}
           HAWK_MAINTAINER_REF: ${{ github.event.repository.default_branch }}
           HAWK_MAINTAINER_REPOSITORY: ${{ github.repository }}
-          HAWK_ORGANIZATION: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          HAWK_ORGANIZATION: ${{ inputs.organization || 'MrBoodj011' }}
           HAWK_SOURCE_PULL_NUMBER: ${{ inputs.source_pull_number || '' }}
           HAWK_SOURCE_REPOSITORY: ${{ inputs.source_repository || '' }}

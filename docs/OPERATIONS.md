@@ -4,7 +4,7 @@
 
 HawkOps runs every Monday at 04:17 UTC. Renovate applies the
 organization policy in `default.json` to every active, non-fork repository it
-can access in `Cybrense-IT-Services`.
+can access in `MrBoodj011`.
 
 Each managed repository has a **HawkOps Dependency Dashboard** issue. Use the
 dashboard to review pending updates and approve major versions. Updates receive
@@ -12,7 +12,7 @@ an explicit risk label and score. Global auto-merge is disabled. The guarded
 HawkOps queue accepts only low-risk updates after branch checks pass, the pull
 request is cleanly mergeable, and a reviewer approves it.
 
-Every apply run also creates or updates **Cybrense Organization Dependency
+Every apply run also creates or updates **HawkOps Organization Dependency
 Health** in the bot repository. This central report contains:
 
 - an organization maintenance score from 0 to 100;
@@ -41,7 +41,7 @@ stale after 14 days by default.
 
 New organization repositories are discovered automatically because the GitHub
 App installation has access to all current and future repositories. The
-`.github`, `HawkOps`, and the legacy `cybrense-maintainer` repository name are
+`.github`, `HawkOps`, and the legacy `hawkops-maintainer` repository name are
 excluded.
 
 ## Contributor attribution
@@ -80,7 +80,7 @@ Open the **HawkOps** workflow in this repository and select
   dashboards, branches, pull requests, and the central health report.
 
 Use the optional `repositories` input to target a comma-separated repository
-list such as `Cybrense-IT-Services/CBS_Mail`. Leave it blank for organization
+list such as `example-org/example-repo`. Leave it blank for organization
 coverage. Set `log_level` to `debug` only while troubleshooting.
 
 The workflow must finish with the same number of repositories started and
@@ -119,7 +119,7 @@ repository with:
 The command workflow uses an exact command grammar, verifies the comment
 association and repository, dispatches workflows with the repository token,
 and publishes replies through the short-lived HawkOps App token. The legacy
-`/cybrense` prefix remains available during migration.
+`/hawk` prefix remains available during migration.
 
 Repository dependency dashboards also accept:
 
@@ -147,8 +147,8 @@ Repository dependency dashboards also accept:
 
 The **HawkOps GitHub events** workflow accepts that command only on an open
 `HawkOps Dependency Dashboard` carrying both `hawk` and `dependencies` labels.
-During migration it also accepts the exact legacy `Cybrense Maintainer
-Dashboard` with its `cybrense-maintainer` and `dependencies` labels; the
+During migration it also accepts the exact legacy `HawkOps Maintainer
+Dashboard` with its `hawkops-maintainer` and `dependencies` labels; the
 targeted run upgrades that dashboard to HawkOps before processing dependencies.
 The commenter must have write, maintain, or admin access to the repository.
 HawkOps dispatches an apply run scoped to that repository and replies with the

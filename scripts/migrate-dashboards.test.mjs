@@ -46,7 +46,7 @@ test("mergeCheckedTasks preserves approvals in the HawkOps dashboard", () => {
 test("rebrandLegacyBody updates the legacy identity", () => {
   assert.equal(
     rebrandLegacyBody(
-      "Managed by Cybrense Maintainer at https://github.com/apps/cybrense-maintainer"
+      "Managed by HawkOps Maintainer at https://github.com/apps/hawkops-maintainer"
     ),
     "Managed by HawkOps at https://github.com/apps/hawkops-maintainer"
   );
@@ -55,12 +55,9 @@ test("rebrandLegacyBody updates the legacy identity", () => {
 test("parseTargetRepositories accepts only organization repositories", () => {
   assert.deepEqual(
     parseTargetRepositories(
-      "CBS_WorkSpace, Cybrense-IT-Services/CBS_Mail, Other/example, HawkOps"
+      "example-workspace, example-org/example-repo, Other/example, HawkOps"
     ),
-    [
-      "Cybrense-IT-Services/CBS_WorkSpace",
-      "Cybrense-IT-Services/CBS_Mail"
-    ]
+    ["MrBoodj011/example-workspace"]
   );
 });
 
@@ -71,10 +68,10 @@ test("migrateRepository merges approvals and closes the legacy duplicate", async
       return [
         {
           number: 1,
-          title: "Cybrense Maintainer Dashboard",
+          title: "HawkOps Maintainer Dashboard",
           body: " - [x] <!-- approve-branch=renovate/eslint-10 -->update eslint",
           labels: [
-            { name: "cybrense-maintainer" },
+            { name: "hawkops-maintainer" },
             { name: "dependencies" }
           ]
         },
@@ -96,9 +93,9 @@ test("migrateRepository merges approvals and closes the legacy duplicate", async
   };
 
   assert.deepEqual(
-    await migrateRepository(client, "Cybrense-IT-Services/CBS_WorkSpace"),
+    await migrateRepository(client, "example-org/example-workspace"),
     {
-      repository: "Cybrense-IT-Services/CBS_WorkSpace",
+      repository: "example-org/example-workspace",
       status: "merged",
       dashboard: 3,
       legacyDashboard: 1
@@ -110,7 +107,7 @@ test("migrateRepository merges approvals and closes the legacy duplicate", async
 
   const legacyUpdate = calls.find((call) => call.path.endsWith("/issues/1"));
   assert.deepEqual(JSON.parse(legacyUpdate.options.body), {
-    title: "Migrated: Cybrense Maintainer Dashboard",
+    title: "Migrated: HawkOps Maintainer Dashboard",
     state: "closed",
     state_reason: "completed",
     labels: ["dependencies"]

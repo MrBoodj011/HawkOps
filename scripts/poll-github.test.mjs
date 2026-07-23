@@ -12,13 +12,13 @@ import {
 
 test("GitHub poller enforces the configured organization allowlist", () => {
   assert.deepEqual(
-    [...normalizeAllowedOrganizations("Cybrense-IT-Services, ViperQB")],
-    ["Cybrense-IT-Services", "ViperQB"]
+    [...normalizeAllowedOrganizations("MrBoodj011, ViperQB")],
+    ["MrBoodj011", "ViperQB"]
   );
   assert.equal(
     assertAllowedOrganization(
       "ViperQB",
-      "Cybrense-IT-Services,ViperQB"
+      "MrBoodj011,ViperQB"
     ),
     "ViperQB"
   );
@@ -26,7 +26,7 @@ test("GitHub poller enforces the configured organization allowlist", () => {
     () =>
       assertAllowedOrganization(
         "Untrusted-Org",
-        "Cybrense-IT-Services,ViperQB"
+        "MrBoodj011,ViperQB"
       ),
     /not present/
   );

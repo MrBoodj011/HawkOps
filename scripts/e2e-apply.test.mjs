@@ -16,12 +16,12 @@ test("E2E creates the exact GitHub-native HawkOps apply comment", () => {
 
 test("E2E dispatches the central GitHub event processor immediately", () => {
   assert.deepEqual(
-    buildPollDispatch("Cybrense-IT-Services/CBS_WorkSpace"),
+    buildPollDispatch("example-org/example-workspace"),
     {
       inputs: {
-        organization: "Cybrense-IT-Services",
+        organization: "example-org",
         mode: "commands",
-        repositories: "Cybrense-IT-Services/CBS_WorkSpace"
+        repositories: "example-org/example-workspace"
       },
       ref: "main"
     }

@@ -17,7 +17,7 @@ async function githubJson(
       headers: {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${token}`,
-        "User-Agent": "cybrense-hawk-impact",
+        "User-Agent": "hawkops-impact",
         "X-GitHub-Api-Version": "2022-11-28"
       }
     }

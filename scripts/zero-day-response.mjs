@@ -22,7 +22,7 @@ const apiVersion = "2022-11-28";
 const botLogin = "hawkops-maintainer[bot]";
 const dashboardTitles = new Set([
   "HawkOps Dependency Dashboard",
-  "Cybrense Maintainer Dashboard"
+  "HawkOps Maintainer Dashboard"
 ]);
 const advisoryIdPattern =
   /^(?:CVE-\d{4}-\d{4,}|GHSA-[A-Za-z0-9-]+|[A-Za-z0-9][A-Za-z0-9._:-]{2,63})$/i;
@@ -306,7 +306,7 @@ class GitHubClient {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${this.token}`,
         "Content-Type": "application/json",
-        "User-Agent": "cybrense-hawk-zero-day",
+        "User-Agent": "hawkops-zero-day",
         "X-GitHub-Api-Version": apiVersion,
         ...options.headers
       },
@@ -532,7 +532,7 @@ export async function fetchOsvAdvisory(
     {
       headers: {
         Accept: "application/json",
-        "User-Agent": "cybrense-hawk-zero-day"
+        "User-Agent": "hawkops-zero-day"
       },
       signal: AbortSignal.timeout(8_000)
     }
@@ -1023,7 +1023,7 @@ async function main() {
   const token = process.env.HAWK_APP_TOKEN || process.env.GITHUB_TOKEN;
   const controlToken = process.env.HAWK_CONTROL_TOKEN || token;
   const organization =
-    process.env.HAWK_ORGANIZATION || "Cybrense-IT-Services";
+    process.env.HAWK_ORGANIZATION || "MrBoodj011";
   const mode = process.env.HAWK_ZERO_DAY_MODE || "dry-run";
   if (!token) {
     throw new Error("HAWK_APP_TOKEN is required.");

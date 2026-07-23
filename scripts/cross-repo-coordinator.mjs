@@ -342,7 +342,7 @@ class GitHubClient {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${this.token}`,
         "Content-Type": "application/json",
-        "User-Agent": "cybrense-hawk-cross-repo",
+        "User-Agent": "hawkops-cross-repo",
         "X-GitHub-Api-Version": apiVersion,
         ...options.headers
       }

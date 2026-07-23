@@ -455,7 +455,7 @@ export function buildDependencyExplanation({
 async function fetchJsonOrNull(
   url,
   fetchImplementation,
-  headers = { Accept: "application/json", "User-Agent": "cybrense-hawk" }
+  headers = { Accept: "application/json", "User-Agent": "hawkops" }
 ) {
   try {
     const response = await fetchImplementation(url, {
@@ -547,7 +547,7 @@ export async function fetchNpmPackageReputation(
             fetchImplementation,
             {
               Accept: "application/vnd.github+json",
-              "User-Agent": "cybrense-hawk"
+              "User-Agent": "hawkops"
             }
           )
         : null,

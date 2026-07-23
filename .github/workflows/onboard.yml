@@ -8,7 +8,7 @@ on:
       organization:
         description: GitHub organization owning the repositories
         required: true
-        default: Cybrense-IT-Services
+        default: MrBoodj011
         type: string
       mode:
         description: Run mode
@@ -31,7 +31,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: hawk-onboarding-${{ inputs.organization || 'Cybrense-IT-Services' }}
+  group: hawk-onboarding-${{ inputs.organization || 'MrBoodj011' }}
   cancel-in-progress: false
 
 jobs:
@@ -50,7 +50,7 @@ jobs:
         with:
           client-id: ${{ vars.HAWK_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
-          owner: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          owner: ${{ inputs.organization || 'MrBoodj011' }}
           permission-contents: write
           permission-metadata: read
           permission-pull-requests: write
@@ -60,7 +60,7 @@ jobs:
         run: node scripts/onboard.mjs
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-          HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          HAWK_ORG: ${{ inputs.organization || 'MrBoodj011' }}
           HAWK_ACTION_REF: ${{ github.sha }}
           RUN_MODE: ${{ github.event_name == 'schedule' && 'apply' || inputs.mode }}
           ONBOARD_REPOSITORIES: ${{ inputs.repositories }}

@@ -46,7 +46,7 @@ jobs:
         with:
           client-id: ${{ vars.HAWK_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
-          owner: Cybrense-IT-Services
+          owner: MrBoodj011
           permission-issues: write
           permission-metadata: read
           permission-pull-requests: write

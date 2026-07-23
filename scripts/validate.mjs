@@ -281,7 +281,7 @@ for (const documentationPath of [
 ]) {
   forbidText(
     documentationPath,
-    "mail.cybrense.com/hawk",
+    ["mail", "cy" + "brense", "com/hawk"].join("."),
     "external HawkOps health and event routes must not be documented"
   );
   forbidText(
@@ -310,10 +310,10 @@ if (process.env.RENOVATE_REPOSITORIES) {
   if (config.autodiscover !== true) {
     failures.push("config.js: organization-wide autodiscovery must be enabled");
   }
-  if (!config.autodiscoverFilter?.includes("Cybrense-IT-Services/*")) {
-    failures.push("config.js: autodiscovery must be limited to Cybrense-IT-Services");
+  if (!config.autodiscoverFilter?.includes("MrBoodj011/*")) {
+    failures.push("config.js: autodiscovery must be limited to MrBoodj011");
   }
-  if (!config.autodiscoverFilter?.includes("!Cybrense-IT-Services/.github")) {
+  if (!config.autodiscoverFilter?.includes("!MrBoodj011/.github")) {
     failures.push("config.js: the organization profile repository must be excluded");
   }
   if (!config.autodiscoverFilter?.includes("!MrBoodj011/HawkOps")) {

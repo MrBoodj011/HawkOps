@@ -23,7 +23,7 @@ const completePermissions = {
 
 test("installation audit accepts the reviewed permission set", () => {
   const result = inspectInstallation({
-    account: { login: "Cybrense-IT-Services" },
+    account: { login: "MrBoodj011" },
     id: 42,
     permissions: completePermissions,
     repository_selection: "all",

@@ -102,7 +102,7 @@ class GitHubClient {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${this.token}`,
         "Content-Type": "application/json",
-        "User-Agent": "cybrense-hawk-post-merge-guardian",
+        "User-Agent": "hawkops-post-merge-guardian",
         "X-GitHub-Api-Version": apiVersion,
         ...options.headers
       }

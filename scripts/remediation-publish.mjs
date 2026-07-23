@@ -14,7 +14,7 @@ async function githubRequest(token, endpoint, options = {}) {
       Accept: "application/vnd.github+json",
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
-      "User-Agent": "cybrense-hawk-remediation-publisher",
+      "User-Agent": "hawkops-remediation-publisher",
       "X-GitHub-Api-Version": apiVersion
     },
     signal: AbortSignal.timeout(10_000)

@@ -14,7 +14,7 @@ on:
       repository_owner:
         description: Target repository owner
         required: false
-        default: Cybrense-IT-Services
+        default: MrBoodj011
         type: string
       pull_number:
         description: Merged dependency pull request number

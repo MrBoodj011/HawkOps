@@ -32,10 +32,10 @@ test("parseCommand accepts only the documented command grammar", () => {
     name: "onboard"
   });
   assert.deepEqual(
-    parseCommand("/hawk apply Cybrense-IT-Services/CBS_WorkSpace"),
+    parseCommand("/hawk apply example-org/example-workspace"),
     {
       name: "apply",
-      repository: "Cybrense-IT-Services/CBS_WorkSpace"
+      repository: "example-org/example-workspace"
     }
   );
   assert.deepEqual(parseCommand("/hawk retry someone/repository"), {
@@ -57,7 +57,7 @@ test("parseCommand accepts only the documented command grammar", () => {
     repository: "someone/repository"
   });
   assert.deepEqual(parseCommand("/hawk health now"), { name: "unknown" });
-  assert.deepEqual(parseCommand("/cybrense health"), { name: "health" });
+  assert.deepEqual(parseCommand("/hawk health"), { name: "health" });
   assert.equal(parseCommand("hello"), null);
 });
 
@@ -155,7 +155,7 @@ test("runChatOps accepts a targeted apply only from the HawkOps App relay", asyn
   const applyEvent = event({
     comment: {
       author_association: "NONE",
-      body: "/hawk apply Cybrense-IT-Services/CBS_WorkSpace",
+      body: "/hawk apply example-org/example-workspace",
       user: { login: "hawkops-maintainer[bot]" }
     }
   });
@@ -168,7 +168,7 @@ test("runChatOps accepts a targeted apply only from the HawkOps App relay", asyn
   });
 
   assert.deepEqual(result, {
-    repository: "Cybrense-IT-Services/CBS_WorkSpace",
+    repository: "example-org/example-workspace",
     status: "apply-dispatched"
   });
   assert.equal(calls.length, 2);
@@ -176,8 +176,8 @@ test("runChatOps accepts a targeted apply only from the HawkOps App relay", asyn
   assert.deepEqual(JSON.parse(calls[0].options.body).inputs, {
     log_level: "info",
     mode: "apply",
-    organization: "Cybrense-IT-Services",
-    repositories: "Cybrense-IT-Services/CBS_WorkSpace"
+    organization: "example-org",
+    repositories: "example-org/example-workspace"
   });
 });
 
@@ -191,7 +191,7 @@ test("runChatOps cancels only active runs matching the target repository", async
           workflow_runs: [
             {
               display_title:
-                "HawkOps - Cybrense-IT-Services - Cybrense-IT-Services/CBS_WorkSpace - apply",
+                "HawkOps - MrBoodj011 - example-org/example-workspace - apply",
               id: 77,
               status: "in_progress"
             },
@@ -215,7 +215,7 @@ test("runChatOps cancels only active runs matching the target repository", async
     event: event({
       comment: {
         author_association: "NONE",
-        body: "/hawk cancel Cybrense-IT-Services/CBS_WorkSpace",
+        body: "/hawk cancel example-org/example-workspace",
         user: { login: "hawkops-maintainer[bot]" }
       }
     }),
@@ -224,7 +224,7 @@ test("runChatOps cancels only active runs matching the target repository", async
 
   assert.deepEqual(result, {
     cancelled: 1,
-    repository: "Cybrense-IT-Services/CBS_WorkSpace",
+    repository: "example-org/example-workspace",
     status: "cancel-completed"
   });
   assert.equal(
@@ -252,7 +252,7 @@ test("runChatOps refuses direct user attempts to relay an apply command", async 
     event: event({
       comment: {
         author_association: "OWNER",
-        body: "/hawk apply Cybrense-IT-Services/CBS_WorkSpace",
+        body: "/hawk apply example-org/example-workspace",
         user: { login: "human-owner" }
       }
     }),
@@ -287,7 +287,7 @@ test("runChatOps dispatches a guarded rollback with repository-scoped inputs", a
     event: event({
       comment: {
         author_association: "NONE",
-        body: "/hawk rollback Cybrense-IT-Services/CBS_Mail#42",
+        body: "/hawk rollback example-org/example-repo#42",
         user: { login: "hawkops-maintainer[bot]" }
       }
     }),
@@ -296,14 +296,14 @@ test("runChatOps dispatches a guarded rollback with repository-scoped inputs", a
 
   assert.deepEqual(result, {
     pullNumber: 42,
-    repository: "Cybrense-IT-Services/CBS_Mail",
+    repository: "example-org/example-repo",
     status: "rollback-dispatched"
   });
   assert.match(calls[0].url, /actions\/workflows\/rollback\.yml\/dispatches$/);
   assert.deepEqual(JSON.parse(calls[0].options.body).inputs, {
     pull_number: "42",
-    repository: "Cybrense-IT-Services/CBS_Mail",
-    repository_name: "CBS_Mail"
+    repository: "example-org/example-repo",
+    repository_name: "example-repo"
   });
 });
 
@@ -327,7 +327,7 @@ test("runChatOps dispatches remediation only through the trusted App relay", asy
     event: event({
       comment: {
         author_association: "NONE",
-        body: "/hawk remediate Cybrense-IT-Services/CBS_Mail#7",
+        body: "/hawk remediate example-org/example-repo#7",
         user: { login: "hawkops-maintainer[bot]" }
       }
     }),
