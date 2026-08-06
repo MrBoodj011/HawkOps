@@ -4,6 +4,14 @@ All notable HawkOps changes are documented here.
 
 ## Unreleased
 
+## [1.11.4](https://github.com/MrBoodj011/HawkOps/compare/v1.11.3...v1.11.4) (2026-08-06)
+
+
+### Bug Fixes
+
+* **ci:** run Scorecard locally for private repositories ([#88](https://github.com/MrBoodj011/HawkOps/issues/88)) ([a59c583](https://github.com/MrBoodj011/HawkOps/commit/a59c5835809d6d6a85671e27e8b2b820544fd902))
+* **ci:** support private repository security evidence ([#86](https://github.com/MrBoodj011/HawkOps/issues/86)) ([b646b92](https://github.com/MrBoodj011/HawkOps/commit/b646b92ba49e99c9df8755f743be9680c9e5e49f))
+
 ## [1.11.3](https://github.com/MrBoodj011/HawkOps/compare/v1.11.2...v1.11.3) (2026-07-20)
 
 ### Branding
