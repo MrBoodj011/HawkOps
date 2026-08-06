@@ -55,7 +55,7 @@ while the HawkOps control repository remains public and independently owned:
 - name: Process trusted HawkOps event
   uses: ./.hawk-action
   with:
-    allowed-organizations: Cybrense-IT-Services
+    allowed-organizations: MrBoodj011
     client-id: ${{ vars.HAWK_CLIENT_ID }}
     maintainer-repository: MrBoodj011/HawkOps
     private-key: ${{ secrets.HAWK_PRIVATE_KEY }}

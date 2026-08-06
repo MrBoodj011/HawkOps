@@ -11,7 +11,7 @@ test("doctor reports missing installation and repository controls", () => {
   const report = buildDoctorReport({
     files: ["package-lock.json"],
     permissions: { contents: "read" },
-    repository: "Cybrense-IT-Services/example",
+    repository: "MrBoodj011/example",
     security: { dependabot: false, secretScanning: false },
     automationActive: true,
     workflows: []

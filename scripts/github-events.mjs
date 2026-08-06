@@ -53,7 +53,7 @@ import { isDependencyPull } from "./pull-operations.mjs";
 import { analyzeLanguageReachability } from "./language-reachability.mjs";
 
 const apiVersion = "2022-11-28";
-const defaultOrganization = "Cybrense-IT-Services";
+const defaultOrganization = "MrBoodj011";
 const defaultMaintainerRepository = "MrBoodj011/HawkOps";
 const contractNamePattern = /^[A-Za-z0-9_.:@/-]{1,214}$/;
 const hawkBotLogin = "hawkops-maintainer[bot]";
@@ -64,8 +64,8 @@ const trustedDashboardProfiles = [
     title: "HawkOps Dependency Dashboard"
   },
   {
-    labels: new Set(["dependencies", "cybrense-maintainer"]),
-    title: "Cybrense Maintainer Dashboard"
+    labels: new Set(["dependencies", "hawkops-maintainer"]),
+    title: "HawkOps Dashboard"
   }
 ];
 const pullRequestActions = new Set([

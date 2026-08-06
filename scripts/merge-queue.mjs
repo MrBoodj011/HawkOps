@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
-const excludedRepositories = new Set([".github", "HawkOps", "cybrense-maintainer"]);
+const excludedRepositories = new Set([".github", "HawkOps", "hawkops-maintainer"]);
 const allowedCheckConclusions = new Set(["neutral", "skipped", "success"]);
 
 function encodeRepository(repository) {
@@ -198,7 +198,7 @@ export async function run({ fetchImplementation = fetch } = {}) {
   if (!token) {
     throw new Error("GITHUB_TOKEN is required.");
   }
-  const organization = process.env.HAWK_ORG || "Cybrense-IT-Services";
+  const organization = process.env.HAWK_ORG || "MrBoodj011";
   const botLogin = process.env.HAWK_BOT_LOGIN || "hawkops-maintainer[bot]";
   const mode = process.env.RUN_MODE === "apply" ? "apply" : "dry-run";
   const requireApproval = process.env.HAWK_MERGE_REQUIRE_APPROVAL !== "false";

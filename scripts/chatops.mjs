@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 const apiVersion = "2022-11-28";
 const allowedAssociations = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 const maintainerRepository = "MrBoodj011/HawkOps";
-const commandPrefixes = new Set(["/hawk", "/cybrense"]);
+const commandPrefixes = new Set(["/hawk"]);
 const hawkBotLogin = "hawkops-maintainer[bot]";
 const relayedCommands = new Set([
   "apply",
@@ -231,7 +231,7 @@ export async function runChatOps({
     await addComment(
       commentClient,
       issueNumber,
-      "This command is restricted to Cybrense organization members and repository collaborators."
+      "This command is restricted to Hawk organization members and repository collaborators."
     );
     return { status: "denied" };
   }
@@ -269,7 +269,7 @@ export async function runChatOps({
 
   if (command.name === "health") {
     await dispatch(dispatchClient, "health.yml", ref, {
-      organization: "Cybrense-IT-Services"
+      organization: "MrBoodj011"
     });
     await addComment(
       commentClient,
@@ -342,7 +342,7 @@ export async function runChatOps({
 
   await dispatch(dispatchClient, "onboard.yml", ref, {
     mode: "dry-run",
-    organization: "Cybrense-IT-Services"
+    organization: "MrBoodj011"
   });
   await addComment(
     commentClient,
@@ -354,9 +354,7 @@ export async function runChatOps({
 
 export async function main() {
   const eventPath = process.env.GITHUB_EVENT_PATH;
-  const appToken =
-    process.env.HAWK_APP_TOKEN ||
-    process.env.CYBRENSE_APP_TOKEN;
+  const appToken = process.env.HAWK_APP_TOKEN;
   const dispatchToken = process.env.GITHUB_TOKEN;
   if (!eventPath || !appToken || !dispatchToken) {
     throw new Error(

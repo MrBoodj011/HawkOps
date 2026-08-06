@@ -332,7 +332,7 @@ Scope it to selected repositories:
 
 ```bash
 RENOVATE_TOKEN=github_token \
-RENOVATE_REPOSITORIES=Cybrense-IT-Services/CBS_Mail \
+RENOVATE_REPOSITORIES=MrBoodj011/CBS_Mail \
 npm run dry-run
 ```
 
@@ -372,9 +372,8 @@ Read [SECURITY.md](SECURITY.md) and the
 
 ## Ownership
 
-HawkOps is created and maintained by
-[MrBoodj011](https://github.com/MrBoodj011), a member of the **CBS Team** at
-[Cybrense IT Services](https://cybrense.com/).
+HawkOps is independently created and maintained by
+[MrBoodj011](https://github.com/MrBoodj011).
 
 The project is licensed under
 [GPL-3.0-or-later](LICENSE). Renovate remains a separate upstream project under

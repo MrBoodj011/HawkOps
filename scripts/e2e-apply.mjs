@@ -153,7 +153,7 @@ export async function main() {
   const issueNumber = Number(process.env.HAWK_E2E_ISSUE || 3);
   const repository =
     process.env.HAWK_E2E_REPOSITORY ||
-    "Cybrense-IT-Services/CBS_WorkSpace";
+    "MrBoodj011/CBS_WorkSpace";
   const deniedRepository = process.env.HAWK_E2E_DENIED_REPOSITORY?.trim();
   const token = process.env.HAWK_APP_TOKEN;
   const workflowToken = process.env.HAWK_WORKFLOW_TOKEN;

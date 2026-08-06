@@ -1,10 +1,10 @@
 import { pathToFileURL } from "node:url";
 
 const API_VERSION = "2022-11-28";
-const DEFAULT_ORGANIZATION = "Cybrense-IT-Services";
+const DEFAULT_ORGANIZATION = "MrBoodj011";
 const HAWK_TITLE = "HawkOps Dependency Dashboard";
-const LEGACY_TITLE = "Cybrense Maintainer Dashboard";
-const EXCLUDED_REPOSITORIES = new Set([".github", "HawkOps", "cybrense-maintainer"]);
+const LEGACY_TITLE = "HawkOps Dashboard";
+const EXCLUDED_REPOSITORIES = new Set([".github", "HawkOps", "hawkops-maintainer"]);
 
 function encodeRepository(fullName) {
   return fullName
@@ -55,8 +55,8 @@ export function mergeCheckedTasks(legacyBody = "", hawkBody = "") {
 
 export function rebrandLegacyBody(body = "") {
   return String(body)
-    .replaceAll("Cybrense Maintainer", "HawkOps")
-    .replaceAll("cybrense-maintainer", "hawkops-maintainer");
+    .replaceAll("HawkOps Maintainer", "HawkOps")
+    .replaceAll("hawkops-maintainer", "hawk");
 }
 
 export function parseTargetRepositories(value = "", organization = DEFAULT_ORGANIZATION) {
@@ -87,7 +87,7 @@ function issueLabelNames(issue) {
 function hawkLabels(issue) {
   return [
     ...new Set([
-      ...issueLabelNames(issue).filter((label) => label !== "cybrense-maintainer"),
+      ...issueLabelNames(issue).filter((label) => label !== "hawkops-maintainer"),
       "dependencies",
       "hawk"
     ])
@@ -96,7 +96,7 @@ function hawkLabels(issue) {
 
 function migratedLegacyLabels(issue) {
   return issueLabelNames(issue).filter(
-    (label) => !["cybrense-maintainer", "hawk"].includes(label)
+    (label) => !["hawkops-maintainer", "hawk"].includes(label)
   );
 }
 

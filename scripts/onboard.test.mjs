@@ -10,8 +10,8 @@ import {
   selectRepositories
 } from "./onboard.mjs";
 
-test("createConfig uses the Cybrense preset for the primary organization", () => {
-  assert.deepEqual(JSON.parse(createConfig("Cybrense-IT-Services")), {
+test("createConfig uses the Hawk preset for the primary organization", () => {
+  assert.deepEqual(JSON.parse(createConfig("MrBoodj011")), {
     $schema: "https://docs.renovatebot.com/renovate-schema.json",
     description: ["Managed by HawkOps dependency automation"],
     extends: ["github>MrBoodj011/HawkOps"]
@@ -117,8 +117,8 @@ test("selectRepositories excludes forks, archives, profile, and bot repositories
       fork: false
     },
     {
-      name: "cybrense-maintainer",
-      full_name: "Example/cybrense-maintainer",
+      name: "hawkops-maintainer",
+      full_name: "Example/hawkops-maintainer",
       owner,
       archived: false,
       fork: false

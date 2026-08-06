@@ -39,7 +39,7 @@ test("config loads all shared files from the mounted Actions source", () => {
       env: {
         ...process.env,
         HAWK_CONFIG_SOURCE: sourceRoot,
-        RENOVATE_REPOSITORIES: "Cybrense-IT-Services/CBS_WorkSpace"
+        RENOVATE_REPOSITORIES: "MrBoodj011/CBS_WorkSpace"
       }
     }
   );
@@ -47,7 +47,7 @@ test("config loads all shared files from the mounted Actions source", () => {
 
   assert.equal(config.autodiscover, false);
   assert.deepEqual(config.repositories, [
-    "Cybrense-IT-Services/CBS_WorkSpace"
+    "MrBoodj011/CBS_WorkSpace"
   ]);
   assert.ok(config.ruleCount > 0);
 });

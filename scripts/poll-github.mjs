@@ -8,7 +8,7 @@ import {
 } from "./github-events.mjs";
 
 const apiVersion = "2022-11-28";
-const defaultOrganization = "Cybrense-IT-Services";
+const defaultOrganization = "MrBoodj011";
 const hawkBotLogin = "hawkops-maintainer[bot]";
 const processedReactions = new Set(["confused", "rocket"]);
 

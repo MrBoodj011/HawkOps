@@ -17,10 +17,10 @@ import {
 const apiVersion = "2022-11-28";
 const dashboardTitles = new Set([
   "HawkOps Dependency Dashboard",
-  "Cybrense Maintainer Dashboard"
+  "HawkOps Dashboard"
 ]);
 const reportTitle = "HawkOps Organization Dependency Health";
-const excludedRepositories = new Set([".github", "HawkOps", "cybrense-maintainer"]);
+const excludedRepositories = new Set([".github", "HawkOps", "hawkops-maintainer"]);
 const defaultStalePullRequestDays = 14;
 const securitySlaHours = {
   critical: 24,
@@ -174,7 +174,7 @@ export function scoreGovernance(governance = {}) {
 export function contentUsesCentralPolicy(value = "") {
   return [
     "github>MrBoodj011/HawkOps",
-    "github>Cybrense-IT-Services/cybrense-maintainer",
+    "github>MrBoodj011/hawkops-maintainer",
     "Managed by HawkOps dependency automation"
   ].some((preset) =>
     String(value).includes(preset)
@@ -1235,7 +1235,7 @@ async function inspectRepository(client, organization, repository, botLogin) {
     );
     const [hawkIssues, legacyIssues, pulls, governance, sbom] = await Promise.all([
       client.paginate(`${base}/issues?state=all&labels=hawk`),
-      client.paginate(`${base}/issues?state=all&labels=cybrense-maintainer`),
+      client.paginate(`${base}/issues?state=all&labels=hawkops-maintainer`),
       client.request(
         `${base}/pulls?state=all&sort=updated&direction=desc&per_page=100`
       ),
@@ -1573,11 +1573,9 @@ async function main() {
 
   const organization =
     process.env.HAWK_ORG ||
-    process.env.CYBRENSE_ORG ||
-    "Cybrense-IT-Services";
+    "MrBoodj011";
   const botLogin =
     process.env.HAWK_BOT_LOGIN ||
-    process.env.CYBRENSE_BOT_LOGIN ||
     "hawkops-maintainer[bot]";
   const reportRepository =
     process.env.GITHUB_REPOSITORY || `${organization}/HawkOps`;

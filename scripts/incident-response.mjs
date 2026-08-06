@@ -99,7 +99,7 @@ export async function executeIncidentResponse({
     }
     const dashboard = issues.find(
       (issue) =>
-        /(?:HawkOps|Cybrense Maintainer) Dependency Dashboard/.test(
+        /(?:HawkOps|HawkOps) Dependency Dashboard/.test(
           issue.title || ""
         ) && !issue.pull_request
     );

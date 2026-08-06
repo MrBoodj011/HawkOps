@@ -30,8 +30,8 @@ function payload(overrides = {}) {
       title: "HawkOps Dependency Dashboard"
     },
     repository: {
-      full_name: "Cybrense-IT-Services/example",
-      owner: { login: "Cybrense-IT-Services" }
+      full_name: "MrBoodj011/example",
+      owner: { login: "MrBoodj011" }
     },
     ...overrides
   };
@@ -78,7 +78,7 @@ test("parseGitHubCommand accepts only exact documented dashboard commands", () =
   });
   assert.equal(parseGitHubCommand("/hawk apply now"), null);
   assert.equal(parseGitHubCommand("/hawk snooze react 365"), null);
-  assert.equal(parseGitHubCommand("/cybrense apply"), null);
+  assert.equal(parseGitHubCommand("/hawk unknown"), null);
   assert.equal(parseGitHubCommand("hello"), null);
 });
 
@@ -105,7 +105,7 @@ test("processGitHubApply explains a package from open dependency pull requests",
     calls.push({ options, url });
     const isTargetToken = url.includes("/app/installations/123/access_tokens");
     const isPermission = url.endsWith(
-      "/repos/Cybrense-IT-Services/example/collaborators/maintainer/permission"
+      "/repos/MrBoodj011/example/collaborators/maintainer/permission"
     );
     const isPulls = url.includes("/pulls?state=open");
     const result = isTargetToken
@@ -116,7 +116,7 @@ test("processGitHubApply explains a package from open dependency pull requests",
           ? [
               {
                 body: "Major update with breaking changes.",
-                html_url: "https://github.com/Cybrense-IT-Services/example/pull/2",
+                html_url: "https://github.com/MrBoodj011/example/pull/2",
                 labels: [{ name: "risk-score:80" }],
                 number: 2,
                 title: "chore(deps): update eslint to v10"
@@ -146,7 +146,7 @@ test("processGitHubApply explains a package from open dependency pull requests",
   assert.deepEqual(result, {
     packageName: "eslint",
     status: "package-explained",
-    targetRepository: "Cybrense-IT-Services/example"
+    targetRepository: "MrBoodj011/example"
   });
   const comment = calls.find((call) =>
     call.url.endsWith("/issues/3/comments")
@@ -180,7 +180,7 @@ test("processGitHubApply runs the read-only repository doctor end to end", async
       result = { permissions: installationPermissions };
     } else if (url.endsWith("/collaborators/maintainer/permission")) {
       result = { permission: "maintain" };
-    } else if (url.endsWith("/repos/Cybrense-IT-Services/example")) {
+    } else if (url.endsWith("/repos/MrBoodj011/example")) {
       result = {
         default_branch: "main",
         security_and_analysis: {
@@ -226,7 +226,7 @@ test("processGitHubApply runs the read-only repository doctor end to end", async
 
   assert.deepEqual(result, {
     status: "repository-inspected",
-    targetRepository: "Cybrense-IT-Services/example"
+    targetRepository: "MrBoodj011/example"
   });
   const comment = calls.find((call) =>
     call.url.endsWith("/issues/3/comments")
@@ -247,7 +247,7 @@ test("processGitHubApply records an auditable package snooze", async () => {
     calls.push({ options, url });
     const isTargetToken = url.includes("/app/installations/123/access_tokens");
     const isPermission = url.endsWith(
-      "/repos/Cybrense-IT-Services/example/collaborators/maintainer/permission"
+      "/repos/MrBoodj011/example/collaborators/maintainer/permission"
     );
     const result = isTargetToken
       ? { token: "target-token" }
@@ -317,11 +317,11 @@ test("isTrustedApplyEvent restricts apply to a trusted HawkOps dashboard", () =>
         issue: {
           labels: [
             { name: "dependencies" },
-            { name: "cybrense-maintainer" }
+            { name: "hawkops-maintainer" }
           ],
           number: 13,
           state: "open",
-          title: "Cybrense Maintainer Dashboard"
+          title: "HawkOps Dashboard"
         }
       })
     ),
@@ -358,7 +358,7 @@ test("isTrustedApplyEvent restricts apply to a trusted HawkOps dashboard", () =>
         issue: {
           labels: [
             { name: "dependencies" },
-            { name: "cybrense-maintainer" }
+            { name: "hawkops-maintainer" }
           ],
           number: 13,
           state: "open",
@@ -443,7 +443,7 @@ test("resolveInstallationId obtains the repository installation without trusting
   assert.equal(installationId, 987);
   assert.match(
     calls[0],
-    /repos\/Cybrense-IT-Services\/example\/installation$/
+    /repos\/MrBoodj011\/example\/installation$/
   );
 });
 
@@ -462,7 +462,7 @@ test("processGitHubApply dispatches one targeted apply and confirms it", async (
       "/app/installations/456/access_tokens"
     );
     const isPermission = url.endsWith(
-      "/repos/Cybrense-IT-Services/example/collaborators/maintainer/permission"
+      "/repos/MrBoodj011/example/collaborators/maintainer/permission"
     );
     return {
       json: async () =>
@@ -491,7 +491,7 @@ test("processGitHubApply dispatches one targeted apply and confirms it", async (
 
   assert.deepEqual(result, {
     status: "apply-dispatched",
-    targetRepository: "Cybrense-IT-Services/example"
+    targetRepository: "MrBoodj011/example"
   });
   assert.equal(calls.length, 6);
   assert.match(calls[0].url, /app\/installations\/123\/access_tokens$/);
@@ -509,9 +509,9 @@ test("processGitHubApply dispatches one targeted apply and confirms it", async (
   assert.match(calls[4].url, /repos\/MrBoodj011\/HawkOps\/issues\/1\/comments$/);
   assert.match(
     JSON.parse(calls[4].options.body).body,
-    /^\/hawk apply Cybrense-IT-Services\/example/
+    /^\/hawk apply MrBoodj011\/example/
   );
-  assert.match(calls[5].url, /repos\/Cybrense-IT-Services\/example\/issues\/3\/comments$/);
+  assert.match(calls[5].url, /repos\/MrBoodj011\/example\/issues\/3\/comments$/);
   assert.match(JSON.parse(calls[5].options.body).body, /HawkOps apply requested/);
 });
 
@@ -526,15 +526,15 @@ test("pull request events create separate dependency and reviewer checks", async
     pull_request: {
       body: "Patch update",
       head: { sha: "abc123" },
-      html_url: "https://github.com/Cybrense-IT-Services/example/pull/4",
+      html_url: "https://github.com/MrBoodj011/example/pull/4",
       labels: [{ name: "risk-score:20" }],
       number: 4,
       title: "chore(deps): update dependency react to v19.1.1"
     },
     repository: {
       default_branch: "main",
-      full_name: "Cybrense-IT-Services/example",
-      owner: { login: "Cybrense-IT-Services" }
+      full_name: "MrBoodj011/example",
+      owner: { login: "MrBoodj011" }
     }
   };
   const fetchImplementation = async (url, options = {}) => {
@@ -645,8 +645,8 @@ test("pull request events defer draft reviews until ready_for_review", () => {
         number: 6
       },
       repository: {
-        full_name: "Cybrense-IT-Services/example",
-        owner: { login: "Cybrense-IT-Services" }
+        full_name: "MrBoodj011/example",
+        owner: { login: "MrBoodj011" }
       }
     }),
     false
@@ -663,15 +663,15 @@ test("pull request checks survive a temporarily unavailable PR comment API", asy
     pull_request: {
       body: "Patch update",
       head: { sha: "def456" },
-      html_url: "https://github.com/Cybrense-IT-Services/example/pull/5",
+      html_url: "https://github.com/MrBoodj011/example/pull/5",
       labels: [],
       number: 5,
       title: "chore(deps): update dependency react to v19.1.2"
     },
     repository: {
       default_branch: "main",
-      full_name: "Cybrense-IT-Services/example",
-      owner: { login: "Cybrense-IT-Services" }
+      full_name: "MrBoodj011/example",
+      owner: { login: "MrBoodj011" }
     }
   };
   const fetchImplementation = async (url, options = {}) => {
@@ -944,7 +944,7 @@ test("processGitHubApply refuses users without repository write access", async (
 
   assert.deepEqual(result, {
     status: "permission-denied",
-    targetRepository: "Cybrense-IT-Services/example"
+    targetRepository: "MrBoodj011/example"
   });
   assert.equal(calls.length, 3);
   assert.equal(
