@@ -58,7 +58,7 @@ short lived and repository scoped.
 
 For another organization, an owner installs the same App and adds the
 organization to `HAWK_ALLOWED_ORGANIZATIONS`. Repository onboarding creates a
-self-contained recommended configuration when the shared Cybrense preset is
+self-contained recommended configuration when the shared Hawk preset is
 not available.
 
 ## 3. Configure the HawkOps repository

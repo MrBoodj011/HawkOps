@@ -12,7 +12,7 @@ on:
       organization:
         description: GitHub organization owning the HawkOps installation
         required: true
-        default: Cybrense-IT-Services
+        default: MrBoodj011
         type: string
       mode:
         description: Analyze only or contain confirmed critical exposure
@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: hawk-zero-day-${{ inputs.organization || 'Cybrense-IT-Services' }}
+  group: hawk-zero-day-${{ inputs.organization || 'MrBoodj011' }}
   cancel-in-progress: false
 
 jobs:
@@ -53,7 +53,7 @@ jobs:
         with:
           client-id: ${{ vars.HAWK_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
-          owner: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          owner: ${{ inputs.organization || 'MrBoodj011' }}
           permission-actions: write
           permission-contents: read
           permission-issues: write
@@ -77,7 +77,7 @@ jobs:
           HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
           HAWK_CONTROL_REPOSITORY: MrBoodj011/HawkOps
           HAWK_CONTROL_TOKEN: ${{ steps.control-token.outputs.token }}
-          HAWK_ORGANIZATION: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          HAWK_ORGANIZATION: ${{ inputs.organization || 'MrBoodj011' }}
           HAWK_PRIVATE_KEY: ${{ secrets.HAWK_PRIVATE_KEY }}
           HAWK_ZERO_DAY_ADVISORY: ${{ inputs.advisory || '' }}
           HAWK_ZERO_DAY_MODE: ${{ github.event_name == 'schedule' && (vars.HAWK_ZERO_DAY_AUTO_CONTAIN == 'false' && 'dry-run' || 'contain') || inputs.mode || 'dry-run' }}

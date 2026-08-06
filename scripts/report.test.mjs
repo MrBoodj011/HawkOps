@@ -23,7 +23,7 @@ import {
 const repositories = [
   {
     dashboardState: "open",
-    dashboardUrl: "https://github.com/Cybrense-IT-Services/alpha/issues/1",
+    dashboardUrl: "https://github.com/MrBoodj011/alpha/issues/1",
     dashboardRequired: true,
     failedUpdatePulls: 1,
     governance: {
@@ -62,11 +62,11 @@ const repositories = [
       unknownLicenses: 2
     },
     staleUpdatePulls: 1,
-    url: "https://github.com/Cybrense-IT-Services/alpha"
+    url: "https://github.com/MrBoodj011/alpha"
   },
   {
     dashboardState: "closed",
-    dashboardUrl: "https://github.com/Cybrense-IT-Services/beta/issues/1",
+    dashboardUrl: "https://github.com/MrBoodj011/beta/issues/1",
     dashboardRequired: true,
     inspectionError: null,
     governance: {
@@ -105,7 +105,7 @@ const repositories = [
       unknownLicenses: 0
     },
     staleUpdatePulls: 0,
-    url: "https://github.com/Cybrense-IT-Services/beta"
+    url: "https://github.com/MrBoodj011/beta"
   }
 ];
 
@@ -198,7 +198,7 @@ test("buildMarkdown creates the central GitHub health report", () => {
   const markdown = buildMarkdown({
     generatedAt: "2026-07-17T12:00:00.000Z",
     mode: "apply",
-    organization: "Cybrense-IT-Services",
+    organization: "MrBoodj011",
     outcome: "success",
     repositories,
     runUrl: "https://github.com/example/run"
@@ -301,7 +301,7 @@ test("contentUsesCentralPolicy detects policy drift", () => {
   );
   assert.equal(
     contentUsesCentralPolicy(
-      '{"extends":["github>Cybrense-IT-Services/cybrense-maintainer"]}'
+      '{"extends":["github>MrBoodj011/hawkops-maintainer"]}'
     ),
     true
   );
@@ -348,7 +348,7 @@ test("HTML and CSV reports include portable repository health data", () => {
   const input = {
     generatedAt: "2026-07-17T12:00:00.000Z",
     mode: "health-check",
-    organization: "Cybrense-IT-Services",
+    organization: "MrBoodj011",
     outcome: "success",
     repositories,
     runUrl: "https://github.com/example/run"

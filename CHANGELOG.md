@@ -205,7 +205,7 @@ All notable HawkOps changes are documented here.
 ### Migration notes
 
 - Workflows now require canonical `HAWK_*` Actions variables and secrets.
-  Legacy `CYBRENSE_MAINTAINER_*` credential aliases are retired.
+  Deprecated credential aliases are retired.
 - HawkOps now operates entirely inside GitHub and requires no external runtime.
 - HawkOps never merges dependency updates unless the configured reviews and
   required checks are green.
@@ -223,8 +223,8 @@ All notable HawkOps changes are documented here.
 
 ### Fixed
 
-- Accept `/hawk apply` on exact legacy `Cybrense Maintainer Dashboard` issues
-  carrying the legacy `cybrense-maintainer` and `dependencies` labels.
+- Accept `/hawk apply` on exact legacy `HawkOps Dashboard` issues
+  carrying the legacy `hawkops-maintainer` and `dependencies` labels.
 - Keep dashboard validation strict by rejecting mixed legacy/HawkOps title and
   label combinations.
 - Let the targeted apply run migrate a trusted legacy dashboard to HawkOps before
@@ -257,7 +257,7 @@ All notable HawkOps changes are documented here.
 
 ### Fixed
 
-- Preserve checked dependency approvals when a legacy Cybrense Maintainer
+- Preserve checked dependency approvals when a legacy HawkOps
   dashboard is migrated to HawkOps.
 - Reuse or merge legacy dashboards before Renovate runs so a repository never
   keeps two active dependency dashboards after the product rename.
@@ -266,11 +266,11 @@ All notable HawkOps changes are documented here.
 
 ### Changed
 
-- Renamed Cybrense Maintainer to HawkOps across the product, workflows, reports,
-  ChatOps, documentation, and GitHub identity.
+- Unified early internal builds under the HawkOps product identity across the
+  product, workflows, reports, ChatOps, documentation, and GitHub metadata.
 - Added a dedicated HawkOps application icon and updated README artwork.
-- Added compatibility fallbacks for legacy Cybrense Maintainer Actions
-  variables, secrets, labels, dashboard titles, and `/cybrense` commands.
+- Added compatibility fallbacks for previous configuration formats, labels,
+  dashboard titles, and ChatOps commands.
 
 ### Documentation
 

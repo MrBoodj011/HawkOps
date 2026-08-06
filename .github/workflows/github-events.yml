@@ -8,7 +8,7 @@ on:
       organization:
         description: Organization where the App installation is active
         required: true
-        default: Cybrense-IT-Services
+        default: MrBoodj011
         type: string
       mode:
         description: Events to process
@@ -28,7 +28,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: hawk-github-events-${{ inputs.organization || 'Cybrense-IT-Services' }}
+  group: hawk-github-events-${{ inputs.organization || 'MrBoodj011' }}
   cancel-in-progress: false
 
 jobs:
@@ -49,7 +49,7 @@ jobs:
         with:
           client-id: ${{ vars.HAWK_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
-          owner: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          owner: ${{ inputs.organization || 'MrBoodj011' }}
           permission-administration: read
           permission-actions: write
           permission-checks: write
@@ -63,11 +63,11 @@ jobs:
       - name: Process commands and dependency pull requests
         run: node scripts/poll-github.mjs
         env:
-          HAWK_ALLOWED_ORGANIZATIONS: ${{ vars.HAWK_ALLOWED_ORGANIZATIONS || 'Cybrense-IT-Services' }}
+          HAWK_ALLOWED_ORGANIZATIONS: ${{ vars.HAWK_ALLOWED_ORGANIZATIONS || 'MrBoodj011' }}
           HAWK_APP_ID: ${{ vars.HAWK_APP_ID }}
           HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
           HAWK_INSTALLATION_ID: ${{ steps.app-token.outputs.installation-id }}
-          HAWK_ORGANIZATION: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          HAWK_ORGANIZATION: ${{ inputs.organization || 'MrBoodj011' }}
           HAWK_POLL_MODE: ${{ inputs.mode || 'all' }}
           HAWK_PRIVATE_KEY: ${{ secrets.HAWK_PRIVATE_KEY }}
           HAWK_REPOSITORIES: ${{ inputs.repositories || '' }}

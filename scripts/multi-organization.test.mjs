@@ -28,7 +28,7 @@ function commandPayload(owner = "External-Organization") {
 test("an explicitly allowed external organization can submit a trusted command", () => {
   assert.equal(
     isTrustedCommandEvent(commandPayload(), [
-      "Cybrense-IT-Services",
+      "MrBoodj011",
       "External-Organization"
     ]),
     true
@@ -38,7 +38,7 @@ test("an explicitly allowed external organization can submit a trusted command",
 test("an organization outside the allowlist is rejected", () => {
   assert.equal(
     isTrustedCommandEvent(commandPayload("Untrusted-Organization"), [
-      "Cybrense-IT-Services",
+      "MrBoodj011",
       "External-Organization"
     ]),
     false
@@ -47,7 +47,7 @@ test("an organization outside the allowlist is rejected", () => {
 
 test("a repository cannot cross an organization boundary through its full name", () => {
   const payload = commandPayload();
-  payload.repository.full_name = "Cybrense-IT-Services/hawk-e2e";
+  payload.repository.full_name = "MrBoodj011/hawk-e2e";
   assert.equal(
     isTrustedCommandEvent(payload, ["External-Organization"]),
     false
@@ -63,7 +63,7 @@ test("tenant envelopes remain isolated across organizations", () => {
     installationId: 9876
   });
   assert.throws(
-    () => vault.decrypt("Cybrense-IT-Services", encrypted),
+    () => vault.decrypt("MrBoodj011", encrypted),
     /Cross-tenant decryption is forbidden/
   );
 });

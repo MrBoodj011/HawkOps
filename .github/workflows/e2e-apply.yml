@@ -6,12 +6,12 @@ on:
       organization:
         description: Organization where the App installation is active
         required: true
-        default: Cybrense-IT-Services
+        default: MrBoodj011
         type: string
       repository:
         description: Repository containing a HawkOps Dependency Dashboard
         required: true
-        default: Cybrense-IT-Services/CBS_WorkSpace
+        default: MrBoodj011/HawkOps
         type: string
       denied_repository:
         description: Optional repository that must not be selected in the App installation

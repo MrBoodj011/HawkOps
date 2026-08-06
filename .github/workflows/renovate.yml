@@ -1,6 +1,6 @@
 name: HawkOps
 run-name: >-
-  HawkOps - ${{ inputs.organization || 'Cybrense-IT-Services' }} -
+  HawkOps - ${{ inputs.organization || 'MrBoodj011' }} -
   ${{ inputs.repositories || 'all repositories' }} -
   ${{ inputs.mode || 'apply' }}
 
@@ -12,7 +12,7 @@ on:
       organization:
         description: GitHub organization owning the repositories
         required: true
-        default: Cybrense-IT-Services
+        default: MrBoodj011
         type: string
       mode:
         description: Run mode
@@ -55,7 +55,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: hawk-${{ inputs.organization || 'Cybrense-IT-Services' }}
+  group: hawk-${{ inputs.organization || 'MrBoodj011' }}
   cancel-in-progress: false
 
 jobs:
@@ -74,7 +74,7 @@ jobs:
         with:
           client-id: ${{ vars.HAWK_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
-          owner: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          owner: ${{ inputs.organization || 'MrBoodj011' }}
           permission-administration: read
           permission-checks: write
           permission-contents: write
@@ -102,7 +102,7 @@ jobs:
         run: node scripts/migrate-dashboards.mjs
         env:
           HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
-          HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          HAWK_ORG: ${{ inputs.organization || 'MrBoodj011' }}
           HAWK_REPOSITORIES: ${{ inputs.repositories || '' }}
 
       - name: Build auditable runtime policy
@@ -110,7 +110,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           HAWK_BOT_LOGIN: hawkops-maintainer[bot]
-          HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          HAWK_ORG: ${{ inputs.organization || 'MrBoodj011' }}
           HAWK_REPOSITORIES: ${{ inputs.repositories || '' }}
           HAWK_REMEDIATION_DATASOURCE: ${{ inputs.remediation_datasource || '' }}
           HAWK_REMEDIATION_PACKAGE: ${{ inputs.remediation_package || '' }}
@@ -130,7 +130,7 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
         env:
           LOG_LEVEL: ${{ inputs.log_level || 'info' }}
-          HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          HAWK_ORG: ${{ inputs.organization || 'MrBoodj011' }}
           RENOVATE_GIT_AUTHOR: HawkOps <${{ vars.HAWK_BOT_USER_ID }}+hawkops-maintainer[bot]@users.noreply.github.com>
           RENOVATE_DRY_RUN: ${{ inputs.mode == 'dry-run' && 'full' || '' }}
           RENOVATE_REPOSITORIES: ${{ inputs.repositories || '' }}
@@ -141,7 +141,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           REPORT_GITHUB_TOKEN: ${{ steps.report-token.outputs.token }}
-          HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          HAWK_ORG: ${{ inputs.organization || 'MrBoodj011' }}
           HAWK_BOT_LOGIN: hawkops-maintainer[bot]
           RUN_MODE: ${{ github.event_name == 'schedule' && 'apply' || inputs.mode || 'apply' }}
           RUN_OUTCOME: ${{ steps.renovate.outcome }}

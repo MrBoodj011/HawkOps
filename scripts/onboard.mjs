@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
-const DEFAULT_ORGANIZATION = "Cybrense-IT-Services";
+const DEFAULT_ORGANIZATION = "MrBoodj011";
 const DEFAULT_BRANCH = "hawk/onboarding-v2";
 const DEFAULT_ACTION_REPOSITORY = "MrBoodj011/HawkOps";
 const DEFAULT_ACTION_REF = "3ee473f6f396cdd651868f9523a377904167a182";
@@ -376,7 +376,7 @@ export function selectRepositories(repositories, organization) {
       !repository.archived &&
       !repository.fork &&
       repository.name !== ".github" &&
-      !["HawkOps", "cybrense-maintainer"].includes(repository.name) &&
+      !["HawkOps", "hawkops-maintainer"].includes(repository.name) &&
       repository.owner.login === organization
   );
 }
@@ -786,7 +786,6 @@ export async function run() {
 
   const organization =
     process.env.HAWK_ORG ||
-    process.env.CYBRENSE_ORG ||
     DEFAULT_ORGANIZATION;
   const branch = process.env.ONBOARD_BRANCH || DEFAULT_BRANCH;
   const presetRepository = (process.env.HAWK_PRESET_REPOSITORY || "").trim();

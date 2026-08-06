@@ -14,7 +14,7 @@ governance registry.
 Resolve and validate a policy locally:
 
 ```bash
-HAWK_ORG=Cybrense-IT-Services npm run governance
+HAWK_ORG=MrBoodj011 npm run governance
 ```
 
 The weekly workflow resolves the selected organization's retention before it

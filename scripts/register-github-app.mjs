@@ -3,7 +3,7 @@ import http from "node:http";
 import { spawnSync } from "node:child_process";
 
 const host = "127.0.0.1";
-const port = Number(process.env.CYBRENSE_APP_SETUP_PORT || 8765);
+const port = Number(process.env.HAWK_APP_SETUP_PORT || 8765);
 const repository = "MrBoodj011/HawkOps";
 const state = crypto.randomBytes(32).toString("hex");
 const baseUrl = `http://${host}:${port}`;
@@ -93,7 +93,7 @@ async function convertManifest(code) {
       method: "POST",
       headers: {
         Accept: "application/vnd.github+json",
-        "User-Agent": "cybrense-hawk-setup",
+        "User-Agent": "mrboodj-hawk-setup",
         "X-GitHub-Api-Version": "2022-11-28"
       }
     }
@@ -115,7 +115,7 @@ async function getBotUserId(slug) {
       {
         headers: {
           Accept: "application/vnd.github+json",
-          "User-Agent": "cybrense-hawk-setup",
+          "User-Agent": "mrboodj-hawk-setup",
           "X-GitHub-Api-Version": "2022-11-28"
         }
       }
@@ -141,7 +141,7 @@ const server = http.createServer(async (request, response) => {
 
   if (request.method === "GET" && url.pathname === "/") {
     const action =
-      `https://github.com/organizations/Cybrense-IT-Services/settings/apps/new` +
+      `https://github.com/organizations/MrBoodj011/settings/apps/new` +
       `?state=${encodeURIComponent(state)}`;
 
     sendHtml(
@@ -224,7 +224,7 @@ const server = http.createServer(async (request, response) => {
         200,
         "HawkOps created",
         `<h1>App created securely</h1>
-         <p>The App ID and private key are now configured in the private bot repository. Install the app on <strong>Cybrense-IT-Services</strong> and choose <strong>All repositories</strong>.</p>
+         <p>The App ID and private key are now configured in the private bot repository. Install the app on <strong>MrBoodj011</strong> and choose <strong>All repositories</strong>.</p>
          <a class="button" href="${escapeHtml(installUrl)}">Install GitHub App</a>
          <small>The private key was sent directly to GitHub Actions Secrets and was not written to disk.</small>`
       );

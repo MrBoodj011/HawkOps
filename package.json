@@ -1,7 +1,8 @@
 {
-  "name": "cybrense-hawk",
+  "name": "@mrboodj/hawk",
   "version": "1.11.3",
   "description": "GitHub-native dependency intelligence, pull-request review, autonomous remediation, and zero-day response.",
+  "author": "Reda ADJAR (MrBoodj011)",
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/MrBoodj011/HawkOps#readme",
   "repository": {

@@ -14,9 +14,9 @@ import {
 
 const dashboardTitles = new Set([
   "HawkOps Dependency Dashboard",
-  "Cybrense Maintainer Dashboard"
+  "HawkOps Dashboard"
 ]);
-const excludedRepositories = new Set([".github", "HawkOps", "cybrense-maintainer"]);
+const excludedRepositories = new Set([".github", "HawkOps", "hawkops-maintainer"]);
 const remediationValuePattern = /^[A-Za-z0-9@._:+\/-]+$/;
 const managedLabels = [
   ["hawk", "0877ff", "Managed by HawkOps"],
@@ -214,7 +214,7 @@ export class GitHubClient {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${this.token}`,
         "Content-Type": "application/json",
-        "User-Agent": "cybrense-hawk-runtime-policy",
+        "User-Agent": "mrboodj-hawk-runtime-policy",
         "X-GitHub-Api-Version": "2022-11-28",
         ...options.headers
       }
@@ -312,7 +312,7 @@ export async function run({
   outputPath = path.resolve(".reports", "runtime-policy.json")
 } = {}) {
   const token = process.env.GITHUB_TOKEN;
-  const organization = process.env.HAWK_ORG || "Cybrense-IT-Services";
+  const organization = process.env.HAWK_ORG || "MrBoodj011";
   const botLogin = process.env.HAWK_BOT_LOGIN || "hawkops-maintainer[bot]";
   if (!token) {
     throw new Error("GITHUB_TOKEN is required.");

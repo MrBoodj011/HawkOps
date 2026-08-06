@@ -144,7 +144,7 @@ export async function loadOrganizationGovernance(filePath) {
 
 async function main() {
   const organization =
-    process.env.HAWK_ORG || process.env.CYBRENSE_ORG || "Cybrense-IT-Services";
+    process.env.HAWK_ORG || process.env.HAWK_ORG || "MrBoodj011";
   const repository = process.env.HAWK_REPOSITORY_NAME || "*";
   const registry = await loadOrganizationGovernance(
     process.env.HAWK_GOVERNANCE_PATH || "governance/organizations.json"

@@ -69,7 +69,7 @@ async function githubJson(token, endpoint, options = {}) {
     headers: {
       Accept: "application/vnd.github+json",
       Authorization: `Bearer ${token}`,
-      "User-Agent": "cybrense-hawk-remediation",
+      "User-Agent": "mrboodj-hawk-remediation",
       "X-GitHub-Api-Version": "2022-11-28",
       ...options.headers
     },
@@ -321,7 +321,7 @@ export function parseRemediationRequest(pull = {}, changedFiles = []) {
 
 async function registryJson(url, fetchImplementation) {
   const response = await fetchImplementation(url, {
-    headers: { Accept: "application/json", "User-Agent": "cybrense-hawk" },
+    headers: { Accept: "application/json", "User-Agent": "mrboodj-hawk" },
     signal: AbortSignal.timeout(6_000)
   });
   if (!response.ok) {
@@ -692,7 +692,7 @@ async function main() {
       headers: {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${token}`,
-        "User-Agent": "cybrense-hawk-remediation",
+        "User-Agent": "mrboodj-hawk-remediation",
         "X-GitHub-Api-Version": "2022-11-28"
       }
     }

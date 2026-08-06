@@ -60,7 +60,7 @@ class GitHubClient {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${this.token}`,
         "Content-Type": "application/json",
-        "User-Agent": "cybrense-hawk-pull-operations",
+        "User-Agent": "mrboodj-hawk-pull-operations",
         "X-GitHub-Api-Version": apiVersion,
         ...options.headers
       }
