@@ -1,158 +1,78 @@
-# Zero-cost private CI
+# CI runner modes
 
-HawkOps can keep its source repository private while avoiding GitHub Actions
-overage charges. The design uses isolated, one-job self-hosted Linux runners for
-regular automation and reserves a standard GitHub-hosted runner for the small
-npm trusted-publishing job.
+HawkOps supports two runner models. The public repository defaults to standard
+GitHub-hosted Ubuntu runners. A private fork can instead adopt the optional
+repository-scoped, one-job self-hosted design.
 
-This is a **zero GitHub Actions spend** architecture when the Actions budget is
-set to zero and the release job remains inside the account's included minutes.
-A self-hosted machine still has its normal hardware, electricity, network, or
-hosting cost. Reusing an already available machine avoids a new subscription.
+## Public repository default
 
-## Architecture
+Every automated job runs on `ubuntu-24.04` and receives a fresh environment.
+This keeps the project usable without an always-online personal machine and
+prevents jobs from accumulating in the queue while an offline runner is
+expected.
 
 ```mermaid
 flowchart LR
-    G["Private GitHub repository"] --> Q["GitHub Actions queue"]
-    Q --> S["Ephemeral JIT Linux runner"]
-    S --> V["Validation and tests"]
-    S --> O["Semgrep, OSV, Trivy and secret scans"]
-    S --> H["HawkOps ChatOps and remediation"]
-    G --> R["Published GitHub release"]
-    R --> N["Standard GitHub-hosted release runner"]
-    N --> P["Public npm package"]
+    G["Public GitHub repository"] --> Q["GitHub Actions queue"]
+    Q --> U["Fresh ubuntu-24.04 runner"]
+    U --> V["Validation and tests"]
+    U --> S["Security and supply-chain gates"]
+    U --> O["Authorized HawkOps automation"]
+    G --> R["GitHub release"]
+    R --> N["OIDC npm publication"]
 ```
 
-| Workload | Runner | GitHub Actions charge |
-| --- | --- | --- |
-| Validation, tests, HawkOps automation, remediation, reports | `self-hosted, linux, x64, hawkops` | No GitHub-hosted minutes |
-| Semgrep, OSV, Trivy, Gitleaks and TruffleHog | `self-hosted, linux, x64, hawkops` | No GitHub-hosted minutes |
-| npm trusted publishing | `ubuntu-latest` | Uses the account's included minutes |
-| Private-repository CodeQL | Disabled | Not used because GitHub Code Security is a paid private-repository feature |
+Secrets are available only to the workflows and events allowed by GitHub.
+Pull-request jobs must never receive production credentials. Mutating workflows
+continue to use short-lived GitHub App tokens with explicit permissions.
 
-The npm job intentionally remains GitHub-hosted because npm trusted publishing
-does not currently accept GitHub self-hosted runners. Set the GitHub Actions
-budget to **USD 0** so exhaustion stops the job instead of creating a charge.
+## Optional private-fork mode
 
-## Runner requirements
+Organizations that require their own runner boundary can replace
+`ubuntu-24.04` with `[self-hosted, linux, x64, hawkops]` after deploying the
+[ephemeral runner](EPHEMERAL_RUNNER.md). Use a dedicated Linux host, one job per
+registration, a separate unprivileged account, and a clean workspace for every
+run. Never place the runner on a production server or a workstation holding
+personal credentials.
 
-Use a dedicated Ubuntu or Debian x64 machine with:
+The manual **Self-hosted runner doctor** workflow remains available to verify
+that optional deployment. It checks Linux, x64, Node.js, npm, Git, disk space,
+Docker, and a digest-pinned container.
 
-- Linux x64;
-- Git 2.39 or newer;
-- Node.js 20 or newer installed system-wide;
-- npm;
-- Docker Engine with BuildKit;
-- at least 2 CPU cores, 8 GB RAM, and 20 GB free storage;
-- outbound HTTPS access to GitHub, npm, OSV, container registries, and Semgrep
-  rules.
-
-Do not use the production mail server, a workstation containing personal
-credentials, or a host that shares production secrets.
-
-## Register the runner
-
-Use the [ephemeral runner runbook](EPHEMERAL_RUNNER.md). Its controller calls
-GitHub's JIT runner endpoint, creates a fresh runner copy for one job, starts it
-with `--jitconfig`, and deletes its workspace after exit. Persistent runner
-services are not the production default because a compromised job can leave
-state for the next job.
-
-Repositories onboarded by HawkOps receive workflows with the same runner
-labels. Give each trusted organization a dedicated organization-level runner
-with the `hawkops` label, or register a repository-scoped runner in every
-onboarded repository. Do not share one runner across unrelated or untrusted
-organizations.
-
-## Verify the runner
-
-Run **Actions > Self-hosted runner doctor > Run workflow**. It checks:
-
-- the expected Linux and x64 environment;
-- Node.js and npm versions;
-- Git and disk availability;
-- Docker daemon access;
-- execution of a digest-pinned container.
-
-After the doctor is green, rerun `Validate`, `HawkOps security audit`,
-`Open-source security`, and `Secret scanning`.
-
-## Open-source security gate
-
-HawkOps replaces private-repository CodeQL with tools that can run without a
-GitHub Code Security licence:
+## Open-source security gates
 
 | Tool | Gate |
 | --- | --- |
-| Semgrep | JavaScript static analysis using the default security rules |
-| OSV-Scanner | Lockfile and dependency vulnerability analysis |
-| Trivy | High and critical vulnerabilities, misconfiguration, and secrets |
+| Semgrep | JavaScript static analysis |
+| OSV-Scanner | Lockfile and dependency analysis |
+| Trivy | Vulnerabilities, misconfiguration, and secrets |
 | Gitleaks | Current-tree secret detection |
-| TruffleHog | Verified secret detection across relevant Git history |
-| npm audit | High and critical runtime dependency advisories |
-| HawkOps security audit | App permissions, workflow trust, parsers, and deterministic fuzzing |
+| TruffleHog | Verified-secret detection in relevant Git history |
+| npm audit | High and critical runtime advisories |
+| HawkOps audit | App permissions, workflow trust, parsers, and fuzzing |
 
-Container images are pinned by immutable digest. Renovate can propose digest
-updates, which remain review-gated like source changes.
+Container images and third-party Actions are pinned to immutable digests.
+Dependency updates remain review-gated.
 
-## Budget guardrail
+## npm trusted publishing
 
-In the personal GitHub account:
+Publication is disabled safely until the repository variable
+`HAWK_NPM_PUBLISH_ENABLED` is set to `true` and the npm package has a trusted
+publisher for `.github/workflows/npm-publish.yml`. The workflow uses GitHub OIDC
+and does not require a long-lived npm token.
 
-1. Open **Settings > Billing and licensing > Budgets and alerts**.
-2. Create or edit the GitHub Actions budget.
-3. Set the monthly budget to **USD 0** and enable alerts.
-4. Do not enable paid larger runners.
+Before enabling publication:
 
-If GitHub reports a failed historical payment, that account state must first be
-resolved. A zero budget prevents future overage; it does not clear an existing
-billing hold.
-
-## Security hardening
-
-- Keep every JIT runner scoped to the HawkOps repository.
-- Accept pull requests only from trusted collaborators while this runner is
-  enabled.
-- Never expose production credentials to `pull_request` jobs.
-- Use a dedicated operating-system account.
-- Treat membership in the Docker group as root-equivalent access.
-- Patch the runner OS, Docker, Node.js, and the GitHub runner regularly.
-- Replace the immutable runner template whenever GitHub publishes a reviewed
-  runner update.
-- Do not mount production directories into scan containers.
-- Review controller logs and investigate stale offline runners.
-- Rebuild the runner after a suspected compromise.
-
-## npm publishing
-
-`npm-publish.yml` is the only workflow that uses `ubuntu-latest`. It runs only
-for a published GitHub release or an explicit manual dispatch, uses short-lived
-OIDC authentication, and does not store an npm write token.
-
-If the included GitHub-hosted minutes are exhausted, publishing stops without a
-charge because the budget is zero. An owner can then wait for the allowance to
-reset or publish interactively from a trusted workstation after running:
-
-```bash
-npm ci
-npm run check
-npm pack --dry-run
-npm publish --access public
-```
-
-Never add an npm automation token to the repository merely to bypass a stopped
-release.
+1. Confirm `npm run check` and `npm pack --dry-run` pass.
+2. Configure the package's trusted publisher on npm.
+3. Set `HAWK_NPM_PUBLISH_ENABLED=true` in GitHub Actions variables.
+4. Dispatch the workflow with an existing release tag.
 
 ## Operational checklist
 
-- [ ] Dedicated Linux x64 machine is available.
-- [ ] Runner carries the `hawkops` label.
-- [ ] Runner doctor is green.
-- [ ] Required checks are `validate`, `Analyze JavaScript`, and
-      `security-audit`.
-- [ ] GitHub Actions budget is USD 0.
-- [ ] Paid larger runners are disabled.
-- [ ] npm trusted publisher points to `npm-publish.yml`.
-- [ ] No long-lived npm token is stored in GitHub.
-- [ ] Runner is not connected to production secrets or production storage.
+- [ ] Hosted validation and security workflows are green.
+- [ ] GitHub App credentials are scoped to the intended organization.
+- [ ] Mutating runs have approval and rollback evidence.
+- [ ] `HAWK_NPM_PUBLISH_ENABLED` stays false until OIDC is configured.
+- [ ] No long-lived npm write token is stored in GitHub.
+- [ ] Private forks use the ephemeral runner runbook before changing labels.

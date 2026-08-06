@@ -22,7 +22,7 @@ jobs:
   analyze:
     # Keep this context stable while replacing private-repository CodeQL.
     name: Analyze JavaScript
-    runs-on: [self-hosted, linux, x64, hawkops]
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
 
     steps:

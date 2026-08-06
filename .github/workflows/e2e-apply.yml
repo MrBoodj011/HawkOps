@@ -32,7 +32,7 @@ permissions: read-all
 
 jobs:
   e2e:
-    runs-on: [self-hosted, linux, x64, hawkops]
+    runs-on: ubuntu-24.04
     timeout-minutes: 70
     permissions:
       contents: read

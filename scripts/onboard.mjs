@@ -88,7 +88,7 @@ jobs:
       ((github.event_name == 'issue_comment' &&
         startsWith(github.event.comment.body, '/hawk')) ||
        github.event_name == 'pull_request_target')
-    runs-on: [self-hosted, linux, x64, hawkops]
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
 
     steps:
@@ -141,7 +141,7 @@ concurrency:
 jobs:
   sandbox:
     name: Sandbox dependency resolution
-    runs-on: [self-hosted, linux, x64, hawkops]
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     steps:
@@ -153,7 +153,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: "20"
+          node-version: "24"
 
       - name: Validate dependency resolution in the isolated runner
         shell: bash
@@ -276,7 +276,7 @@ jobs:
   staging:
     name: Staging quality gate
     needs: sandbox
-    runs-on: [self-hosted, linux, x64, hawkops]
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
 
     steps:
@@ -288,7 +288,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: "20"
+          node-version: "24"
 
       - name: Run repository quality gates in an isolated runner
         shell: bash
@@ -352,7 +352,7 @@ jobs:
   production-gate:
     name: Production promotion gate
     needs: staging
-    runs-on: [self-hosted, linux, x64, hawkops]
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
 
     steps:

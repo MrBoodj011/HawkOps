@@ -31,7 +31,7 @@ concurrency:
 jobs:
   rollback:
     if: ${{ vars.HAWK_KILL_SWITCH != 'true' }}
-    runs-on: [self-hosted, linux, x64, hawkops]
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Checkout HawkOps
