@@ -1,56 +1,27 @@
 name: Feature request
-description: Propose a focused improvement to HawkOps.
+description: Propose a focused HawkOps improvement.
 title: "feat: "
 labels:
   - enhancement
 body:
-  - type: markdown
-    attributes:
-      value: |
-        Describe the user problem first. A concrete workflow and security impact help maintainers evaluate the proposal.
-  - type: checkboxes
-    id: preflight
-    attributes:
-      label: Preflight
-      options:
-        - label: I searched existing issues and the roadmap.
-          required: true
-        - label: This request does not require exposing credentials or private repository data.
-          required: true
   - type: textarea
     id: problem
     attributes:
       label: Problem
-      description: What is difficult or impossible today?
+      description: Explain the user or maintainer problem.
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Proposed behavior
-      description: Describe the expected GitHub-native workflow.
+      label: Proposed solution
+      description: Describe the workflow, policy, or interface you propose.
     validations:
       required: true
   - type: textarea
-    id: alternatives
+    id: governance
     attributes:
-      label: Alternatives considered
-      description: What workarounds or other designs did you consider?
-  - type: dropdown
-    id: risk
-    attributes:
-      label: Security impact
-      options:
-        - No new permissions or write operations
-        - Changes policy or analysis only
-        - Adds a repository write operation
-        - Adds or changes GitHub App permissions
-        - Unsure
+      label: Security and governance impact
+      description: Explain permissions, approvals, audit evidence, and compatibility implications.
     validations:
       required: true
-  - type: textarea
-    id: acceptance
-    attributes:
-      label: Acceptance criteria
-      description: List observable conditions that would make the feature complete.
-

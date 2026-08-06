@@ -1,74 +1,43 @@
 name: Bug report
-description: Report a reproducible problem in HawkOps.
+description: Report a reproducible HawkOps defect.
 title: "bug: "
 labels:
   - bug
 body:
   - type: markdown
     attributes:
-      value: |
-        Thanks for helping improve HawkOps. Do not include credentials, tokens, private keys, or confidential repository data.
-  - type: checkboxes
-    id: preflight
-    attributes:
-      label: Preflight
-      options:
-        - label: I searched existing issues for the same problem.
-          required: true
-        - label: I removed secrets and confidential data from this report.
-          required: true
-        - label: I reproduced the issue with the latest HawkOps release.
-          required: true
-  - type: input
-    id: version
-    attributes:
-      label: HawkOps version
-      description: Release, tag, or commit SHA.
-      placeholder: v1.7.1
-    validations:
-      required: true
-  - type: dropdown
-    id: surface
-    attributes:
-      label: Affected surface
-      options:
-        - GitHub App
-        - GitHub Action
-        - ChatOps command
-        - Dependency update
-        - Security or policy check
-        - CLI
-        - Documentation
-        - Other
-    validations:
-      required: true
+      value: Do not include tokens, private repository data, or unpatched vulnerability details.
   - type: textarea
     id: summary
     attributes:
-      label: Problem
-      description: What happened, and what did you expect?
+      label: Summary
+      description: Describe the observed behavior and its impact.
     validations:
       required: true
   - type: textarea
     id: reproduction
     attributes:
       label: Reproduction
-      description: Provide the smallest safe sequence that reproduces the issue.
-      placeholder: |
-        1. Configure ...
-        2. Run ...
-        3. Observe ...
+      description: Provide minimal commands, inputs, and sanitized logs.
     validations:
       required: true
   - type: textarea
-    id: evidence
+    id: expected
     attributes:
-      label: Sanitized evidence
-      description: Add relevant logs, run URLs, screenshots, or configuration with secrets removed.
-      render: shell
+      label: Expected behavior
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: HawkOps version
+      placeholder: 1.11.3
+    validations:
+      required: true
   - type: textarea
     id: environment
     attributes:
       label: Environment
-      description: Operating system, Node.js version, package ecosystem, and repository visibility.
-
+      description: Node.js version, operating system, and execution mode.
+    validations:
+      required: true
