@@ -102,7 +102,7 @@ export class GitHubApi {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${this.token}`,
         "Content-Type": "application/json",
-        "User-Agent": "cybrense-hawk-github-poller",
+        "User-Agent": "mrboodj-hawk-github-poller",
         "X-GitHub-Api-Version": apiVersion,
         ...options.headers
       }

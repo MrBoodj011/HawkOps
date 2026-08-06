@@ -56,7 +56,7 @@ export async function fetchEpssScores(
       {
         headers: {
           Accept: "application/json",
-          "User-Agent": "cybrense-hawk-security-intelligence"
+          "User-Agent": "mrboodj-hawk-security-intelligence"
         },
         signal: AbortSignal.timeout(4_000)
       }
@@ -135,7 +135,7 @@ export async function queryOsvPackages(
         headers: {
           Accept: "application/json",
           "Content-Type": "application/json",
-          "User-Agent": "cybrense-hawk-security-intelligence"
+          "User-Agent": "mrboodj-hawk-security-intelligence"
         },
         method: "POST",
         signal: AbortSignal.timeout(8_000)
@@ -172,7 +172,7 @@ export async function fetchKnownExploitedCves(fetchImplementation = fetch) {
       {
         headers: {
           Accept: "application/json",
-          "User-Agent": "cybrense-hawk-security-intelligence"
+          "User-Agent": "mrboodj-hawk-security-intelligence"
         },
         signal: AbortSignal.timeout(5_000)
       }

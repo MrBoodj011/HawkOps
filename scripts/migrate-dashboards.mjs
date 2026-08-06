@@ -113,7 +113,7 @@ export class GitHubClient {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${this.token}`,
         "Content-Type": "application/json",
-        "User-Agent": "cybrense-hawk-dashboard-migration",
+        "User-Agent": "mrboodj-hawk-dashboard-migration",
         "X-GitHub-Api-Version": API_VERSION,
         ...options.headers
       }

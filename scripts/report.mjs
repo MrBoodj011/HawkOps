@@ -863,7 +863,7 @@ function createGitHubClient(token) {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
         "X-GitHub-Api-Version": apiVersion,
-        "User-Agent": "cybrense-hawk",
+        "User-Agent": "mrboodj-hawk",
         ...options.headers
       }
     });

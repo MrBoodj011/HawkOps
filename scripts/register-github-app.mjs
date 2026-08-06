@@ -93,7 +93,7 @@ async function convertManifest(code) {
       method: "POST",
       headers: {
         Accept: "application/vnd.github+json",
-        "User-Agent": "cybrense-hawk-setup",
+        "User-Agent": "mrboodj-hawk-setup",
         "X-GitHub-Api-Version": "2022-11-28"
       }
     }
@@ -115,7 +115,7 @@ async function getBotUserId(slug) {
       {
         headers: {
           Accept: "application/vnd.github+json",
-          "User-Agent": "cybrense-hawk-setup",
+          "User-Agent": "mrboodj-hawk-setup",
           "X-GitHub-Api-Version": "2022-11-28"
         }
       }

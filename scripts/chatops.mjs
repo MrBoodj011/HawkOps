@@ -122,7 +122,7 @@ class GitHubClient {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${this.token}`,
         "Content-Type": "application/json",
-        "User-Agent": "cybrense-hawk-chatops",
+        "User-Agent": "mrboodj-hawk-chatops",
         "X-GitHub-Api-Version": apiVersion,
         ...options.headers
       }

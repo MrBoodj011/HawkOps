@@ -14,7 +14,7 @@ function tenantKey(masterKey, tenant) {
       Buffer.isBuffer(masterKey)
         ? masterKey
         : crypto.createHash("sha256").update(String(masterKey)).digest(),
-      Buffer.from("cybrense-hawk-tenant-v1"),
+      Buffer.from("mrboodj-hawk-tenant-v1"),
       Buffer.from(String(tenant)),
       32
     )

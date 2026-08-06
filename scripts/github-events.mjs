@@ -248,7 +248,7 @@ class GitHubClient {
                 Accept: "application/vnd.github+json",
                 Authorization: `Bearer ${this.token}`,
                 "Content-Type": "application/json",
-                "User-Agent": "cybrense-hawk-github-events",
+                "User-Agent": "mrboodj-hawk-github-events",
                 "X-GitHub-Api-Version": apiVersion,
                 ...options.headers
               }
@@ -588,7 +588,7 @@ async function openSsfScorecard(repository, fetchImplementation = fetch) {
       {
         headers: {
           Accept: "application/json",
-          "User-Agent": "cybrense-hawk-scorecard"
+          "User-Agent": "mrboodj-hawk-scorecard"
         },
         signal: AbortSignal.timeout(4_000)
       }

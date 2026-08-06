@@ -23,8 +23,8 @@
   <a href="https://github.com/MrBoodj011/HawkOps/actions/workflows/oss-security.yml">
     <img src="https://github.com/MrBoodj011/HawkOps/actions/workflows/oss-security.yml/badge.svg" alt="Open-source security">
   </a>
-  <a href="https://www.npmjs.com/package/cybrense-hawk">
-    <img src="https://img.shields.io/npm/v/cybrense-hawk?logo=npm&logoColor=white" alt="npm version">
+  <a href="https://www.npmjs.com/package/@mrboodj/hawk">
+    <img src="https://img.shields.io/npm/v/@mrboodj/hawk?logo=npm&logoColor=white" alt="npm version">
   </a>
   <img src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white" alt="Node.js 20+">
   <a href="LICENSE">
@@ -174,7 +174,7 @@ npm run check
 ### 2. Install the CLI
 
 ```bash
-npm install --global cybrense-hawk
+npm install --global @mrboodj/hawk
 hawk --help
 ```
 

@@ -25,7 +25,7 @@ async function githubRequest(
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
-        "User-Agent": "cybrense-hawk-incident",
+        "User-Agent": "mrboodj-hawk-incident",
         "X-GitHub-Api-Version": "2022-11-28"
       },
       method
@@ -181,4 +181,3 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(1);
   });
 }
-

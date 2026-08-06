@@ -306,7 +306,7 @@ class GitHubClient {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${this.token}`,
         "Content-Type": "application/json",
-        "User-Agent": "cybrense-hawk-zero-day",
+        "User-Agent": "mrboodj-hawk-zero-day",
         "X-GitHub-Api-Version": apiVersion,
         ...options.headers
       },
@@ -532,7 +532,7 @@ export async function fetchOsvAdvisory(
     {
       headers: {
         Accept: "application/json",
-        "User-Agent": "cybrense-hawk-zero-day"
+        "User-Agent": "mrboodj-hawk-zero-day"
       },
       signal: AbortSignal.timeout(8_000)
     }
