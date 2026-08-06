@@ -124,31 +124,23 @@ HawkOps is deliberately conservative:
 - commands use an exact grammar and verify the author association;
 - cross-repository rollouts are ordered and review-gated;
 - every sensitive decision carries evidence and a rollback plan;
-- regular automation runs on repository-scoped, one-job ephemeral
-  self-hosted runners;
+- regular automation runs on fresh GitHub-hosted Ubuntu runners; private forks
+  can opt into the documented one-job self-hosted runner model;
 - no external dashboard, event receiver, or runtime is required.
 
 GitHub issues, checks, Actions, and pull requests remain the source of truth.
 
-## Zero-cost private CI
+## Zero-cost public CI
 
-HawkOps keeps routine automation on a disposable JIT runner labelled
-`self-hosted`, `linux`, `x64`, and `hawkops`. This avoids GitHub-hosted runner
-charges for tests, security scans, ChatOps, remediation, reports, and release
-coordination. Each runner accepts one job, deregisters, and has its workspace
-deleted before another job can start.
+The public HawkOps repository uses fresh GitHub-hosted Ubuntu runners for
+validation, security scans, ChatOps, remediation, reports, and releases. This
+removes the operational dependency on an always-online personal runner while
+preserving one-job isolation. Digest-pinned Semgrep, OSV-Scanner, Trivy,
+Gitleaks, and TruffleHog remain the open-source security gates.
 
-Private-repository CodeQL is replaced by digest-pinned Semgrep, OSV-Scanner,
-Trivy, Gitleaks, and TruffleHog gates. The npm trusted-publishing workflow is
-the only GitHub-hosted job because npm does not currently accept GitHub
-self-hosted runners for OIDC publishing. A GitHub Actions budget of **USD 0**
-ensures that an exhausted allowance stops publication instead of creating an
-overage charge.
-
-This design eliminates GitHub Actions spend when an existing runner machine is
-used. The machine itself still has its normal hardware, electricity, network,
-or hosting cost. Read [Zero-cost private CI](docs/FREE_CI.md) and the
-[ephemeral runner runbook](docs/EPHEMERAL_RUNNER.md) before enabling it.
+Private forks can still use the repository-scoped JIT architecture described in
+[CI runner modes](docs/FREE_CI.md) and the
+[ephemeral runner runbook](docs/EPHEMERAL_RUNNER.md).
 
 ## GitHub-only operating model
 
@@ -165,10 +157,7 @@ reusable GitHub-only installation model.
 
 ### Requirements
 
-- Node.js 20 or newer
-- a Linux x64 ephemeral GitHub Actions runner controller for the `hawkops`
-  label
-- Docker Engine available to the runner account
+- Node.js 24 or newer
 - GitHub CLI authenticated as an authorized maintainer
 - Docker for local Renovate dry runs
 - permission to create or install a GitHub App

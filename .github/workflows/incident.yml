@@ -25,7 +25,7 @@ permissions:
 
 jobs:
   contain:
-    runs-on: [self-hosted, linux, x64, hawkops]
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: production
 
@@ -38,7 +38,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: "20"
+          node-version: "24"
 
       - name: Create incident-scoped App token
         id: app-token
@@ -67,4 +67,3 @@ jobs:
           path: reports/incident/
           if-no-files-found: error
           retention-days: 90
-

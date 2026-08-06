@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   publish:
+    if: ${{ vars.HAWK_NPM_PUBLISH_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
 

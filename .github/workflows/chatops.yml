@@ -17,7 +17,7 @@ jobs:
       github.event.repository.full_name == 'MrBoodj011/HawkOps' &&
       (startsWith(github.event.comment.body, '/hawk') ||
        startsWith(github.event.comment.body, '/cybrense'))
-    runs-on: [self-hosted, linux, x64, hawkops]
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read

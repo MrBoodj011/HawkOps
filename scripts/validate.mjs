@@ -987,18 +987,18 @@ for (const scanner of [
 }
 requireText(
   ".github/workflows/oss-security.yml",
-  "runs-on: [self-hosted, linux, x64, hawkops]",
-  "open-source security scans must run on the isolated HawkOps runner"
+  "runs-on: ubuntu-24.04",
+  "open-source security scans must run on a fresh GitHub-hosted runner"
 );
 requireText(
   "scripts/onboard.mjs",
-  "runs-on: [self-hosted, linux, x64, hawkops]",
-  "onboarded repositories must use the isolated HawkOps runner"
+  "runs-on: ubuntu-24.04",
+  "onboarded repositories must use fresh GitHub-hosted runners"
 );
 forbidText(
   "scripts/onboard.mjs",
   "runs-on: ubuntu-latest",
-  "onboarding must not recreate billable GitHub-hosted automation"
+  "onboarding must pin the Ubuntu runner image explicitly"
 );
 requirePinnedAction(
   ".github/workflows/release.yml",
@@ -1182,8 +1182,8 @@ requireText(
 );
 requireText(
   ".github/workflows/production-readiness.yml",
-  "runs-on: [self-hosted, linux, x64, hawkops]",
-  "production readiness must use the isolated HawkOps runner"
+  "runs-on: ubuntu-24.04",
+  "production readiness must use a fresh GitHub-hosted runner"
 );
 requireText(
   ".github/workflows/security-audit.yml",
