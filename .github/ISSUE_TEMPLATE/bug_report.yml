@@ -71,4 +71,3 @@ body:
     attributes:
       label: Environment
       description: Operating system, Node.js version, package ecosystem, and repository visibility.
-
