@@ -1,6 +1,6 @@
 {
   "name": "@mrboodj/hawk",
-  "version": "1.11.3",
+  "version": "1.11.4",
   "description": "GitHub-native dependency intelligence, pull-request review, autonomous remediation, and zero-day response.",
   "author": "Reda ADJAR (MrBoodj011)",
   "license": "GPL-3.0-or-later",
