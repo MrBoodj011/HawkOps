@@ -41,7 +41,7 @@ jobs:
         with:
           client-id: ${{ vars.HAWK_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
-          owner: Cybrense-IT-Services
+          owner: MrBoodj011
           repositories: ${{ inputs.repository_name }}
           permission-actions: read
           permission-checks: read
@@ -201,7 +201,7 @@ jobs:
           gh workflow run renovate.yml
           --repo MrBoodj011/HawkOps
           --ref "${HAWK_TARGET_REF}"
-          -f organization=Cybrense-IT-Services
+          -f organization=MrBoodj011
           -f mode=apply
           -f repositories="${HAWK_REPOSITORY}"
           -f log_level=info

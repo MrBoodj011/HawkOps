@@ -8,7 +8,7 @@ on:
       organization:
         description: GitHub organization owning the repositories
         required: true
-        default: Cybrense-IT-Services
+        default: MrBoodj011
         type: string
       mode:
         description: Merge queue mode
@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: hawk-guarded-merge-queue-${{ inputs.organization || 'Cybrense-IT-Services' }}
+  group: hawk-guarded-merge-queue-${{ inputs.organization || 'MrBoodj011' }}
   cancel-in-progress: false
 
 jobs:
@@ -46,7 +46,7 @@ jobs:
         with:
           client-id: ${{ vars.HAWK_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
-          owner: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          owner: ${{ inputs.organization || 'MrBoodj011' }}
           permission-checks: read
           permission-contents: write
           permission-metadata: read
@@ -59,6 +59,6 @@ jobs:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           HAWK_BOT_LOGIN: hawkops-maintainer[bot]
           HAWK_MERGE_REQUIRE_APPROVAL: "true"
-          HAWK_ORG: ${{ inputs.organization || 'Cybrense-IT-Services' }}
+          HAWK_ORG: ${{ inputs.organization || 'MrBoodj011' }}
           HAWK_REPOSITORIES: ${{ inputs.repositories || '' }}
           RUN_MODE: ${{ github.event_name == 'schedule' && 'apply' || inputs.mode }}

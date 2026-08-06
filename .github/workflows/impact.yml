@@ -33,7 +33,7 @@ jobs:
         with:
           client-id: ${{ vars.HAWK_CLIENT_ID }}
           private-key: ${{ secrets.HAWK_PRIVATE_KEY }}
-          owner: Cybrense-IT-Services
+          owner: MrBoodj011
           permission-contents: read
           permission-metadata: read
 
@@ -41,7 +41,7 @@ jobs:
         env:
           HAWK_APP_TOKEN: ${{ steps.app-token.outputs.token }}
           HAWK_CHANGED_PACKAGES: ${{ inputs.packages }}
-          HAWK_ORGANIZATION: Cybrense-IT-Services
+          HAWK_ORGANIZATION: MrBoodj011
         run: node scripts/impact-report.mjs
 
       - name: Upload impact evidence
